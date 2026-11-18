@@ -1,0 +1,8 @@
+# TLS is terminated by the reverse proxy (Member 4's Compose setup); trust its forwarded headers.
+server:
+  forward-headers-strategy: framework
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

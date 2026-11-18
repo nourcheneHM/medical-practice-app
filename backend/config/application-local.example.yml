@@ -1,0 +1,16 @@
+# TEMPLATE (committed, no values). Copy to config/application-local.yml (git-ignored) and fill in.
+# Loaded automatically with the "local" profile when the working directory is backend/:
+#   mvn spring-boot:run -Dspring-boot.run.profiles=dev,local
+spring:
+  datasource:                       # runtime connection: restricted role cabinet_app
+    url: jdbc:postgresql://localhost:5433/cabinet
+    username: cabinet_app
+    password: CHANGE_ME
+  flyway:                           # migration connection: role cabinet_owner
+    url: jdbc:postgresql://localhost:5433/cabinet
+    user: cabinet_owner
+    password: CHANGE_ME
+
+app:
+  jwt:
+    secret: CHANGE_ME_AT_LEAST_32_BYTES   # openssl rand -base64 48

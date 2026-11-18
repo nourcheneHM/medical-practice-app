@@ -1,0 +1,10 @@
+.git
+target/
+.env
+.env.*
+!.env.example
+config/
+secrets/
+*.pem
+*.key
+*-firebase-adminsdk-*.json

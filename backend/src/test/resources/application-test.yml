@@ -1,0 +1,18 @@
+# Test-only values. These are FAKE secrets used exclusively by the automated tests; never reuse them elsewhere.
+# The database URLs/users/passwords are injected by PostgresContainerSupport (Testcontainers).
+app:
+  timezone: Africa/Tunis
+  jwt:
+    secret: test-only-jwt-secret-not-used-anywhere-else-0123456789
+    expiration-minutes: 60
+    issuer: "http://localhost:8080"
+  cors:
+    allowed-origins: http://localhost:5173
+  security:
+    max-failed-logins: 5
+    lockout-minutes: 15
+
+logging:
+  level:
+    org.testcontainers: INFO
+    com.cabinet: DEBUG

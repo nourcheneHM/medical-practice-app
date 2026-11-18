@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: cabinet-backend
+  datasource:
+    url: ${DB_URL}                # no defaults: a missing value must fail startup, never fall back silently
+    username: ${DB_USER}          # cabinet_app (restricted runtime role)
+    password: ${DB_PASSWORD}
+  flyway:
+    url: ${FLYWAY_URL}
+    user: ${FLYWAY_USER}          # cabinet_owner (DDL)
+    password: ${FLYWAY_PASSWORD}
+    locations: classpath:db/migration
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # Flyway is the only thing that changes the schema
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: false                # enabled only in the dev profile
+  swagger-ui:
+    enabled: false
+
+app:
+  timezone: ${APP_TIMEZONE:Africa/Tunis}
+  jwt:
+    secret: ${APP_JWT_SECRET}     # no default, at least 32 bytes
+    expiration-minutes: ${APP_JWT_EXPIRATION_MINUTES:60}
+    issuer: "http://localhost:8080"
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  security:
+    max-failed-logins: ${APP_MAX_FAILED_LOGINS:5}
+    lockout-minutes: ${APP_LOCKOUT_MINUTES:15}
