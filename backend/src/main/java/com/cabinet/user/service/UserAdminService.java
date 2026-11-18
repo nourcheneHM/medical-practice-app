@@ -64,6 +64,7 @@ public class UserAdminService {
                     "An account with this email already exists.");
         }
         UserAccount user = users.saveAndFlush(UserAccount.pendingStaff(normalized, role, firstName, lastName));
+        events.publishEvent(new UserRoleAssignedEvent(user.getId(), role));
         String raw = tokens.issue(user.getId(), TokenType.PASSWORD_RESET, tokens.verificationLifetime());
         events.publishEvent(new AccountEmailEvent(AccountEmailEvent.Kind.STAFF_SETUP, user.getId(), user.getEmail(),
                 user.getFirstName(), raw));
@@ -93,6 +94,7 @@ public class UserAdminService {
         }
         user.changeRole(role);
         users.flush();
+        events.publishEvent(new UserRoleAssignedEvent(user.getId(), role));
         return user;
     }
 

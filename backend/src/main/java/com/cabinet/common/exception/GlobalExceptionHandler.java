@@ -39,11 +39,21 @@ public class GlobalExceptionHandler {
     /** Unique constraints whose violation has a specific, documented meaning for the client. */
     private static final Map<String, ErrorCode> CONSTRAINT_CODES = Map.of(
             "users_email_lower_uq", ErrorCode.EMAIL_ALREADY_EXISTS,
-            "users_verified_phone_uq", ErrorCode.PHONE_ALREADY_VERIFIED);
+            "users_verified_phone_uq", ErrorCode.PHONE_ALREADY_VERIFIED,
+            "patient_user_id_uq", ErrorCode.PATIENT_ALREADY_LINKED,
+            "dpa_active_uq", ErrorCode.ASSIGNMENT_EXISTS);
+
+    private static final Map<ErrorCode, String> CONSTRAINT_DETAILS = Map.of(
+            ErrorCode.EMAIL_ALREADY_EXISTS, "An account with this email already exists.",
+            ErrorCode.PHONE_ALREADY_VERIFIED, "This phone number is already verified on another account.",
+            ErrorCode.PATIENT_ALREADY_LINKED, "This patient profile is already linked to an account.",
+            ErrorCode.ASSIGNMENT_EXISTS, "This doctor is already assigned to this patient.");
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
-        return problem(ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getErrors());
+        ResponseEntity<ProblemDetail> response = problem(ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getErrors());
+        ex.getProperties().forEach(response.getBody()::setProperty);
+        return response;
     }
 
     /**
@@ -59,10 +69,7 @@ public class GlobalExceptionHandler {
             return problem(HttpStatus.CONFLICT, ErrorCode.CONFLICT,
                     "The request conflicts with the current state of the data.", List.of());
         }
-        String detail = code == ErrorCode.EMAIL_ALREADY_EXISTS
-                ? "An account with this email already exists."
-                : "This phone number is already verified on another account.";
-        return problem(HttpStatus.CONFLICT, code, detail, List.of());
+        return problem(HttpStatus.CONFLICT, code, CONSTRAINT_DETAILS.get(code), List.of());
     }
 
     private static String constraintName(Throwable ex) {

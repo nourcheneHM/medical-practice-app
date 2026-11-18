@@ -1,10 +1,13 @@
 # Cabinet médical - backend
 
 Spring Boot backend of the medical practice management application (lives in `backend/` of the team repository).
-**Current state: Phase 1 (authentication, users and security foundations) implemented and tested.**
-Phase 0 foundation (database roles + Flyway, JWT/Argon2 security, error handling, OpenAPI) plus registration with consent,
-e-mail verification, login with lockout, password reset/change, Firebase phone verification, profile, admin user management,
-bootstrap administrator, practice settings, session invalidation (`token_version`), encryption keyring and audit-log infrastructure.
+**Current state: Phase 2 (patient and doctor management) implemented and tested.**
+* Phase 0: database roles + Flyway, JWT/Argon2 security, error handling, OpenAPI.
+* Phase 1: registration with consent, e-mail verification, login with lockout, password reset/change, Firebase phone verification,
+  profile, admin user management, bootstrap administrator, practice settings, session invalidation (`token_version`), encryption
+  keyring and audit-log infrastructure.
+* Phase 2: administrative patient profiles (file numbers, duplicates, archiving, consent recorded by the secretary), role-specific
+  patient views, account ↔ profile linking with an admin queue, doctor profiles, doctor–patient assignments and the doctor access service.
 
 All commands below run from the `backend/` folder.
 
@@ -45,27 +48,29 @@ The PostgreSQL role script only runs on an empty data directory. After changing 
 ```bash
 mvn verify                    # unit tests (Surefire) then integration tests (Failsafe)
 ```
-* **Unit tests (no Docker), 36:** `PasswordHashingTest` (2), `JwtTokenServiceTest` (4), `FieldEncryptorTest` (14), `KeyringTest` (3),
-  `ValidationRulesTest` (3), `AccountEmailComposerTest` (4), `PhoneVerificationConfigTest` (2), `BootstrapAdminValidationTest` (4).
-* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role script), 78:**
-  `FoundationIT` (5), `DatabasePermissionsIT` (4), `MigrationIT` (1), `UserSchemaConstraintsIT` (4), `AuditLogIT` (3), `JwtSecurityIT` (17),
+* **Unit tests (no Docker), 38:** `PasswordHashingTest` (2), `JwtTokenServiceTest` (4), `FieldEncryptorTest` (14), `KeyringTest` (3),
+  `ValidationRulesTest` (3), `MatchingRulesTest` (2), `AccountEmailComposerTest` (4), `PhoneVerificationConfigTest` (2),
+  `BootstrapAdminValidationTest` (4).
+* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role script), 111:**
+  `FoundationIT` (5), `DatabasePermissionsIT` (4), `MigrationIT` (2), `UserSchemaConstraintsIT` (4), `AuditLogIT` (3), `JwtSecurityIT` (17),
   `RegistrationIT` (6), `LoginIT` (6), `PasswordResetIT` (6), `SessionInvalidationIT` (4), `PhoneVerificationIT` (7), `AdminUsersIT` (10),
-  `BootstrapAdminIT` (5).
+  `BootstrapAdminIT` (5), `PatientManagementIT` (7), `PatientAccessIT` (7), `PatientLinkingIT` (9), `DoctorProfileIT` (4), `AssignmentIT` (5).
 * Tests never contact SMTP or Firebase (recording e-mail sender, stub phone provider) and use only fictitious data.
 
 ## Layout
 `common/` shared kernel (config, crypto, exception, mail, security, validation) · one package per module:
 `auth user settings consent audit patient doctor scheduling medical notification billing reporting`
-(each with `api/ service/ domain/` as it is implemented). Migrations: `src/main/resources/db/migration` (V1–V6).
+(each with `api/ service/ domain/` as it is implemented). Migrations: `src/main/resources/db/migration` (V1–V10).
 Role setup: `docker/postgres/init/01-roles.sh`.
 
 ## Docs (`backend/docs/`)
-* `api-phase1.md`: every Phase 1 endpoint for the frontend (Member 2)
+* `api-phase1.md`, `api-phase2.md`: every endpoint per phase, for the frontend (Member 2)
+* `data-retention.md`: what is kept and for how long (to be confirmed by the practice)
 * `auth.md`: tokens, storage, logout, what ends a session
 * `api-conventions.md`: error format and all error codes
 * `security.md`: sessions, bootstrap, encryption and key rotation, audit-log limits, deployment notes (Member 4)
 * `external-services.md`: Mailpit, Firebase, encryption keyring, configuration reference
-* `decisions.md`: approved decisions; `project-reference/phase-1-approved-plan.md`: the approved Phase 1 plan
+* `decisions.md`: approved decisions; `project-reference/`: the approved plans of each phase
 
 ## Docker image
 `docker build -t cabinet-backend .` - configured only through environment variables (see `.env.example`). The team's Docker Compose

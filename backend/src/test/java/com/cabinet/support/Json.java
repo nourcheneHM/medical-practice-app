@@ -21,6 +21,17 @@ public final class Json {
         return sb.append('}').toString();
     }
 
+    /** Object from a map (insertion order kept); lets tests override one field of a base body. */
+    public static String of(java.util.Map<String, ?> fields) {
+        Object[] keyValues = new Object[fields.size() * 2];
+        int i = 0;
+        for (var e : fields.entrySet()) {
+            keyValues[i++] = e.getKey();
+            keyValues[i++] = e.getValue();
+        }
+        return of(keyValues);
+    }
+
     private static String value(Object v) {
         if (v == null) {
             return "null";

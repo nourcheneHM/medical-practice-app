@@ -38,6 +38,46 @@ class MigrationIT extends PostgresContainerSupport {
         }
     }
 
+    /** Phase 1 → Phase 2: existing doctors get a profile with the default duration; file numbers are generated. */
+    @Test
+    void phase1DatabaseUpgradesToPhase2() throws SQLException {
+        flyway(MigrationVersion.fromVersion("6")).migrate();
+        try (Connection c = connectAs(OWNER); Statement st = c.createStatement()) {
+            st.execute("set search_path = " + SCHEMA);
+            st.execute("""
+                    insert into users (email, password_hash, role, email_verified, first_name, last_name) values
+                      ('doc-1@test.local', 'h', 'DOCTOR', true, 'Mehdi', 'Chaabane'),
+                      ('sec-1@test.local', 'h', 'SECRETARY', true, 'Sonia', 'Ayari')
+                    """);
+        }
+
+        flyway(MigrationVersion.LATEST).migrate();
+
+        try (Connection c = connectAs(OWNER); Statement st = c.createStatement()) {
+            st.execute("set search_path = " + SCHEMA);
+            ResultSet doctors = st.executeQuery("""
+                    select u.email, d.appointment_duration_minutes from doctor d join users u on u.id = d.user_id
+                    """);
+            assertThat(doctors.next()).isTrue();
+            assertThat(doctors.getString(1)).isEqualTo("doc-1@test.local");
+            assertThat(doctors.getInt(2)).isEqualTo(30);
+            assertThat(doctors.next()).as("only DOCTOR accounts get a profile").isFalse();
+
+            st.execute("insert into patient (first_name, last_name, birth_date) values ('A', 'B', '1990-01-01')");
+            st.execute("insert into patient (first_name, last_name, birth_date, file_number) "
+                    + "values ('C', 'D', '1990-01-01', 'P-HACKED')");
+            ResultSet numbers = st.executeQuery("select file_number from patient order by file_number");
+            assertThat(numbers.next()).isTrue();
+            assertThat(numbers.getString(1)).matches("P-\\d{6}");
+            assertThat(numbers.next()).isTrue();
+            assertThat(numbers.getString(1)).as("client-supplied numbers are replaced").matches("P-\\d{6}");
+
+            assertThatThrownBy(() -> st.execute(
+                    "insert into patient (first_name, last_name, birth_date) values ('E', 'F', null)"))
+                    .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo("23502"));
+        }
+    }
+
     @Test
     void phase0RowsSurviveTheUpgradeWithPlaceholderNamesAndCleanedPhones() throws SQLException {
         flyway(MigrationVersion.fromVersion("1")).migrate();

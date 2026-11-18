@@ -1,18 +1,21 @@
 package com.cabinet.common.exception;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 
 /**
  * Business error thrown by services. The message becomes the problem's {@code detail}, so it must be safe
- * to show to the client (no internal data, no personal data).
+ * to show to the client (no internal data, no personal data). Extra properties (e.g. the file numbers of
+ * possible duplicates) are added to the problem body.
  */
 public class ApiException extends RuntimeException {
 
     private final HttpStatus status;
     private final ErrorCode code;
     private final List<Map<String, String>> errors;
+    private final Map<String, Object> properties = new LinkedHashMap<>();
 
     public ApiException(HttpStatus status, ErrorCode code, String message) {
         this(status, code, message, List.of());
@@ -35,6 +38,16 @@ public class ApiException extends RuntimeException {
         return new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, what + " not found.");
     }
 
+    public static ApiException conflict(ErrorCode code, String message) {
+        return new ApiException(HttpStatus.CONFLICT, code, message);
+    }
+
+    /** Adds a property to the problem body (never personal data beyond what the caller may already see). */
+    public ApiException with(String name, Object value) {
+        properties.put(name, value);
+        return this;
+    }
+
     public HttpStatus getStatus() {
         return status;
     }
@@ -45,5 +58,9 @@ public class ApiException extends RuntimeException {
 
     public List<Map<String, String>> getErrors() {
         return errors;
+    }
+
+    public Map<String, Object> getProperties() {
+        return properties;
     }
 }

@@ -28,6 +28,7 @@ public class EmailVerificationService {
         UserAccount user = users.findByIdForUpdate(userId).orElseThrow();
         user.markEmailVerified();
         tokens.consumeAllOutstanding(userId, TokenType.EMAIL_VERIFY);
+        events.publishEvent(new EmailVerifiedEvent(userId));
     }
 
     /**

@@ -57,6 +57,17 @@ Admins create staff accounts (`POST /users`) with **no password** (`password_has
 * A **verified** number belongs to at most one account (partial unique index; races give 409 `PHONE_ALREADY_VERIFIED`). Any change or clearing of a number resets its verification (single entity method; no setter).
 * Firebase not configured: the app starts with a warning and the endpoint answers 503. A configured but unreadable credentials file stops startup.
 
+## 5b. Patient data access (Phase 2)
+
+* Patient profiles hold **administrative data only**; medical content (antecedents, allergies, consultations) arrives in Phase 4.
+* Each role receives its own response type, so fields cannot leak: secretary = full administrative profile; patient = own profile;
+  doctor = identity only (id, file number, names, birth date) of patients they may access; admin = minimal view with a masked e-mail,
+  only in the linking and assignment screens. Tests assert the exact field set of every view.
+* Doctor access goes through one service (`PatientAccessService`): an active assignment on an active profile (Phase 3 adds
+  appointments). Anything else is **404**, so a doctor cannot probe which patients exist.
+* Assignments and admin account links are written to `audit_log`; their rows, the profiles and the link requests cannot be deleted by
+  `cabinet_app`. Linking an online account to a file is automatic only on a reliable match (`api-phase2.md`), otherwise an admin decides.
+
 ## 6. Encryption of sensitive data at rest
 
 Infrastructure built in Phase 1, used by the medical entities from Phase 4.

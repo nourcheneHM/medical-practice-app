@@ -18,4 +18,11 @@ public final class CurrentUser {
         }
         throw new AuthenticationCredentialsNotFoundException("No authenticated user");
     }
+
+    /** The current user's id, or null outside an authenticated request (startup tasks, listeners). */
+    public static java.util.UUID idOrNull() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null && authentication.getPrincipal() instanceof AuthenticatedUser user
+                ? user.id() : null;
+    }
 }

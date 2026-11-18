@@ -59,6 +59,18 @@ public class Consent {
         return consent;
     }
 
+    /** Consent obtained in person and recorded on a profile by a staff member (e.g. a secretary). */
+    public static Consent forPatient(UUID patientId, ConsentType type, String policyVersion, Instant grantedAt,
+                                     UUID recordedBy) {
+        Consent consent = new Consent();
+        consent.patientId = patientId;
+        consent.type = type;
+        consent.policyVersion = policyVersion;
+        consent.grantedAt = grantedAt;
+        consent.recordedBy = recordedBy;
+        return consent;
+    }
+
     public UUID getId() {
         return id;
     }

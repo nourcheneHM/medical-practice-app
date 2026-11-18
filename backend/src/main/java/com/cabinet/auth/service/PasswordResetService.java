@@ -59,6 +59,7 @@ public class PasswordResetService {
             users.flush();
             tokens.consumeAllOutstanding(userId, TokenType.PASSWORD_RESET);
             tokens.consumeAllOutstanding(userId, TokenType.EMAIL_VERIFY);
+            events.publishEvent(new EmailVerifiedEvent(userId));   // the link reached the mailbox
         });
     }
 }

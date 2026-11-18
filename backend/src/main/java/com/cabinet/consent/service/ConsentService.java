@@ -28,4 +28,10 @@ public class ConsentService {
     public Consent recordForUser(UUID userId, ConsentType type, UUID recordedBy) {
         return consents.save(Consent.forUser(userId, type, policyVersion, clock.instant(), recordedBy));
     }
+
+    /** Consent attested by a staff member who created the profile; joins the caller's transaction. */
+    @Transactional
+    public Consent recordForPatient(UUID patientId, ConsentType type, UUID recordedBy) {
+        return consents.save(Consent.forPatient(patientId, type, policyVersion, clock.instant(), recordedBy));
+    }
 }

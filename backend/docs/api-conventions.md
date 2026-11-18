@@ -10,7 +10,8 @@ Audience: Member 2 (frontend), Member 3 (API review and backend testing).
 * Lists are paged: `{ content, page, size, totalElements, totalPages }`, query `page` (from 0) and `size` (max 100).
 * `POST` that creates a resource answers 201 with a `Location` header; actions without a body answer 204; requests whose
   outcome is deliberately not revealed (registration, resend, forgot password) answer 202.
-* The live contract is the OpenAPI document: `http://localhost:8080/swagger-ui.html` (dev profile). Phase 1 endpoints: `api-phase1.md`.
+* The live contract is the OpenAPI document: `http://localhost:8080/swagger-ui.html` (dev profile). Endpoints per phase:
+  `api-phase1.md`, `api-phase2.md`.
 
 ## Errors: RFC 7807 problem+json
 Every error, whether raised by a controller or by the security layer, has `Content-Type: application/problem+json`:
@@ -50,11 +51,17 @@ Every error, whether raised by a controller or by the security layer, has `Conte
 | 409 | `PHONE_ALREADY_VERIFIED` | The number is already verified on another account |
 | 409 | `ROLE_CHANGE_NOT_ALLOWED` | Role change involving a patient |
 | 409 | `CANNOT_MODIFY_SELF` | An admin disabling or changing the role of their own account |
+| 409 | `DUPLICATE_PATIENT` | Same names and birth date as an existing profile; body has `duplicateFileNumbers`; resend with `confirmDuplicate: true` |
+| 409 | `PATIENT_PROFILE_PENDING` | The patient account is not yet attached to a patient file (admin queue) |
+| 409 | `PATIENT_ALREADY_LINKED` | The profile already belongs to another account |
+| 409 | `PATIENT_BIRTH_DATE_MISSING` | Admin "create profile" for an account without a birth date |
+| 409 | `ASSIGNMENT_EXISTS` | The doctor is already assigned to this patient |
+| 400 | `NOT_A_DOCTOR` | The account is not an (enabled) doctor |
 | 409 | `CONFLICT` | Other conflict with the current data |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | Wrong `Content-Type` |
 | 500 | `INTERNAL_ERROR` | Unexpected error (logged server-side) |
 | 503 | `PHONE_VERIFICATION_UNAVAILABLE` | Phone verification is not configured on the server |
 
-Reserved for later phases: `DUPLICATE_PATIENT`, `PATIENT_PROFILE_PENDING` (Phase 2), `SLOT_CONFLICT`, `PATIENT_OVERLAP`,
-`INVALID_STATUS_TRANSITION` (Phase 3). `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
+Reserved for later phases: `SLOT_CONFLICT`, `PATIENT_OVERLAP`, `INVALID_STATUS_TRANSITION` (Phase 3).
+A 404 on a patient for a doctor also covers "not one of your patients" (existence is not revealed). `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
 Each phase documents its new codes here.

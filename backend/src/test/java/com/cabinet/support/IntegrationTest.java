@@ -4,9 +4,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.cabinet.common.security.JwtTokenService;
 import com.cabinet.common.security.Role;
+import com.cabinet.doctor.domain.DoctorPatientAssignment;
+import com.cabinet.doctor.domain.DoctorPatientAssignmentRepository;
+import com.cabinet.doctor.service.DoctorService;
+import com.cabinet.patient.domain.Patient;
+import com.cabinet.patient.domain.PatientRepository;
 import com.cabinet.user.domain.UserAccount;
 import com.cabinet.user.domain.UserAccountRepository;
 import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +57,12 @@ public abstract class IntegrationTest extends PostgresContainerSupport {
     protected MutableClock clock;
     @Autowired
     protected StubPhoneVerificationProvider phoneProvider;
+    @Autowired
+    protected DoctorService doctorService;
+    @Autowired
+    protected PatientRepository patientRepository;
+    @Autowired
+    protected DoctorPatientAssignmentRepository assignmentRepository;
 
     protected MockMvc mvc;
 
@@ -75,6 +87,39 @@ public abstract class IntegrationTest extends PostgresContainerSupport {
                 "Prénom", "Nom");
         user.markEmailVerified();
         return users.saveAndFlush(user);
+    }
+
+    /** An active, verified DOCTOR with a doctor profile. */
+    protected UserAccount doctor() {
+        UserAccount user = activeUser(Role.DOCTOR);
+        doctorService.ensureProfile(user.getId(), null);
+        return user;
+    }
+
+    /** A profile created directly (as a secretary would), optionally with an e-mail. */
+    protected Patient patientProfile(String firstName, String lastName, LocalDate birthDate, String email) {
+        Patient patient = Patient.create(firstName, lastName, birthDate, null);
+        patient.setEmail(email);
+        return patientRepository.saveAndFlush(patient);
+    }
+
+    protected Patient patientProfile() {
+        return patientProfile("Prénom", uniqueName("Nom"), LocalDate.of(1985, 3, 14), null);
+    }
+
+    /** A unique name made of letters only (valid for the name rules): prefix + 10 letters. */
+    protected static String uniqueName(String prefix) {
+        StringBuilder sb = new StringBuilder(prefix);
+        for (char c : UUID.randomUUID().toString().replace("-", "").substring(0, 10).toCharArray()) {
+            sb.append((char) ('a' + Character.digit(c, 16)));
+        }
+        return sb.toString();
+    }
+
+    /** An active assignment created directly (as an admin would). */
+    protected DoctorPatientAssignment assign(UserAccount doctor, Patient patient) {
+        return assignmentRepository.saveAndFlush(
+                new DoctorPatientAssignment(doctor.getId(), patient.getId(), doctor.getId(), clock.instant()));
     }
 
     protected UserAccount reload(UserAccount user) {

@@ -1,0 +1,38 @@
+# Data retention
+
+Audience: the practice (decision owner), Members 3 and 4, future maintainers. State: Phase 2.
+This document records what the application keeps and for how long. **It is not a legal assessment and does not claim
+compliance with any regulation.** The practice must confirm the periods below with the applicable rules before real use.
+
+## Patient files
+
+* Patient profiles are **never deleted** by the application. A secretary can **archive** a profile (`active = false`):
+  it disappears from default searches and from doctors' lists, and can be restored. The application database role cannot
+  delete patient rows at all (privilege revoked in migration V7).
+* **Retention period to apply: 20 years after the patient's last consultation** (proposed reference, to be confirmed by the
+  practice). Basis used for this proposal:
+  * in France, the Code de la santé publique (art. R1112-7) sets 20 years from the last stay for files kept by health
+    establishments, and the same duration is commonly recommended for files kept by private practitioners;
+  * the cahier des charges asks the application to follow the GDPR principles, including storage limitation.
+* The practice operates in Tunisia (timezone Africa/Tunis). Tunisian rules, notably the Organic Law n° 2004-63 of
+  27 July 2004 on the protection of personal data and the professional rules applicable to physicians, **must be checked by
+  the practice**; if they require a different period, this document and any future purge job follow them.
+* **No automatic purge is implemented in this phase** (approved decision). A purge, anonymisation or export procedure at the
+  end of the period is a future, separately approved feature; it will have to handle the medical records (Phase 4), invoices
+  (Phase 6, which have their own accounting retention) and the audit log consistently.
+
+## Related records
+
+| Record | Kept | Why |
+|---|---|---|
+| Consent (`consent`) | With the patient file | Proof of consent; insert-only, history never rewritten |
+| Doctor–patient assignments | With the patient file | History of who could access the file; revoked rows are kept |
+| Account-linking requests | With the patient file | Trace of how an account was attached to a file |
+| Audit log (`audit_log`) | At least as long as the medical data it describes | Accountability of access to medical data |
+| E-mail and reset links (`verification_token`) | Expired links have no further use | A cleanup job may be added later; they contain only hashes |
+| User accounts | Disabled, not deleted | Accounts are referenced by records above (created_by, recorded_by…) |
+
+## What this means for backups
+
+Backups contain the same data and must follow the same retention, and encryption keys must be kept for as long as any
+backup encrypted with them is kept (`security.md` section 6).
