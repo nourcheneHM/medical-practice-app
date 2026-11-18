@@ -1,5 +1,7 @@
 package com.cabinet.common.exception;
 
+import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 
 /**
@@ -10,11 +12,27 @@ public class ApiException extends RuntimeException {
 
     private final HttpStatus status;
     private final ErrorCode code;
+    private final List<Map<String, String>> errors;
 
     public ApiException(HttpStatus status, ErrorCode code, String message) {
+        this(status, code, message, List.of());
+    }
+
+    public ApiException(HttpStatus status, ErrorCode code, String message, List<Map<String, String>> errors) {
         super(message);
         this.status = status;
         this.code = code;
+        this.errors = List.copyOf(errors);
+    }
+
+    /** 400 VALIDATION_FAILED for a rule that Bean Validation cannot express (e.g. "new password differs"). */
+    public static ApiException fieldError(String field, String message) {
+        return new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Request validation failed.",
+                List.of(Map.of("field", field, "message", message)));
+    }
+
+    public static ApiException notFound(String what) {
+        return new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, what + " not found.");
     }
 
     public HttpStatus getStatus() {
@@ -23,5 +41,9 @@ public class ApiException extends RuntimeException {
 
     public ErrorCode getCode() {
         return code;
+    }
+
+    public List<Map<String, String>> getErrors() {
+        return errors;
     }
 }

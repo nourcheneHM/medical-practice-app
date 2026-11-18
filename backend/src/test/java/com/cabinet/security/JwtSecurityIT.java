@@ -34,7 +34,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -81,11 +85,11 @@ class JwtSecurityIT extends PostgresContainerSupport {
 
     private UserAccount newUser(Role role) {
         return users.saveAndFlush(UserAccount.create(
-                "user-" + UUID.randomUUID() + "@test.local", "not-a-real-hash", role));
+                "user-" + UUID.randomUUID() + "@test.local", "not-a-real-hash", role, "Test", "User"));
     }
 
     private String tokenFor(UserAccount user) {
-        return bearer(tokens.issue(user.getId(), user.getRole()).value());
+        return bearer(tokens.issue(user.getId(), user.getRole(), user.getTokenVersion()).value());
     }
 
     private static String bearer(String token) {
@@ -116,7 +120,7 @@ class JwtSecurityIT extends PostgresContainerSupport {
 
     @Test
     void tamperedSignatureGives401() throws Exception {
-        String token = tokens.issue(newUser(Role.PATIENT).getId(), Role.PATIENT).value();
+        String token = tokens.issue(newUser(Role.PATIENT).getId(), Role.PATIENT, 0).value();
         char last = token.charAt(token.length() - 1);
         String tampered = token.substring(0, token.length() - 1) + (last == 'A' ? 'B' : 'A');
 
@@ -129,16 +133,42 @@ class JwtSecurityIT extends PostgresContainerSupport {
     void expiredTokenGives401() throws Exception {
         UserAccount user = newUser(Role.PATIENT);
         Clock twoHoursAgo = Clock.fixed(Instant.now().minus(Duration.ofHours(2)), ZoneOffset.UTC);
-        String expired = new JwtTokenService(encoder, twoHoursAgo, props).issue(user.getId(), user.getRole()).value();
+        String expired = new JwtTokenService(encoder, twoHoursAgo, props).issue(user.getId(), user.getRole(), 0).value();
 
         mvc.perform(get(WHOAMI).header(HttpHeaders.AUTHORIZATION, bearer(expired)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
     }
 
+    /** Phase 0 tokens had no "tv" claim: they are rejected since Phase 1 (approved). */
+    @Test
+    void tokenWithoutVersionClaimGives401() throws Exception {
+        UserAccount user = newUser(Role.PATIENT);
+        Instant now = Instant.now();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(props.jwt().issuer()).subject(user.getId().toString())
+                .issuedAt(now).expiresAt(now.plusSeconds(600)).claim("role", "PATIENT").build();
+        String noVersion = encoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
+
+        mvc.perform(get(WHOAMI).header(HttpHeaders.AUTHORIZATION, bearer(noVersion)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    }
+
+    @Test
+    void tokenWithStaleVersionGives401() throws Exception {
+        UserAccount user = newUser(Role.PATIENT);
+        String stale = tokens.issue(user.getId(), user.getRole(), user.getTokenVersion() + 1).value();
+
+        mvc.perform(get(WHOAMI).header(HttpHeaders.AUTHORIZATION, bearer(stale)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    }
+
     @Test
     void validTokenForUnknownAccountGives401() throws Exception {
-        String token = tokens.issue(UUID.randomUUID(), Role.ADMIN).value();
+        String token = tokens.issue(UUID.randomUUID(), Role.ADMIN, 0).value();
 
         mvc.perform(get(WHOAMI).header(HttpHeaders.AUTHORIZATION, bearer(token)))
                 .andExpect(status().isUnauthorized())
@@ -175,7 +205,7 @@ class JwtSecurityIT extends PostgresContainerSupport {
     @Test
     void roleComesFromTheDatabaseNotFromTheToken() throws Exception {
         UserAccount patient = newUser(Role.PATIENT);
-        String claimsAdmin = bearer(tokens.issue(patient.getId(), Role.ADMIN).value());
+        String claimsAdmin = bearer(tokens.issue(patient.getId(), Role.ADMIN, 0).value());
 
         mvc.perform(get(ADMIN_ONLY).header(HttpHeaders.AUTHORIZATION, claimsAdmin))
                 .andExpect(status().isForbidden())

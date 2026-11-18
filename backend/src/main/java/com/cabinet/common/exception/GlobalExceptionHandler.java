@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -34,9 +36,46 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    /** Unique constraints whose violation has a specific, documented meaning for the client. */
+    private static final Map<String, ErrorCode> CONSTRAINT_CODES = Map.of(
+            "users_email_lower_uq", ErrorCode.EMAIL_ALREADY_EXISTS,
+            "users_verified_phone_uq", ErrorCode.PHONE_ALREADY_VERIFIED);
+
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
-        return problem(ex.getStatus(), ex.getCode(), ex.getMessage(), List.of());
+        return problem(ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getErrors());
+    }
+
+    /**
+     * The database is the final authority for uniqueness (e.g. two simultaneous verifications of the same phone).
+     * Known constraints map to their documented code; anything else is a generic 409 without internal details.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ProblemDetail> handleDataIntegrity(DataIntegrityViolationException ex) {
+        String constraint = constraintName(ex);
+        ErrorCode code = constraint == null ? null : CONSTRAINT_CODES.get(constraint);
+        if (code == null) {
+            log.warn("Data integrity violation (constraint: {})", constraint);
+            return problem(HttpStatus.CONFLICT, ErrorCode.CONFLICT,
+                    "The request conflicts with the current state of the data.", List.of());
+        }
+        String detail = code == ErrorCode.EMAIL_ALREADY_EXISTS
+                ? "An account with this email already exists."
+                : "This phone number is already verified on another account.";
+        return problem(HttpStatus.CONFLICT, code, detail, List.of());
+    }
+
+    private static String constraintName(Throwable ex) {
+        for (Throwable t = ex; t != null; t = t.getCause()) {
+            if (t instanceof org.hibernate.exception.ConstraintViolationException hibernate
+                    && hibernate.getConstraintName() != null) {
+                return hibernate.getConstraintName();
+            }
+            if (t.getCause() == t) {
+                break;
+            }
+        }
+        return null;
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -54,6 +93,18 @@ public class GlobalExceptionHandler {
         List<Map<String, String>> errors = new ArrayList<>();
         ex.getConstraintViolations().forEach(v ->
                 errors.add(Map.of("field", v.getPropertyPath().toString(), "message", v.getMessage())));
+        return problem(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Request validation failed.", errors);
+    }
+
+    /** Constraints on controller parameters (e.g. {@code @Max} on a query parameter), Spring MVC method validation. */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ProblemDetail> handleMethodValidation(HandlerMethodValidationException ex) {
+        List<Map<String, String>> errors = new ArrayList<>();
+        ex.getParameterValidationResults().forEach(result -> {
+            String name = String.valueOf(result.getMethodParameter().getParameterName());
+            result.getResolvableErrors().forEach(e ->
+                    errors.add(Map.of("field", name, "message", String.valueOf(e.getDefaultMessage()))));
+        });
         return problem(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Request validation failed.", errors);
     }
 

@@ -23,6 +23,17 @@ spring:
       include-message: never
       include-stacktrace: never
       include-binding-errors: never
+  mail:
+    host: ${MAIL_HOST}            # required, no default (Mailpit values are in application-dev.yml)
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${MAIL_SMTP_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${MAIL_SMTP_STARTTLS_ENABLE:true}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
 
 management:
   endpoints:
@@ -32,6 +43,9 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    mail:
+      enabled: false              # an SMTP outage must not mark the backend container unhealthy
 
 springdoc:
   api-docs:
@@ -41,6 +55,7 @@ springdoc:
 
 app:
   timezone: ${APP_TIMEZONE:Africa/Tunis}
+  frontend-base-url: ${APP_FRONTEND_BASE_URL}   # links in e-mails: <base>/verify-email?token=..., <base>/reset-password?token=...
   jwt:
     secret: ${APP_JWT_SECRET}     # no default, at least 32 bytes
     expiration-minutes: ${APP_JWT_EXPIRATION_MINUTES:60}
@@ -50,3 +65,21 @@ app:
   security:
     max-failed-logins: ${APP_MAX_FAILED_LOGINS:5}
     lockout-minutes: ${APP_LOCKOUT_MINUTES:15}
+  mail:
+    from: ${APP_MAIL_FROM}
+  tokens:
+    verification-hours: ${APP_VERIFICATION_TOKEN_HOURS:24}
+    password-reset-minutes: ${APP_PASSWORD_RESET_TOKEN_MINUTES:60}
+    resend-cooldown-seconds: 60
+  consent:
+    policy-version: ${APP_CONSENT_POLICY_VERSION:1.0}
+  encryption:
+    # Keyring: APP_ENCRYPTION_ACTIVE_KEY_ID=k1 plus one variable per key, APP_ENCRYPTION_KEYS_K1=<Base64 of 32 bytes>.
+    # The keys are bound from the environment (or config/application-local.yml); none is ever written here.
+    active-key-id: ${APP_ENCRYPTION_ACTIVE_KEY_ID}
+  firebase:
+    credentials-file: ${APP_FIREBASE_CREDENTIALS_FILE:}   # optional: empty = phone verification answers 503
+  bootstrap-admin:
+    # Optional, no defaults. Creates the first ADMIN only when no admin exists. Remove after the first start.
+    email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
+    password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}

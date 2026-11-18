@@ -3,6 +3,7 @@ package com.cabinet.common.exception;
 /**
  * Stable, machine-readable error codes returned in the {@code code} field of every problem+json response.
  * The frontend switches on these values; never rename one without coordinating with Member 2.
+ * Documented in docs/api-conventions.md.
  */
 public enum ErrorCode {
     // Generic
@@ -17,8 +18,22 @@ public enum ErrorCode {
     NOT_ACCEPTABLE,
     CONFLICT,
     INTERNAL_ERROR,
-    // Business codes reserved for later phases
-    ACCOUNT_LOCKED,
+
+    // Phase 1: authentication and users
+    INVALID_CREDENTIALS,
+    EMAIL_NOT_VERIFIED,
+    ACCOUNT_DISABLED,
+    PASSWORD_CHANGE_REQUIRED,
+    INVALID_TOKEN,
+    INVALID_CURRENT_PASSWORD,
+    PHONE_VERIFICATION_FAILED,
+    PHONE_VERIFICATION_UNAVAILABLE,
+    PHONE_ALREADY_VERIFIED,
+    EMAIL_ALREADY_EXISTS,
+    ROLE_CHANGE_NOT_ALLOWED,
+    CANNOT_MODIFY_SELF,
+
+    // Reserved for later phases
     SLOT_CONFLICT,
     PATIENT_OVERLAP,
     INVALID_STATUS_TRANSITION,

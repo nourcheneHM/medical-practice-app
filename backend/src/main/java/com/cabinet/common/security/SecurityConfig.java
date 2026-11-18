@@ -12,6 +12,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.cors.CorsConfiguration;
@@ -19,14 +20,23 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * Default-deny, stateless Bearer-token security. Only health and (dev-profile) API docs are public;
- * Phase 1 adds the public auth endpoints here. Method security ({@code @PreAuthorize}) is enabled for
- * role checks, and services add ownership checks.
+ * Default-deny, stateless Bearer-token security. Public: health, (dev-profile) API docs and the account
+ * endpoints that work without a session. Method security ({@code @PreAuthorize}) is enabled for role checks,
+ * and services add ownership checks.
  */
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
+
+    /** Endpoints that must work without a session (all POST). {@code /auth/phone/verify} is NOT public. */
+    static final String[] PUBLIC_AUTH_POSTS = {
+            "/api/v1/auth/register",
+            "/api/v1/auth/verify-email",
+            "/api/v1/auth/resend-verification",
+            "/api/v1/auth/login",
+            "/api/v1/auth/forgot-password",
+            "/api/v1/auth/reset-password"};
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
@@ -42,11 +52,13 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // Only reachable when springdoc is enabled (dev profile); disabled elsewhere.
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_POSTS).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter))
                         .authenticationEntryPoint(problemHandlers)
                         .accessDeniedHandler(problemHandlers))
+                .addFilterAfter(new PasswordChangeRequiredFilter(), BearerTokenAuthenticationFilter.class)
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint(problemHandlers)
                         .accessDeniedHandler(problemHandlers))
@@ -67,8 +79,8 @@ public class SecurityConfig {
         cors.setAllowedOrigins(props.cors().allowedOrigins());
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
-        cors.setExposedHeaders(List.of("Content-Disposition"));   // file downloads (PDF invoices, documents)
-        cors.setAllowCredentials(false);                           // no cookies
+        cors.setExposedHeaders(List.of("Content-Disposition", "Location"));   // downloads, created resources
+        cors.setAllowCredentials(false);                                       // no cookies
         cors.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", cors);

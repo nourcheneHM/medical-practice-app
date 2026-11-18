@@ -14,3 +14,12 @@ spring:
 app:
   jwt:
     secret: CHANGE_ME_AT_LEAST_32_BYTES   # openssl rand -base64 48
+  encryption:                             # keyring; back every key up outside the repository
+    active-key-id: k1
+    keys:
+      k1: CHANGE_ME_BASE64_OF_32_BYTES    # openssl rand -base64 32
+  firebase:
+    credentials-file: ./secrets/firebase-service-account.json   # optional
+  # bootstrap-admin:                      # optional, only when no admin exists; remove after the first start
+  #   email: admin@example.com
+  #   password: CHANGE_ME

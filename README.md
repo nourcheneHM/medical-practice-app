@@ -1,52 +1,72 @@
 # Cabinet médical - backend
 
 Spring Boot backend of the medical practice management application (lives in `backend/` of the team repository).
-**Current state: Phase 0 (approved and verified).** Project foundation, database roles + Flyway, JWT/Argon2 security skeleton,
-error handling, OpenAPI and essential tests. No business endpoints yet; they start in Phase 1.
+**Current state: Phase 1 (authentication, users and security foundations) implemented and tested.**
+Phase 0 foundation (database roles + Flyway, JWT/Argon2 security, error handling, OpenAPI) plus registration with consent,
+e-mail verification, login with lockout, password reset/change, Firebase phone verification, profile, admin user management,
+bootstrap administrator, practice settings, session invalidation (`token_version`), encryption keyring and audit-log infrastructure.
+
+All commands below run from the `backend/` folder.
 
 ## Prerequisites
 * JDK 25 and Maven 3.9+
-* Docker (PostgreSQL for development, and **required by the integration tests**)
+* Docker (PostgreSQL and Mailpit for development, and **required by the integration tests**)
 
 ## First run
 ```bash
 cp .env.example .env         # fill in every empty value (generate secrets: openssl rand -base64 48)
-docker compose -f docker-compose.dev.yml --env-file .env up -d
+docker compose -f docker-compose.dev.yml --env-file .env up -d      # PostgreSQL + Mailpit
 ```
 Create your personal, git-ignored configuration from the committed template:
 ```bash
 cp config/application-local.example.yml config/application-local.yml   # then edit it with your own values
 ```
-It holds your database URLs/passwords and your JWT secret (at least 32 characters). Spring Boot loads
-`config/application-local.yml` automatically when the `local` profile is active **and the working directory is `backend/`**
-(in an IDE, set the run configuration's working directory to the `backend` folder).
+It holds your database URLs/passwords, your JWT secret (at least 32 characters), the encryption keyring
+(`app.encryption.active-key-id` / `app.encryption.keys.k1`, Base64 of 32 bytes) and, optionally, the Firebase credentials path.
+Spring Boot loads `config/application-local.yml` automatically when the `local` profile is active **and the working directory is
+`backend/`** (in an IDE, set the run configuration's working directory to the `backend` folder).
 The file lives outside `src/`, so it is never packaged into the jar or the Docker image. Run with both profiles:
 ```bash
 mvn spring-boot:run -Dspring-boot.run.profiles=dev,local
 ```
 * Health: http://localhost:8080/actuator/health
 * Swagger UI (dev profile only): http://localhost:8080/swagger-ui.html
+* Mailpit (e-mails sent by the app): http://localhost:8025
+
+**First administrator:** add `app.bootstrap-admin.email` and `app.bootstrap-admin.password` to `config/application-local.yml`
+(or `APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD`), start once, log in, change the password when asked, then remove
+both settings. Nothing happens if an administrator already exists. See `backend/docs/security.md` section 3.
 
 The PostgreSQL role script only runs on an empty data directory. After changing role passwords, recreate the volume:
-`docker compose -f docker-compose.dev.yml down -v` (this deletes the dev database). The image is `postgres:18.6`;
-PostgreSQL 18 images keep data under `/var/lib/postgresql`, so the compose volume is mounted there.
+`docker compose -f docker-compose.dev.yml down -v` (this deletes the dev database). The approved version is PostgreSQL 18.6
+(used by the tests); `docker-compose.dev.yml` still uses `postgres:17` until the dev volume is recreated.
 
 ## Tests
 ```bash
 mvn verify                    # unit tests (Surefire) then integration tests (Failsafe)
-mvn test -Dtest='*IT'         # integration tests only (PowerShell: "-Dtest=*IT")
 ```
-* Unit tests (no Docker): `PasswordHashingTest` (2), `JwtTokenServiceTest` (4).
-* Integration tests (Docker required, PostgreSQL 18.6 container started with the project's own role script): `FoundationIT` (4), `DatabasePermissionsIT` (4), `JwtSecurityIT` (15).
-  They check that Flyway runs as `cabinet_owner`, the application runs as `cabinet_app` (no DDL), `metabase_ro` cannot read application tables,
-  the append-only privilege mechanism works, and 401/403/400/404 behaviour and the problem+json format.
+* **Unit tests (no Docker), 36:** `PasswordHashingTest` (2), `JwtTokenServiceTest` (4), `FieldEncryptorTest` (14), `KeyringTest` (3),
+  `ValidationRulesTest` (3), `AccountEmailComposerTest` (4), `PhoneVerificationConfigTest` (2), `BootstrapAdminValidationTest` (4).
+* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role script), 78:**
+  `FoundationIT` (5), `DatabasePermissionsIT` (4), `MigrationIT` (1), `UserSchemaConstraintsIT` (4), `AuditLogIT` (3), `JwtSecurityIT` (17),
+  `RegistrationIT` (6), `LoginIT` (6), `PasswordResetIT` (6), `SessionInvalidationIT` (4), `PhoneVerificationIT` (7), `AdminUsersIT` (10),
+  `BootstrapAdminIT` (5).
+* Tests never contact SMTP or Firebase (recording e-mail sender, stub phone provider) and use only fictitious data.
 
 ## Layout
-`common/` shared kernel (config, exceptions, security) · one package per module: `auth user patient doctor scheduling medical notification billing audit consent reporting`
-(each with `api/ service/ domain/` as it is implemented). Migrations: `src/main/resources/db/migration`. Role setup: `docker/postgres/init/01-roles.sh`.
+`common/` shared kernel (config, crypto, exception, mail, security, validation) · one package per module:
+`auth user settings consent audit patient doctor scheduling medical notification billing reporting`
+(each with `api/ service/ domain/` as it is implemented). Migrations: `src/main/resources/db/migration` (V1–V6).
+Role setup: `docker/postgres/init/01-roles.sh`.
 
-## Docs
-`docs/decisions.md` · `docs/auth.md` (JWT, storage, logout, lock behaviour) · `docs/api-conventions.md` (error format and codes) · `docs/external-services.md` (Mailpit, Firebase, encryption key)
+## Docs (`backend/docs/`)
+* `api-phase1.md`: every Phase 1 endpoint for the frontend (Member 2)
+* `auth.md`: tokens, storage, logout, what ends a session
+* `api-conventions.md`: error format and all error codes
+* `security.md`: sessions, bootstrap, encryption and key rotation, audit-log limits, deployment notes (Member 4)
+* `external-services.md`: Mailpit, Firebase, encryption keyring, configuration reference
+* `decisions.md`: approved decisions; `project-reference/phase-1-approved-plan.md`: the approved Phase 1 plan
 
 ## Docker image
-`docker build -t cabinet-backend .` - configured only through environment variables (see `.env.example`). The team's Docker Compose file is owned by Member 4.
+`docker build -t cabinet-backend .` - configured only through environment variables (see `.env.example`). The team's Docker Compose
+file is owned by Member 4 (see `backend/docs/security.md` section 8 for the recommended migration/runtime credential split).

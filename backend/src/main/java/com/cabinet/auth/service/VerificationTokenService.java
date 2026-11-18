@@ -1,0 +1,78 @@
+package com.cabinet.auth.service;
+
+import com.cabinet.auth.domain.TokenType;
+import com.cabinet.auth.domain.VerificationToken;
+import com.cabinet.auth.domain.VerificationTokenRepository;
+import com.cabinet.common.config.AppProperties;
+import com.cabinet.common.exception.ApiException;
+import com.cabinet.common.exception.ErrorCode;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Issues and redeems single-use e-mailed links. All methods join the caller's transaction. */
+@Service
+@Transactional(propagation = Propagation.MANDATORY)
+public class VerificationTokenService {
+
+    private final VerificationTokenRepository tokens;
+    private final Clock clock;
+    private final AppProperties.Tokens config;
+
+    public VerificationTokenService(VerificationTokenRepository tokens, Clock clock, AppProperties props) {
+        this.tokens = tokens;
+        this.clock = clock;
+        this.config = props.tokens();
+    }
+
+    public Duration verificationLifetime() {
+        return Duration.ofHours(config.verificationHours());
+    }
+
+    public Duration passwordResetLifetime() {
+        return Duration.ofMinutes(config.passwordResetMinutes());
+    }
+
+    /** Creates a link token and returns the raw value (to put in the e-mail; never stored). */
+    public String issue(UUID userId, TokenType type, Duration lifetime) {
+        String raw = TokenCodec.newToken();
+        Instant now = clock.instant();
+        tokens.save(new VerificationToken(userId, type, TokenCodec.hash(raw), now, now.plus(lifetime)));
+        return raw;
+    }
+
+    /** True if a link of this type was sent to this account less than the cooldown ago (mail-flood protection). */
+    public boolean inCooldown(UUID userId, TokenType type) {
+        Instant after = clock.instant().minusSeconds(config.resendCooldownSeconds());
+        return tokens.existsByUserIdAndTypeAndCreatedAtAfter(userId, type, after);
+    }
+
+    /**
+     * Redeems a link exactly once and returns the account id. Unknown, expired, already used, or lost race:
+     * 400 INVALID_TOKEN (the same answer in every case).
+     */
+    public UUID redeem(String rawToken, TokenType type) {
+        Instant now = clock.instant();
+        VerificationToken token = tokens.findByTokenHashAndType(TokenCodec.hash(rawToken), type)
+                .filter(t -> t.isUsableAt(now))
+                .orElseThrow(VerificationTokenService::invalid);
+        if (tokens.consume(token.getId(), now) != 1) {
+            throw invalid();
+        }
+        return token.getUserId();
+    }
+
+    public void consumeAllOutstanding(UUID userId, TokenType type) {
+        tokens.consumeAllOutstanding(userId, type, clock.instant());
+    }
+
+    private static ApiException invalid() {
+        return new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_TOKEN,
+                "This link is invalid, has expired or has already been used.");
+    }
+}

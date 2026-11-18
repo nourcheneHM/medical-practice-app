@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Database-backed account lookup used by the JWT converter on every authenticated request. */
+/** Database-backed account lookup used by the JWT converter on every authenticated request (no cache). */
 @Service
 public class UserAccountDirectory implements AccountDirectory {
 
@@ -22,6 +22,7 @@ public class UserAccountDirectory implements AccountDirectory {
     @Transactional(readOnly = true)
     public Optional<AccountSnapshot> findById(UUID id) {
         return repository.findById(id)
-                .map(u -> new AccountSnapshot(u.getId(), u.getRole(), u.isEnabled(), u.getLockedUntil()));
+                .map(u -> new AccountSnapshot(u.getId(), u.getRole(), u.isEnabled(), u.getTokenVersion(),
+                        u.isMustChangePassword()));
     }
 }

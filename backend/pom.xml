@@ -23,6 +23,8 @@
         <springdoc.version>3.0.3</springdoc.version>
         <!-- Needed by Spring Security's Argon2PasswordEncoder. Not managed by the Boot BOM. -->
         <bouncycastle.version>1.82</bouncycastle.version>
+        <firebase-admin.version>9.12.0</firebase-admin.version>
+        <libphonenumber.version>9.0.43</libphonenumber.version>
     </properties>
 
     <dependencies>
@@ -107,6 +109,30 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
+        <!-- Phone verification: verifies Firebase ID tokens (phone OTP happens in the frontend) -->
+        <dependency>
+            <groupId>com.google.firebase</groupId>
+            <artifactId>firebase-admin</artifactId>
+            <version>${firebase-admin.version}</version>
+            <!-- Only FirebaseAuth (ID-token verification) is used: drop the Storage/Firestore clients and their deps -->
+            <exclusions>
+                <exclusion>
+                    <groupId>com.google.cloud</groupId>
+                    <artifactId>google-cloud-storage</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.google.cloud</groupId>
+                    <artifactId>google-cloud-firestore</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- Application-level phone validation ("possible number" check on top of the E.164 syntax) -->
+        <dependency>
+            <groupId>com.googlecode.libphonenumber</groupId>
+            <artifactId>libphonenumber</artifactId>
+            <version>${libphonenumber.version}</version>
         </dependency>
     </dependencies>
 

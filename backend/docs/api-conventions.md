@@ -1,0 +1,60 @@
+# API conventions
+
+Audience: Member 2 (frontend), Member 3 (API review and backend testing).
+
+## General
+* Base path `/api/v1`. JSON in and out (`Content-Type: application/json`). Ids are UUIDs.
+* Instants are ISO-8601 UTC (`2026-11-18T09:30:00Z`); dates are `YYYY-MM-DD`. The practice timezone is `Africa/Tunis`.
+* Phone numbers are E.164 (`+21612345678`).
+* Authentication: see `auth.md`. Authorization is always enforced by the backend.
+* Lists are paged: `{ content, page, size, totalElements, totalPages }`, query `page` (from 0) and `size` (max 100).
+* `POST` that creates a resource answers 201 with a `Location` header; actions without a body answer 204; requests whose
+  outcome is deliberately not revealed (registration, resend, forgot password) answer 202.
+* The live contract is the OpenAPI document: `http://localhost:8080/swagger-ui.html` (dev profile). Phase 1 endpoints: `api-phase1.md`.
+
+## Errors: RFC 7807 problem+json
+Every error, whether raised by a controller or by the security layer, has `Content-Type: application/problem+json`:
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Request validation failed.",
+  "code": "VALIDATION_FAILED",
+  "errors": [ { "field": "email", "message": "must be a well-formed email address" } ]
+}
+```
+* **Use `code` in the frontend.** It is stable. `title`/`detail` are English, human-readable and may change.
+* `errors` is present only for validation failures (one entry per invalid field).
+* Server errors never contain stack traces or internal messages.
+
+## Error codes
+| HTTP | `code` | When |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | Body or parameter fails validation (see `errors`), e.g. weak password, missing consent, invalid name or phone |
+| 400 | `MALFORMED_REQUEST` | Unreadable JSON, wrong parameter type, unknown enum value |
+| 400 | `BAD_REQUEST` | Other client errors (e.g. missing required query parameter) |
+| 400 | `INVALID_TOKEN` | E-mail verification or reset link unknown, expired or already used |
+| 400 | `INVALID_CURRENT_PASSWORD` | Wrong current password on password change (400, so the frontend does **not** log out) |
+| 400 | `PHONE_VERIFICATION_FAILED` | Firebase ID token invalid, too old, not a phone sign-in, or without a phone number |
+| 401 | `INVALID_CREDENTIALS` | Login: wrong password, unknown e-mail or locked account (indistinguishable on purpose) |
+| 401 | `UNAUTHENTICATED` | Missing/invalid/expired/revoked token, unknown or disabled account |
+| 403 | `EMAIL_NOT_VERIFIED` | Login with the correct password, e-mail not verified |
+| 403 | `ACCOUNT_DISABLED` | Login with the correct password, account disabled |
+| 403 | `PASSWORD_CHANGE_REQUIRED` | A forced password change is pending: go to the change-password screen |
+| 403 | `ACCESS_DENIED` | Authenticated, but not allowed |
+| 404 | `NOT_FOUND` | Unknown route or resource |
+| 405 | `METHOD_NOT_ALLOWED` | Wrong HTTP method |
+| 406 | `NOT_ACCEPTABLE` | Unsupported `Accept` |
+| 409 | `EMAIL_ALREADY_EXISTS` | Admin creates a user with an e-mail already in use |
+| 409 | `PHONE_ALREADY_VERIFIED` | The number is already verified on another account |
+| 409 | `ROLE_CHANGE_NOT_ALLOWED` | Role change involving a patient |
+| 409 | `CANNOT_MODIFY_SELF` | An admin disabling or changing the role of their own account |
+| 409 | `CONFLICT` | Other conflict with the current data |
+| 415 | `UNSUPPORTED_MEDIA_TYPE` | Wrong `Content-Type` |
+| 500 | `INTERNAL_ERROR` | Unexpected error (logged server-side) |
+| 503 | `PHONE_VERIFICATION_UNAVAILABLE` | Phone verification is not configured on the server |
+
+Reserved for later phases: `DUPLICATE_PATIENT`, `PATIENT_PROFILE_PENDING` (Phase 2), `SLOT_CONFLICT`, `PATIENT_OVERLAP`,
+`INVALID_STATUS_TRANSITION` (Phase 3). `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
+Each phase documents its new codes here.

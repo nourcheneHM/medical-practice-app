@@ -28,6 +28,15 @@ class FoundationIT extends PostgresContainerSupport {
     private ZoneId practiceZone;
 
     @Test
+    void flywayAppliedEveryMigrationAsOwner() {
+        assertThat(jdbc.queryForList(
+                "select version from flyway_schema_history where success and version is not null order by installed_rank",
+                String.class)).containsExactly("1", "2", "3", "4", "5", "6");
+        assertThat(jdbc.queryForList("select distinct installed_by from flyway_schema_history", String.class))
+                .containsExactly(OWNER);
+    }
+
+    @Test
     void flywayAppliedTheBaselineMigration() {
         Map<String, Object> v1 = jdbc.queryForMap(
                 "select installed_by, success from flyway_schema_history where version = '1'");
@@ -48,12 +57,17 @@ class FoundationIT extends PostgresContainerSupport {
 
     @Test
     void userEntityMatchesTheSchemaAndNormalisesEmail() {
-        // ddl-auto=validate already failed startup if the entity did not match V1.
+        // ddl-auto=validate already failed startup if the entity did not match the migrated schema.
         String local = "Alice." + UUID.randomUUID().toString().substring(0, 8);
-        UserAccount saved = users.saveAndFlush(UserAccount.create("  " + local + "@Example.COM ", "hash", Role.PATIENT));
+        UserAccount saved = users.saveAndFlush(
+                UserAccount.create("  " + local + "@Example.COM ", "hash", Role.PATIENT, "  Alice ", "Martin"));
 
         UserAccount reloaded = users.findById(saved.getId()).orElseThrow();
         assertThat(reloaded.getEmail()).isEqualTo(local.toLowerCase() + "@example.com");
+        assertThat(reloaded.getFirstName()).isEqualTo("Alice");
+        assertThat(reloaded.getLastName()).isEqualTo("Martin");
+        assertThat(reloaded.getTokenVersion()).isZero();
+        assertThat(reloaded.isMustChangePassword()).isFalse();
         assertThat(reloaded.getRole()).isEqualTo(Role.PATIENT);
         assertThat(reloaded.isEnabled()).isTrue();
         assertThat(reloaded.isEmailVerified()).isFalse();

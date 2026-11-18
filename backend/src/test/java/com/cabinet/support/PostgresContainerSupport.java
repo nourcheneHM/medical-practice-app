@@ -64,14 +64,17 @@ public abstract class PostgresContainerSupport {
         return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getMappedPort(5432) + "/" + DB;
     }
 
-    /** Opens a plain JDBC connection as one of the project roles (for privilege tests). */
-    protected static Connection connectAs(String role) throws SQLException {
-        String password = switch (role) {
+    protected static String passwordOf(String role) {
+        return switch (role) {
             case OWNER -> OWNER_PASSWORD;
             case APP -> APP_PASSWORD;
             case METABASE -> METABASE_PASSWORD;
             default -> throw new IllegalArgumentException("Unknown role " + role);
         };
-        return DriverManager.getConnection(jdbcUrl(), role, password);
+    }
+
+    /** Opens a plain JDBC connection as one of the project roles (for privilege tests). */
+    protected static Connection connectAs(String role) throws SQLException {
+        return DriverManager.getConnection(jdbcUrl(), role, passwordOf(role));
     }
 }

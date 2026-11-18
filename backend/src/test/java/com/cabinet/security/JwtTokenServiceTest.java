@@ -28,11 +28,14 @@ class JwtTokenServiceTest {
 
     private final JwtConfig jwtConfig = new JwtConfig();
 
-    private static AppProperties props(String secret, String issuer) {
-        return new AppProperties("Africa/Tunis",
+    static AppProperties props(String secret, String issuer) {
+        return new AppProperties("Africa/Tunis", "http://frontend.test",
                 new AppProperties.Jwt(secret, 60, issuer),
                 new AppProperties.Cors(List.of("http://localhost:5173")),
-                new AppProperties.Security(5, 15));
+                new AppProperties.Security(5, 15),
+                new AppProperties.Mail("no-reply@cabinet.test"),
+                new AppProperties.Tokens(24, 60, 60),
+                new AppProperties.Consent("1.0"));
     }
 
     private JwtTokenService serviceAt(Clock clock, AppProperties props) {
@@ -49,11 +52,12 @@ class JwtTokenServiceTest {
         AppProperties props = props(SECRET, ISSUER);
         UUID userId = UUID.randomUUID();
 
-        JwtTokenService.IssuedToken token = serviceAt(Clock.systemUTC(), props).issue(userId, Role.DOCTOR);
+        JwtTokenService.IssuedToken token = serviceAt(Clock.systemUTC(), props).issue(userId, Role.DOCTOR, 7);
         Jwt jwt = decoderFor(props).decode(token.value());
 
         assertThat(jwt.getSubject()).isEqualTo(userId.toString());
         assertThat(jwt.getClaimAsString("role")).isEqualTo("DOCTOR");
+        assertThat(((Number) jwt.getClaims().get("tv")).intValue()).isEqualTo(7);
         assertThat(jwt.getClaimAsString("iss")).isEqualTo(ISSUER);
         assertThat(jwt.getHeaders()).containsEntry("alg", "HS256");
         assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofMinutes(60));
@@ -64,7 +68,7 @@ class JwtTokenServiceTest {
     @Test
     void tokenFromAnotherIssuerOrKeyIsRejected() {
         AppProperties props = props(SECRET, ISSUER);
-        String token = serviceAt(Clock.systemUTC(), props).issue(UUID.randomUUID(), Role.PATIENT).value();
+        String token = serviceAt(Clock.systemUTC(), props).issue(UUID.randomUUID(), Role.PATIENT, 0).value();
 
         JwtDecoder otherKey = decoderFor(props("another-secret-0123456789-abcdefghijklmnop", ISSUER));
         JwtDecoder otherIssuer = decoderFor(props(SECRET, "http://evil.example"));
@@ -86,7 +90,7 @@ class JwtTokenServiceTest {
     void expiredTokenIsRejected() {
         AppProperties props = props(SECRET, ISSUER);
         Clock twoHoursAgo = Clock.fixed(Instant.now().minus(Duration.ofHours(2)), ZoneOffset.UTC);
-        String token = serviceAt(twoHoursAgo, props).issue(UUID.randomUUID(), Role.PATIENT).value();
+        String token = serviceAt(twoHoursAgo, props).issue(UUID.randomUUID(), Role.PATIENT, 0).value();
 
         assertThatThrownBy(() -> decoderFor(props).decode(token)).isInstanceOf(JwtException.class);
     }
