@@ -73,6 +73,7 @@ public abstract class IntegrationTest extends PostgresContainerSupport {
                 .build();
         clock.reset();
         phoneProvider.reset();
+        mail.setFailing(false);
     }
 
     // ------------------------------------------------------------------ fixtures

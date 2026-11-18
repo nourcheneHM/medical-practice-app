@@ -1,0 +1,47 @@
+package com.cabinet.scheduling.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.cabinet.common.mail.EmailMessage;
+import com.cabinet.settings.api.SettingsDto;
+import java.time.Instant;
+import java.time.ZoneId;
+import org.junit.jupiter.api.Test;
+
+class AppointmentEmailComposerTest {
+
+    private final AppointmentEmailComposer composer = new AppointmentEmailComposer(ZoneId.of("Africa/Tunis"));
+    private final Instant start = Instant.parse("2026-12-03T08:30:00Z");   // 09:30 in Tunis
+
+    private AppointmentEmailComposer.Details details(String previousDoctor, Instant previousStart) {
+        return new AppointmentEmailComposer.Details("amira@test.local", "Amira", "le Dr Mehdi Chaabane", start,
+                previousDoctor, previousStart, new SettingsDto("Cabinet El Amal", "1 rue de Tunis", "+216 71 000 000"));
+    }
+
+    @Test
+    void confirmationIsInFrenchInTheLocalTimezoneWithPracticeDetails() {
+        EmailMessage m = composer.compose(AppointmentEmailEvent.Kind.BOOKED, details(null, null));
+        assertThat(m.to()).isEqualTo("amira@test.local");
+        assertThat(m.subject()).isEqualTo("Confirmation de votre rendez-vous");
+        assertThat(m.body()).contains("Bonjour Amira", "le Dr Mehdi Chaabane", "jeudi 3 décembre 2026 à 09h30",
+                "Heure de Tunis", "Cabinet El Amal", "1 rue de Tunis", "+216 71 000 000");
+    }
+
+    @Test
+    void cancellationAndRescheduleSayWhatChanged() {
+        assertThat(composer.compose(AppointmentEmailEvent.Kind.CANCELLED, details(null, null)).body())
+                .contains("a été annulé");
+        EmailMessage moved = composer.compose(AppointmentEmailEvent.Kind.RESCHEDULED,
+                details("le Dr Sonia Ayari", Instant.parse("2026-12-02T09:00:00Z")));
+        assertThat(moved.subject()).isEqualTo("Modification de votre rendez-vous");
+        assertThat(moved.body()).contains("mercredi 2 décembre 2026 à 10h00", "avec le Dr Sonia Ayari", "a été déplacé",
+                "jeudi 3 décembre 2026 à 09h30");
+    }
+
+    @Test
+    void withoutPracticeSettingsAGenericSignatureIsUsed() {
+        EmailMessage m = composer.compose(AppointmentEmailEvent.Kind.BOOKED,
+                new AppointmentEmailComposer.Details("a@b.c", "A", "le Dr X Y", start, null, null, null));
+        assertThat(m.body()).contains("Le cabinet médical").doesNotContain("null");
+    }
+}

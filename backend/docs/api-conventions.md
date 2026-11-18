@@ -11,7 +11,7 @@ Audience: Member 2 (frontend), Member 3 (API review and backend testing).
 * `POST` that creates a resource answers 201 with a `Location` header; actions without a body answer 204; requests whose
   outcome is deliberately not revealed (registration, resend, forgot password) answer 202.
 * The live contract is the OpenAPI document: `http://localhost:8080/swagger-ui.html` (dev profile). Endpoints per phase:
-  `api-phase1.md`, `api-phase2.md`.
+  `api-phase1.md`, `api-phase2.md`, `api-phase3.md`.
 
 ## Errors: RFC 7807 problem+json
 Every error, whether raised by a controller or by the security layer, has `Content-Type: application/problem+json`:
@@ -62,6 +62,16 @@ Every error, whether raised by a controller or by the security layer, has `Conte
 | 500 | `INTERNAL_ERROR` | Unexpected error (logged server-side) |
 | 503 | `PHONE_VERIFICATION_UNAVAILABLE` | Phone verification is not configured on the server |
 
-Reserved for later phases: `SLOT_CONFLICT`, `PATIENT_OVERLAP`, `INVALID_STATUS_TRANSITION` (Phase 3).
-A 404 on a patient for a doctor also covers "not one of your patients" (existence is not revealed). `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
+Phase 3 (appointments):
+
+| HTTP | `code` | When |
+|---|---|---|
+| 409 | `SLOT_UNAVAILABLE` | Not a free slot of the doctor: outside working hours, off the slot grid, in an unavailability, or outside the caller's booking window |
+| 409 | `SLOT_CONFLICT` | The doctor already has an appointment at that time (e.g. booked a moment earlier by someone else) |
+| 409 | `PATIENT_OVERLAP` | The patient already has an appointment at that time, with any doctor |
+| 409 | `INVALID_STATUS_TRANSITION` | Status change not allowed (or not at that time), or reschedule of an appointment that is not confirmed or already started |
+| 409 | `UNAVAILABILITY_CONFLICT` | Upcoming appointments overlap the requested unavailability; body has `conflictingAppointments` |
+
+A 404 on a patient or an appointment also covers "not in your scope" (existence is not revealed).
+Endpoints per phase: `api-phase1.md`, `api-phase2.md`, `api-phase3.md`. `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
 Each phase documents its new codes here.

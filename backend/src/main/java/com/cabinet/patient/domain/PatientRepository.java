@@ -38,12 +38,20 @@ public interface PatientRepository extends JpaRepository<Patient, UUID> {
             """)
     Page<Patient> search(@Param("pattern") String pattern, @Param("active") Boolean active, Pageable pageable);
 
-    /** Active patients the doctor may access through an active assignment (Phase 3 adds appointments). */
+    /**
+     * Active patients the doctor may access: an active assignment, or an appointment with that doctor in PLANIFIE,
+     * CONFIRME or TERMINE (same rule as PatientAccessService).
+     */
     @Query("""
             select p from Patient p
              where p.active = true
-               and exists (select 1 from DoctorPatientAssignment a
-                            where a.patientId = p.id and a.doctorId = :doctorId and a.revokedAt is null)
+               and (exists (select 1 from DoctorPatientAssignment a
+                             where a.patientId = p.id and a.doctorId = :doctorId and a.revokedAt is null)
+                    or exists (select 1 from Appointment ap
+                                where ap.patientId = p.id and ap.doctorId = :doctorId
+                                  and ap.status in (com.cabinet.scheduling.domain.AppointmentStatus.PLANIFIE,
+                                                    com.cabinet.scheduling.domain.AppointmentStatus.CONFIRME,
+                                                    com.cabinet.scheduling.domain.AppointmentStatus.TERMINE)))
                and (:pattern is null
                     or lower(p.lastName) like :pattern escape '\\'
                     or lower(p.firstName) like :pattern escape '\\'

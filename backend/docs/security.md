@@ -68,6 +68,20 @@ Admins create staff accounts (`POST /users`) with **no password** (`password_has
 * Assignments and admin account links are written to `audit_log`; their rows, the profiles and the link requests cannot be deleted by
   `cabinet_app`. Linking an online account to a file is automatic only on a reliable match (`api-phase2.md`), otherwise an admin decides.
 
+## 5c. Appointments (Phase 3)
+
+* **Double booking (AC-05)** is refused by PostgreSQL itself: exclusion constraints forbid two occupying appointments of the
+  same doctor, or of the same patient, from overlapping, whatever the timing of the requests.
+* **Availability guard**: triggers on `appointment` and `doctor_unavailability` lock the doctor's row (SHARE for bookings,
+  UPDATE for unavailability) and re-check under the lock, so a booking can never land in an unavailability saved
+  concurrently, and an unavailability can never be saved over an appointment booked concurrently. These protections hold
+  against `cabinet_app` and application bugs; like every trigger, the owner or a superuser can disable them (section 7).
+* Appointments cannot be deleted and their history (`appointment_change`) cannot be modified by `cabinet_app`.
+* Appointment data is administrative (no reason for visit, no health information) and is not written to `audit_log`;
+  its own history records who changed what. Admins have no access to appointments.
+* Confirmation e-mails contain the date, time and doctor only; delivery failures are logged with the appointment id and the
+  error type, never the address or the patient's name.
+
 ## 6. Encryption of sensitive data at rest
 
 Infrastructure built in Phase 1, used by the medical entities from Phase 4.

@@ -15,8 +15,8 @@ compliance with any regulation.** The practice must confirm the periods below wi
 * The practice operates in Tunisia (timezone Africa/Tunis). This decision does not replace a legal check: if the applicable
   rules (notably the Organic Law n° 2004-63 of 27 July 2004 on the protection of personal data, and the professional rules
   applicable to physicians) require a longer period for some records, those rules prevail and this document is updated.
-* "Last consultation" will be computed from the appointments (Phase 3) and consultations (Phase 4); until then, the last
-  update of the profile is the only available date.
+* "Last consultation" is the latest appointment with status `TERMINE` (Phase 3), and later the latest consultation (Phase 4);
+  for a patient with no finished appointment, the last update of the profile is used.
 * **No automatic purge is implemented in this phase** (approved decision). A purge, anonymisation or export procedure at the
   end of the period is a future, separately approved feature; it will have to handle the medical records (Phase 4), invoices
   (Phase 6, which have their own accounting retention) and the audit log consistently.
@@ -27,6 +27,7 @@ compliance with any regulation.** The practice must confirm the periods below wi
 |---|---|---|
 | Consent (`consent`) | With the patient file | Proof of consent; insert-only, history never rewritten |
 | Doctor–patient assignments | With the patient file | History of who could access the file; revoked rows are kept |
+| Appointments and their history (`appointment`, `appointment_change`) | With the patient file | Never deleted; history is append-only |
 | Account-linking requests | With the patient file | Trace of how an account was attached to a file |
 | Audit log (`audit_log`) | At least as long as the medical data it describes | Accountability of access to medical data |
 | E-mail and reset links (`verification_token`) | Expired links have no further use | A cleanup job may be added later; they contain only hashes |

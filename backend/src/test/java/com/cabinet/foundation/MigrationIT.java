@@ -78,6 +78,35 @@ class MigrationIT extends PostgresContainerSupport {
         }
     }
 
+    /** Phase 2 → Phase 3: existing data intact, btree_gist exclusion constraints and the guard triggers active. */
+    @Test
+    void phase2DatabaseUpgradesToPhase3() throws SQLException {
+        flyway(MigrationVersion.fromVersion("10")).migrate();
+        try (Connection c = connectAs(OWNER); Statement st = c.createStatement()) {
+            st.execute("set search_path = " + SCHEMA);
+            st.execute("insert into users (email, password_hash, role, email_verified, first_name, last_name) "
+                    + "values ('doc-3@test.local', 'h', 'DOCTOR', true, 'Mehdi', 'Chaabane')");
+            st.execute("insert into doctor (user_id) select id from users where email = 'doc-3@test.local'");
+            st.execute("insert into patient (first_name, last_name, birth_date) values ('A', 'B', '1990-01-01')");
+        }
+
+        flyway(MigrationVersion.LATEST).migrate();
+
+        try (Connection c = connectAs(OWNER); Statement st = c.createStatement()) {
+            st.execute("set search_path = " + SCHEMA + ", public");
+            ResultSet counts = st.executeQuery("select (select count(*) from doctor), (select count(*) from patient)");
+            assertThat(counts.next()).isTrue();
+            assertThat(counts.getInt(1)).isEqualTo(1);
+            assertThat(counts.getInt(2)).isEqualTo(1);
+            String insert = "insert into appointment (doctor_id, patient_id, start_at, end_at, status, created_at, "
+                    + "updated_at) select d.user_id, p.id, '2030-01-01T09:00Z', '2030-01-01T09:30Z', 'CONFIRME', now(), "
+                    + "now() from doctor d, patient p";
+            st.execute(insert);
+            assertThatThrownBy(() -> st.execute(insert))
+                    .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo("23P01"));
+        }
+    }
+
     @Test
     void phase0RowsSurviveTheUpgradeWithPlaceholderNamesAndCleanedPhones() throws SQLException {
         flyway(MigrationVersion.fromVersion("1")).migrate();

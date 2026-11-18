@@ -7,6 +7,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -41,13 +42,21 @@ public class GlobalExceptionHandler {
             "users_email_lower_uq", ErrorCode.EMAIL_ALREADY_EXISTS,
             "users_verified_phone_uq", ErrorCode.PHONE_ALREADY_VERIFIED,
             "patient_user_id_uq", ErrorCode.PATIENT_ALREADY_LINKED,
-            "dpa_active_uq", ErrorCode.ASSIGNMENT_EXISTS);
+            "dpa_active_uq", ErrorCode.ASSIGNMENT_EXISTS,
+            "appointment_doctor_no_overlap", ErrorCode.SLOT_CONFLICT,
+            "appointment_patient_no_overlap", ErrorCode.PATIENT_OVERLAP,
+            "appointment_doctor_unavailable", ErrorCode.SLOT_UNAVAILABLE,
+            "unavailability_appointment_conflict", ErrorCode.UNAVAILABILITY_CONFLICT);
 
     private static final Map<ErrorCode, String> CONSTRAINT_DETAILS = Map.of(
             ErrorCode.EMAIL_ALREADY_EXISTS, "An account with this email already exists.",
             ErrorCode.PHONE_ALREADY_VERIFIED, "This phone number is already verified on another account.",
             ErrorCode.PATIENT_ALREADY_LINKED, "This patient profile is already linked to an account.",
-            ErrorCode.ASSIGNMENT_EXISTS, "This doctor is already assigned to this patient.");
+            ErrorCode.ASSIGNMENT_EXISTS, "This doctor is already assigned to this patient.",
+            ErrorCode.SLOT_CONFLICT, "This time slot has just been booked by someone else.",
+            ErrorCode.PATIENT_OVERLAP, "The patient already has an appointment at this time.",
+            ErrorCode.SLOT_UNAVAILABLE, "This time slot is not available.",
+            ErrorCode.UNAVAILABILITY_CONFLICT, "Appointments overlap this period; resolve them first.");
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
@@ -73,16 +82,16 @@ public class GlobalExceptionHandler {
     }
 
     private static String constraintName(Throwable ex) {
-        for (Throwable t = ex; t != null; t = t.getCause()) {
-            if (t instanceof org.hibernate.exception.ConstraintViolationException hibernate
-                    && hibernate.getConstraintName() != null) {
-                return hibernate.getConstraintName();
-            }
-            if (t.getCause() == t) {
-                break;
-            }
-        }
-        return null;
+        List<String> names = ConstraintNames.of(ex);
+        return names.stream().filter(CONSTRAINT_CODES::containsKey).findFirst()
+                .orElse(names.isEmpty() ? null : names.getFirst());
+    }
+
+    /** Two concurrent changes of the same record (optimistic locking): the second is refused. */
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> handleOptimisticLock(OptimisticLockingFailureException ex) {
+        return problem(HttpStatus.CONFLICT, ErrorCode.CONFLICT,
+                "The record was changed by someone else at the same time. Reload and try again.", List.of());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

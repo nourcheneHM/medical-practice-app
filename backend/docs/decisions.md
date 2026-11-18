@@ -92,3 +92,26 @@ Currency is configurable (`APP_BILLING_CURRENCY`) with **no default**; decision 
 * Dev database moved from PostgreSQL 17.12 to **18.6** by dump/restore into a new volume (`backend_pgdata18`, mounted at `/var/lib/postgresql`).
   Verified: identical row counts and Flyway history (V1–V10), owners, triggers, default privileges, `cabinet_app`/`metabase_ro` restrictions, app startup.
 * The old volume `backend_pgdata` is kept unmounted and is deleted only on explicit approval. Dumps are in the git-ignored `backend/backups/`.
+
+## Phase 3 (approved plan: `project-reference/phase-3-approved-plan.md`)
+* Appointments start `CONFIRME`; transitions and timing as in the plan §6; patients never cancel or reschedule; admins have no
+  access to appointments or schedules. Doctors book only in their own agenda, for patients they can access (confirmed 18 nov. 2026).
+* Double booking prevented by PostgreSQL exclusion constraints (`btree_gist`) per doctor and per patient; cancelled slots are freed.
+* Unavailability: conflicts are listed (`409 UNAVAILABILITY_CONFLICT` / preview), resolved explicitly by staff, never automatically;
+  a database guard (triggers + doctor-row lock) serialises bookings and unavailability saves.
+* Rescheduling in place (same id), history in the append-only `appointment_change`; confirmation e-mails after commit, never
+  rolling back the operation (Phase 5 adds the notification table, reminders and retries).
+* Doctor access now also comes from appointments `PLANIFIE`/`CONFIRME`/`TERMINE` (same `PatientAccessService`).
+
+### Phase 3 deviations and implementation choices
+* **Concurrent changes of the same appointment** are serialised with a row lock (`SELECT … FOR UPDATE`) and each request is
+  re-validated against the latest state (e.g. a reschedule arriving after a concurrent cancellation gets 409
+  `INVALID_STATUS_TRANSITION`). The plan said the second request would get an optimistic-lock 409 `CONFLICT`; the `version`
+  column is kept and any optimistic-lock failure still maps to 409 `CONFLICT`. Outcome is never a lost update either way.
+* Unavailability periods are limited to 366 days and cannot start in the past; a weekly schedule holds at most 70 intervals.
+* Booking or rescheduling to a disabled or non-doctor account: 400 `NOT_A_DOCTOR` (Phase 2 code); booking an archived patient:
+  409 `CONFLICT`.
+* Constraint names are now also read from PostgreSQL's error fields (exclusion constraints and trigger errors), in addition to
+  Hibernate's extraction, so they map to their documented codes. Optimistic-lock failures map to 409 `CONFLICT` (new handler).
+* `appointment_change` stores every change (`CREATED`, `RESCHEDULED`, `STATUS_CHANGED`); the history endpoint is staff-only.
+* E-mails go to the profile's e-mail, else the linked account's; none is sent without an address.

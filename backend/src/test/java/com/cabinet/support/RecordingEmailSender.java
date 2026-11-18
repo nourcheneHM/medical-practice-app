@@ -15,10 +15,19 @@ public class RecordingEmailSender implements EmailSender {
     private static final Pattern TOKEN = Pattern.compile("token=([A-Za-z0-9_-]+)");
 
     private final List<EmailMessage> sent = new CopyOnWriteArrayList<>();
+    private volatile boolean failing;
 
     @Override
     public void send(EmailMessage message) {
+        if (failing) {
+            throw new IllegalStateException("simulated SMTP failure");
+        }
         sent.add(message);
+    }
+
+    /** Makes every send fail (to prove that e-mail problems never affect the operation that triggered them). */
+    public void setFailing(boolean failing) {
+        this.failing = failing;
     }
 
     public List<EmailMessage> sentTo(String to) {

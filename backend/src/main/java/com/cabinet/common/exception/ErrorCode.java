@@ -41,8 +41,10 @@ public enum ErrorCode {
     ASSIGNMENT_EXISTS,
     NOT_A_DOCTOR,
 
-    // Reserved for later phases
+    // Phase 3: appointments and scheduling
     SLOT_CONFLICT,
     PATIENT_OVERLAP,
-    INVALID_STATUS_TRANSITION
+    INVALID_STATUS_TRANSITION,
+    SLOT_UNAVAILABLE,
+    UNAVAILABILITY_CONFLICT
 }
