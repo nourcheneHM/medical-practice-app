@@ -13,3 +13,5 @@ target/
 application-local.yml
 /secrets/
 *-firebase-adminsdk-*.json
+# Local database dumps (may contain personal data)
+/backups/

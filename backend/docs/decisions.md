@@ -85,3 +85,10 @@ Currency is configurable (`APP_BILLING_CURRENCY`) with **no default**; decision 
   account links made by an admin are written to `audit_log` (actions `ASSIGN`, `REVOKE`, `LINK`): they grant or remove access to medical data.
 * `patient`, `doctor`, `doctor_patient_assignment` and `patient_link_request`: DELETE/TRUNCATE revoked from `cabinet_app`.
 * A profile's own e-mail is never changed by the patient (contact fields only: phone and address).
+
+* Retention (practice decision, 18 nov. 2026): patient files are kept 10 years after the last consultation (`data-retention.md`); no automatic purge yet.
+
+## Development database upgrade (18 nov. 2026, approved plan Phase 2 §10)
+* Dev database moved from PostgreSQL 17.12 to **18.6** by dump/restore into a new volume (`backend_pgdata18`, mounted at `/var/lib/postgresql`).
+  Verified: identical row counts and Flyway history (V1–V10), owners, triggers, default privileges, `cabinet_app`/`metabase_ro` restrictions, app startup.
+* The old volume `backend_pgdata` is kept unmounted and is deleted only on explicit approval. Dumps are in the git-ignored `backend/backups/`.

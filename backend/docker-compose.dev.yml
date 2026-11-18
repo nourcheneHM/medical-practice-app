@@ -1,8 +1,8 @@
-# DEVELOPMENT helper: PostgreSQL only. The team's real Docker Compose file is owned by Member 4.
+# DEVELOPMENT helper: PostgreSQL + Mailpit. The team's real Docker Compose file is owned by Member 4.
 # Usage:  cp .env.example .env  (fill in passwords)  &&  docker compose -f docker-compose.dev.yml --env-file .env up -d
 services:
   postgres:
-    image: postgres:17
+    image: postgres:18.6
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?}
       POSTGRES_USER: ${POSTGRES_USER:?}
@@ -13,7 +13,8 @@ services:
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # PostgreSQL 18 images keep their data under /var/lib/postgresql (not .../data).
+      - pgdata18:/var/lib/postgresql
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -26,8 +27,7 @@ services:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
 
-
-
 volumes:
-  pgdata:
-
+  pgdata18:
+# The former PostgreSQL 17 data stays in the Docker volume "backend_pgdata" (no longer mounted, not deleted).
+# Rollback: use image postgres:17 with "pgdata:/var/lib/postgresql/data" and declare "pgdata:" here.

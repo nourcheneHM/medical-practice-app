@@ -9,14 +9,14 @@ compliance with any regulation.** The practice must confirm the periods below wi
 * Patient profiles are **never deleted** by the application. A secretary can **archive** a profile (`active = false`):
   it disappears from default searches and from doctors' lists, and can be restored. The application database role cannot
   delete patient rows at all (privilege revoked in migration V7).
-* **Retention period to apply: 20 years after the patient's last consultation** (proposed reference, to be confirmed by the
-  practice). Basis used for this proposal:
-  * in France, the Code de la santé publique (art. R1112-7) sets 20 years from the last stay for files kept by health
-    establishments, and the same duration is commonly recommended for files kept by private practitioners;
-  * the cahier des charges asks the application to follow the GDPR principles, including storage limitation.
-* The practice operates in Tunisia (timezone Africa/Tunis). Tunisian rules, notably the Organic Law n° 2004-63 of
-  27 July 2004 on the protection of personal data and the professional rules applicable to physicians, **must be checked by
-  the practice**; if they require a different period, this document and any future purge job follow them.
+* **Retention period: 10 years after the patient's last consultation.** Decided by the practice on 18 nov. 2026
+  (the earlier proposal of 20 years, based on the French reference for health establishments, was not retained).
+  The cahier des charges asks the application to follow the GDPR principles, including storage limitation.
+* The practice operates in Tunisia (timezone Africa/Tunis). This decision does not replace a legal check: if the applicable
+  rules (notably the Organic Law n° 2004-63 of 27 July 2004 on the protection of personal data, and the professional rules
+  applicable to physicians) require a longer period for some records, those rules prevail and this document is updated.
+* "Last consultation" will be computed from the appointments (Phase 3) and consultations (Phase 4); until then, the last
+  update of the profile is the only available date.
 * **No automatic purge is implemented in this phase** (approved decision). A purge, anonymisation or export procedure at the
   end of the period is a future, separately approved feature; it will have to handle the medical records (Phase 4), invoices
   (Phase 6, which have their own accounting retention) and the audit log consistently.

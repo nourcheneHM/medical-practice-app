@@ -41,8 +41,9 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev,local
 both settings. Nothing happens if an administrator already exists. See `backend/docs/security.md` section 3.
 
 The PostgreSQL role script only runs on an empty data directory. After changing role passwords, recreate the volume:
-`docker compose -f docker-compose.dev.yml down -v` (this deletes the dev database). The approved version is PostgreSQL 18.6
-(used by the tests); `docker-compose.dev.yml` still uses `postgres:17` until the dev volume is recreated.
+`docker compose -f docker-compose.dev.yml down -v` (this deletes the dev database). The dev database runs PostgreSQL 18.6
+(volume `backend_pgdata18`), like the tests. The former PostgreSQL 17 volume `backend_pgdata` is kept, unused, until its
+deletion is explicitly approved. Database dumps go to the git-ignored `backups/` folder.
 
 ## Tests
 ```bash
