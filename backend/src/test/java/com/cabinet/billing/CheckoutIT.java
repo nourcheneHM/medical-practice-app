@@ -277,7 +277,13 @@ class CheckoutIT extends BillingTestSupport {
         assertThat(attemptStatus(failed)).isEqualTo("FAILED");
         stripe.setSkew(Duration.ZERO);
         checkout(b).andExpect(status().isOk());
-        assertThat(attemptOf(b)).isNotEqualTo(failed);
+        // the second attempt is identified by excluding the first one (both may share the same created_at second, so
+        // "latest by created_at" is not deterministic)
+        List<UUID> others = jdbc.queryForList("SELECT id FROM stripe_checkout_session WHERE invoice_id = ? AND id <> ?",
+                UUID.class, b.invoiceId(), failed);
+        assertThat(others).hasSize(1);
+        assertThat(attemptStatus(failed)).isEqualTo("FAILED");
+        assertThat(attemptStatus(others.getFirst())).isEqualTo("OPEN");
         // first send timed out, the resend is rejected -> stays CREATING (the first may still execute)
         Billed c = issued("50.000");
         stripe.failNextCreate(Fault.TIMEOUT_BEFORE_ARRIVAL);
