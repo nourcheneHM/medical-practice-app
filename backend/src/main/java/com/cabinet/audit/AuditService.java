@@ -32,10 +32,17 @@ public class AuditService {
 
     @Transactional(propagation = Propagation.REQUIRED)
     public void record(AuditAction action, String targetType, UUID targetId) {
+        record(action, targetType, targetId, null);
+    }
+
+    /** Same, with the patient concerned (Phase 4: every medical read and modification names the patient). */
+    @Transactional(propagation = Propagation.REQUIRED)
+    public void record(AuditAction action, String targetType, UUID targetId, UUID patientId) {
         AuthenticatedUser actor = currentActor();
         jdbc.update("""
-                        INSERT INTO audit_log (occurred_at, actor_id, actor_role, action, target_type, target_id, ip)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        INSERT INTO audit_log (occurred_at, actor_id, actor_role, action, target_type, target_id, ip,
+                                               patient_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                 Timestamp.from(clock.instant()),
                 actor == null ? null : actor.id(),
@@ -43,7 +50,18 @@ public class AuditService {
                 action.name(),
                 targetType,
                 targetId,
-                clientIp());
+                clientIp(),
+                patientId);
+    }
+
+    /**
+     * Security events about a request that is going to fail (e.g. a document failing its integrity check): written
+     * and committed in a separate transaction, so the entry survives the rollback of the caller. Same insert-only
+     * path as {@link #record}: the append-only protections of the table are unchanged.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void recordIndependently(AuditAction action, String targetType, UUID targetId, UUID patientId) {
+        record(action, targetType, targetId, patientId);
     }
 
     private static AuthenticatedUser currentActor() {

@@ -10,6 +10,7 @@ import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
@@ -132,17 +133,7 @@ public class FieldEncryptor {
 
     private byte[] seal(String format, String keyId, SecretKey key, byte[] plaintext, String column) {
         requireColumn(column);
-        byte[] iv = new byte[IV_BYTES];
-        random.nextBytes(iv);
-        try {
-            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
-            cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
-            cipher.updateAAD(aad(format, keyId, column));
-            byte[] sealed = cipher.doFinal(plaintext);   // ciphertext || tag
-            return ByteBuffer.allocate(IV_BYTES + sealed.length).put(iv).put(sealed).array();
-        } catch (GeneralSecurityException e) {
-            throw new EncryptionException("Encryption failed", e);
-        }
+        return sealWithAad(key, plaintext, aad(format, keyId, column));
     }
 
     /**
@@ -151,19 +142,114 @@ public class FieldEncryptor {
      */
     byte[] open(String format, String keyId, SecretKey key, byte[] payload, String column) {
         requireColumn(column);
+        return openWithAad(key, payload, aad(format, keyId, column));
+    }
+
+    private byte[] sealWithAad(SecretKey key, byte[] plaintext, byte[] aad) {
+        byte[] iv = new byte[IV_BYTES];
+        random.nextBytes(iv);
+        try {
+            Cipher cipher = Cipher.getInstance(TRANSFORMATION);
+            cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, iv));
+            cipher.updateAAD(aad);
+            byte[] sealed = cipher.doFinal(plaintext);   // ciphertext || tag
+            return ByteBuffer.allocate(IV_BYTES + sealed.length).put(iv).put(sealed).array();
+        } catch (GeneralSecurityException e) {
+            throw new EncryptionException("Encryption failed", e);
+        }
+    }
+
+    private static byte[] openWithAad(SecretKey key, byte[] payload, byte[] aad) {
         if (payload.length < IV_BYTES + TAG_BYTES) {
             throw new MalformedValueException("Encrypted payload is too short");
         }
         try {
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
             cipher.init(Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, payload, 0, IV_BYTES));
-            cipher.updateAAD(aad(format, keyId, column));
+            cipher.updateAAD(aad);
             return cipher.doFinal(payload, IV_BYTES, payload.length - IV_BYTES);
         } catch (AEADBadTagException e) {
             throw new AuthenticationFailedException(e);
         } catch (GeneralSecurityException e) {
             throw new EncryptionException("Decryption failed", e);
         }
+    }
+
+    // ---------------------------------------------------------------- v2: bound to the record (Phase 4)
+
+    static final String FORMAT_V2 = "v2";
+
+    /**
+     * Format {@code v2}: like v1, but the authenticated data also binds the record id:
+     * {@code v2|<keyId>|<column>|<rowId>}. A value copied to another row or column no longer decrypts (closes the
+     * row-swap limitation of v1). Used for medical data from Phase 4.
+     */
+    public String encryptBound(String plaintext, String column, UUID rowId) {
+        if (plaintext == null) {
+            return null;
+        }
+        requireColumn(column);
+        String keyId = keyring.activeKeyId();
+        byte[] payload = sealWithAad(keyring.activeKey(), plaintext.getBytes(StandardCharsets.UTF_8),
+                aadV2(keyId, column, rowId));
+        return FORMAT_V2 + ":" + keyId + ":" + Base64.getEncoder().encodeToString(payload);
+    }
+
+    public String decryptBound(String stored, String column, UUID rowId) {
+        if (stored == null) {
+            return null;
+        }
+        String[] parts = stored.split(":", -1);
+        if (parts.length != 3 || parts[0].isEmpty() || parts[1].isEmpty() || parts[2].isEmpty()) {
+            throw new MalformedValueException("Encrypted value must have the form <format>:<keyId>:<payload>");
+        }
+        byte[] payload;
+        try {
+            payload = Base64.getDecoder().decode(parts[2]);
+        } catch (IllegalArgumentException e) {
+            throw new MalformedValueException("Encrypted payload is not valid Base64");
+        }
+        return new String(openBound(parts[0], parts[1], payload, column, rowId), StandardCharsets.UTF_8);
+    }
+
+    /** Files: ASCII header {@code v2:<keyId>:} followed by the raw {@code IV || ciphertext || tag}. */
+    public byte[] encryptBytesBound(byte[] plaintext, String column, UUID rowId) {
+        requireColumn(column);
+        String keyId = keyring.activeKeyId();
+        byte[] header = (FORMAT_V2 + ":" + keyId + ":").getBytes(StandardCharsets.US_ASCII);
+        byte[] payload = sealWithAad(keyring.activeKey(), plaintext, aadV2(keyId, column, rowId));
+        return ByteBuffer.allocate(header.length + payload.length).put(header).put(payload).array();
+    }
+
+    public byte[] decryptBytesBound(byte[] stored, String column, UUID rowId) {
+        int first = indexOf(stored, 0);
+        int second = first < 0 ? -1 : indexOf(stored, first + 1);
+        if (first <= 0 || second <= first + 1) {
+            throw new MalformedValueException("Encrypted file must start with <format>:<keyId>:");
+        }
+        String format = new String(stored, 0, first, StandardCharsets.US_ASCII);
+        String keyId = new String(stored, first + 1, second - first - 1, StandardCharsets.US_ASCII);
+        byte[] payload = Arrays.copyOfRange(stored, second + 1, stored.length);
+        return openBound(format, keyId, payload, column, rowId);
+    }
+
+    private byte[] openBound(String format, String keyId, byte[] payload, String column, UUID rowId) {
+        requireColumn(column);
+        if (!FORMAT_V2.equals(format)) {
+            throw new UnsupportedFormatException(FORMAT_SYNTAX.matcher(format).matches() ? format : "(invalid)");
+        }
+        if (!Keyring.KEY_ID.matcher(keyId).matches()) {
+            throw new MalformedValueException("Encrypted value has an invalid key id");
+        }
+        SecretKey key = keyring.key(keyId).orElseThrow(() -> new UnknownKeyException(keyId));
+        return openWithAad(key, payload, aadV2(keyId, column, rowId));
+    }
+
+    private static byte[] aadV2(String keyId, String column, UUID rowId) {
+        if (rowId == null) {
+            throw new IllegalArgumentException("A record id is required for v2 encryption");
+        }
+        return (FORMAT_V2 + "|" + keyId + "|" + column + "|" + rowId).getBytes(StandardCharsets.UTF_8);
     }
 
     private static byte[] aad(String format, String keyId, String column) {

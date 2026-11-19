@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -46,7 +47,8 @@ public class GlobalExceptionHandler {
             "appointment_doctor_no_overlap", ErrorCode.SLOT_CONFLICT,
             "appointment_patient_no_overlap", ErrorCode.PATIENT_OVERLAP,
             "appointment_doctor_unavailable", ErrorCode.SLOT_UNAVAILABLE,
-            "unavailability_appointment_conflict", ErrorCode.UNAVAILABILITY_CONFLICT);
+            "unavailability_appointment_conflict", ErrorCode.UNAVAILABILITY_CONFLICT,
+            "consultation_finalized_locked", ErrorCode.CONSULTATION_FINALIZED);
 
     private static final Map<ErrorCode, String> CONSTRAINT_DETAILS = Map.of(
             ErrorCode.EMAIL_ALREADY_EXISTS, "An account with this email already exists.",
@@ -56,7 +58,8 @@ public class GlobalExceptionHandler {
             ErrorCode.SLOT_CONFLICT, "This time slot has just been booked by someone else.",
             ErrorCode.PATIENT_OVERLAP, "The patient already has an appointment at this time.",
             ErrorCode.SLOT_UNAVAILABLE, "This time slot is not available.",
-            ErrorCode.UNAVAILABILITY_CONFLICT, "Appointments overlap this period; resolve them first.");
+            ErrorCode.UNAVAILABILITY_CONFLICT, "Appointments overlap this period; resolve them first.",
+            ErrorCode.CONSULTATION_FINALIZED, "This consultation is finalized; add an addendum instead.");
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
@@ -85,6 +88,13 @@ public class GlobalExceptionHandler {
         List<String> names = ConstraintNames.of(ex);
         return names.stream().filter(CONSTRAINT_CODES::containsKey).findFirst()
                 .orElse(names.isEmpty() ? null : names.getFirst());
+    }
+
+    /** An upload above the multipart limit (set just above the document limit, which the service checks itself). */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ProblemDetail> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
+        return problem(HttpStatus.CONTENT_TOO_LARGE, ErrorCode.DOCUMENT_TOO_LARGE,
+                "The file is too large (maximum 10 MB).", List.of());
     }
 
     /** Two concurrent changes of the same record (optimistic locking): the second is refused. */

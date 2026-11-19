@@ -37,3 +37,6 @@ logging:
   level:
     org.testcontainers: INFO
     com.cabinet: DEBUG
+
+# Documents written by the tests go to a throw-away folder under target/.
+app.documents.storage-dir: target/test-documents

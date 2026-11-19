@@ -1,7 +1,7 @@
 # Cabinet médical - backend
 
 Spring Boot backend of the medical practice management application (lives in `backend/` of the team repository).
-**Current state: Phase 3 (appointments and scheduling) implemented and tested.**
+**Current state: Phase 4 (medical records and consultations) implemented and tested.**
 * Phase 0: database roles + Flyway, JWT/Argon2 security, error handling, OpenAPI.
 * Phase 1: registration with consent, e-mail verification, login with lockout, password reset/change, Firebase phone verification,
   profile, admin user management, bootstrap administrator, practice settings, session invalidation (`token_version`), encryption
@@ -11,6 +11,9 @@ Spring Boot backend of the medical practice management application (lives in `ba
 * Phase 3: working hours (breaks as gaps), unavailability with explicit conflict resolution, free slots in Africa/Tunis, booking by
   patients, secretaries and doctors, status lifecycle, rescheduling with an append-only history, confirmation e-mails, and
   database-enforced protection against double booking (AC-05) and against booking into an unavailability.
+* Phase 4: medical history entries (antecedents, allergies), consultations with drafts, finalization and addenda, prescriptions,
+  encrypted medical documents (PDF/JPEG/PNG, ≤ 10 MB), the patient's own record view, record-bound encryption (`v2`), audit of
+  every medical read and change with an admin view and a patient access log.
 
 All commands below run from the `backend/` folder.
 
@@ -52,24 +55,26 @@ deletion is explicitly approved. Database dumps go to the git-ignored `backups/`
 ```bash
 mvn verify                    # unit tests (Surefire) then integration tests (Failsafe)
 ```
-* **Unit tests (no Docker), 41:** `PasswordHashingTest` (2), `JwtTokenServiceTest` (4), `FieldEncryptorTest` (14), `KeyringTest` (3),
+* **Unit tests (no Docker), 50:** `PasswordHashingTest` (2), `JwtTokenServiceTest` (4), `FieldEncryptorTest` (14), `KeyringTest` (3),
   `ValidationRulesTest` (3), `MatchingRulesTest` (2), `AccountEmailComposerTest` (4), `PhoneVerificationConfigTest` (2),
-  `BootstrapAdminValidationTest` (4), `AppointmentEmailComposerTest` (3).
-* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role script), 146:**
-  `FoundationIT` (5), `DatabasePermissionsIT` (4), `MigrationIT` (3), `UserSchemaConstraintsIT` (4), `AuditLogIT` (3), `JwtSecurityIT` (17),
+  `BootstrapAdminValidationTest` (4), `AppointmentEmailComposerTest` (3), `FieldEncryptorV2Test` (6), `DocumentTypesTest` (3).
+* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role script), 175:**
+  `FoundationIT` (5), `DatabasePermissionsIT` (4), `MigrationIT` (4), `UserSchemaConstraintsIT` (4), `AuditLogIT` (3), `JwtSecurityIT` (17),
   `RegistrationIT` (6), `LoginIT` (6), `PasswordResetIT` (6), `SessionInvalidationIT` (4), `PhoneVerificationIT` (7), `AdminUsersIT` (10),
   `BootstrapAdminIT` (5), `PatientManagementIT` (7), `PatientAccessIT` (7), `PatientLinkingIT` (9), `DoctorProfileIT` (4), `AssignmentIT` (5),
-  `BookingIT` (14), `AppointmentLifecycleIT` (4), `RescheduleIT` (7), `UnavailabilityIT` (5), `ScheduleVisibilityIT` (4).
+  `BookingIT` (14), `AppointmentLifecycleIT` (4), `RescheduleIT` (7), `UnavailabilityIT` (5), `ScheduleVisibilityIT` (4),
+  `MedicalAccessIT` (6), `PatientMedicalViewIT` (4), `MedicalEncryptionIT` (4), `MedicalLifecycleIT` (5), `MedicalDocumentIT` (4),
+  `MedicalAuditIT` (5).
 * Tests never contact SMTP or Firebase (recording e-mail sender, stub phone provider) and use only fictitious data.
 
 ## Layout
 `common/` shared kernel (config, crypto, exception, mail, security, validation) · one package per module:
 `auth user settings consent audit patient doctor scheduling medical notification billing reporting`
-(each with `api/ service/ domain/` as it is implemented). Migrations: `src/main/resources/db/migration` (V1–V13).
+(each with `api/ service/ domain/` as it is implemented). Migrations: `src/main/resources/db/migration` (V1–V18). Medical documents: `APP_DOCUMENTS_STORAGE_DIR` (dev: `backend/storage/documents`, git-ignored).
 Role setup: `docker/postgres/init/01-roles.sh`.
 
 ## Docs (`backend/docs/`)
-* `api-phase1.md`, `api-phase2.md`, `api-phase3.md`: every endpoint per phase, for the frontend (Member 2)
+* `api-phase1.md` … `api-phase4.md`: every endpoint per phase, for the frontend (Member 2)
 * `data-retention.md`: what is kept and for how long (to be confirmed by the practice)
 * `auth.md`: tokens, storage, logout, what ends a session
 * `api-conventions.md`: error format and all error codes

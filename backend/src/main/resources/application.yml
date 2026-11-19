@@ -23,6 +23,10 @@ spring:
       include-message: never
       include-stacktrace: never
       include-binding-errors: never
+  servlet:
+    multipart:
+      max-file-size: 11MB         # a bit above app.documents.max-size-bytes, so the API answers 413 itself
+      max-request-size: 12MB
   mail:
     host: ${MAIL_HOST}            # required, no default (Mailpit values are in application-dev.yml)
     port: ${MAIL_PORT:587}
@@ -83,3 +87,7 @@ app:
     # Optional, no defaults. Creates the first ADMIN only when no admin exists. Remove after the first start.
     email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
     password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
+  documents:
+    # Encrypted medical documents (Phase 4). Required outside the dev and test profiles: a persistent, backed-up volume.
+    storage-dir: ${APP_DOCUMENTS_STORAGE_DIR}
+    max-size-bytes: 10485760    # 10 MB

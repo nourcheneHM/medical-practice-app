@@ -72,6 +72,17 @@ Phase 3 (appointments):
 | 409 | `INVALID_STATUS_TRANSITION` | Status change not allowed (or not at that time), or reschedule of an appointment that is not confirmed or already started |
 | 409 | `UNAVAILABILITY_CONFLICT` | Upcoming appointments overlap the requested unavailability; body has `conflictingAppointments` |
 
-A 404 on a patient or an appointment also covers "not in your scope" (existence is not revealed).
-Endpoints per phase: `api-phase1.md`, `api-phase2.md`, `api-phase3.md`. `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
+Phase 4 (medical records):
+
+| HTTP | `code` | When |
+|---|---|---|
+| 409 | `CONSULTATION_FINALIZED` | Editing or finalizing a consultation that is already finalized (add an addendum instead) |
+| 403 | `NOT_AUTHOR` | Editing, cancelling or withdrawing an item created by another user |
+| 409 | `MEDICAL_RECORD_READ_ONLY` | Adding medical data to an archived patient file |
+| 400 | `DOCUMENT_TYPE_NOT_ALLOWED` | Uploaded file is empty or its content is not PDF, JPEG or PNG |
+| 413 | `DOCUMENT_TOO_LARGE` | Uploaded file over 10 MB |
+| 500 | `DOCUMENT_INTEGRITY_FAILED` | A stored document failed its integrity check (or its file is missing); nothing is returned and the incident is recorded |
+
+A 404 on a patient, an appointment or a medical item also covers "not in your scope" (existence is not revealed).
+Endpoints per phase: `api-phase1.md`, `api-phase2.md`, `api-phase3.md`, `api-phase4.md`. `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
 Each phase documents its new codes here.

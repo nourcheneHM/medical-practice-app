@@ -46,5 +46,14 @@ public enum ErrorCode {
     PATIENT_OVERLAP,
     INVALID_STATUS_TRANSITION,
     SLOT_UNAVAILABLE,
-    UNAVAILABILITY_CONFLICT
+    UNAVAILABILITY_CONFLICT,
+
+    // Phase 4: medical records
+    CONSULTATION_FINALIZED,
+    NOT_AUTHOR,
+    DOCUMENT_TYPE_NOT_ALLOWED,
+    DOCUMENT_TOO_LARGE,
+    MEDICAL_RECORD_READ_ONLY,
+    /** Stored document failed decryption or its SHA-256 check (or its file is missing); nothing is returned. */
+    DOCUMENT_INTEGRITY_FAILED
 }

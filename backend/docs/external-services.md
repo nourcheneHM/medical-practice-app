@@ -145,6 +145,10 @@ Handling rules:
 Already defined in Phase 0: `DB_*`, `FLYWAY_*`, `APP_JWT_SECRET`, `APP_JWT_EXPIRATION_MINUTES`, `APP_TIMEZONE`, `APP_CORS_ALLOWED_ORIGINS`, `APP_MAX_FAILED_LOGINS`, `APP_LOCKOUT_MINUTES`, and `APP_BILLING_CURRENCY` (empty until Phase 6).
 `APP_ENCRYPTION_KEY` (single key) was **replaced** by the keyring variables; the existing key value is kept as `k1`.
 
+Added in Phase 4: `APP_DOCUMENTS_STORAGE_DIR` (not secret; required outside `dev`, where it defaults to
+`./storage/documents`, git-ignored): folder of the encrypted medical documents. The upload limit (10 MB) is fixed by the
+approved plan (`app.documents.max-size-bytes`, multipart limits 11 MB / 12 MB).
+
 ### 4.2 Where each thing lives
 | Item | Location | Git |
 |---|---|---|

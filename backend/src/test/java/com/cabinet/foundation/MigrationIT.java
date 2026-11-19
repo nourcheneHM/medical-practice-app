@@ -107,6 +107,37 @@ class MigrationIT extends PostgresContainerSupport {
         }
     }
 
+    /** Phase 3 → Phase 4: existing audit rows keep a null patient id; medical tables accept only v2 ciphertext. */
+    @Test
+    void phase3DatabaseUpgradesToPhase4() throws SQLException {
+        flyway(MigrationVersion.fromVersion("13")).migrate();
+        try (Connection c = connectAs(OWNER); Statement st = c.createStatement()) {
+            st.execute("set search_path = " + SCHEMA);
+            st.execute("insert into users (email, password_hash, role, email_verified, first_name, last_name) "
+                    + "values ('doc-4@test.local', 'h', 'DOCTOR', true, 'Mehdi', 'Chaabane')");
+            st.execute("insert into patient (first_name, last_name, birth_date) values ('A', 'B', '1990-01-01')");
+            st.execute("insert into audit_log (actor_id, actor_role, action, target_type, target_id) "
+                    + "select id, 'DOCTOR', 'READ', 'PATIENT', gen_random_uuid() from users");
+        }
+
+        flyway(MigrationVersion.LATEST).migrate();
+
+        try (Connection c = connectAs(OWNER); Statement st = c.createStatement()) {
+            st.execute("set search_path = " + SCHEMA + ", public");
+            ResultSet audit = st.executeQuery("select count(*), count(patient_id) from audit_log");
+            assertThat(audit.next()).isTrue();
+            assertThat(audit.getInt(1)).isEqualTo(1);
+            assertThat(audit.getInt(2)).isZero();
+
+            String insert = "insert into medical_history_entry (id, patient_id, category, content, status, "
+                    + "created_by, created_at, updated_by, updated_at) select gen_random_uuid(), p.id, 'ALLERGY', "
+                    + "'%s', 'ACTIVE', u.id, now(), u.id, now() from patient p, users u";
+            assertThatThrownBy(() -> st.execute(insert.formatted("plain text allergy")))
+                    .isInstanceOfSatisfying(SQLException.class, e -> assertThat(e.getSQLState()).isEqualTo("23514"));
+            st.execute(insert.formatted("v2:k1:AAAA"));
+        }
+    }
+
     @Test
     void phase0RowsSurviveTheUpgradeWithPlaceholderNamesAndCleanedPhones() throws SQLException {
         flyway(MigrationVersion.fromVersion("1")).migrate();

@@ -115,3 +115,34 @@ Currency is configurable (`APP_BILLING_CURRENCY`) with **no default**; decision 
   Hibernate's extraction, so they map to their documented codes. Optimistic-lock failures map to 409 `CONFLICT` (new handler).
 * `appointment_change` stores every change (`CREATED`, `RESCHEDULED`, `STATUS_CHANGED`); the history endpoint is staff-only.
 * E-mails go to the profile's e-mail, else the linked account's; none is sent without an address.
+
+## Phase 4 (approved plan: `project-reference/phase-4-approved-plan.md`, approved 19 nov. 2026)
+* Medical data encrypted with the new format `v2` (AAD binds key id, column **and record id**); `v1` unchanged. Closes the
+  v1 row-swap limitation for every medical column and file.
+* Itemised history entries (antecedents, allergies…), shared by the authorized doctors, `ACTIVE`/`INACTIVE`, every version kept.
+* Consultations: drafts visible to their author only; explicit finalization by the author; then locked (service + trigger) and
+  corrected by append-only addenda naming the field. A consultation linked to an appointment does not change its status.
+* Nothing medical is deleted (revisions, addenda, cancelled prescriptions, withdrawn documents kept). No prescription PDF.
+* Patients see allergies/antecedents, finalized consultations (date, doctor, reason, diagnosis, patient summary and the
+  REASON/DIAGNOSIS/PATIENT_SUMMARY addenda), prescriptions of finalized consultations, available documents; never notes.
+* Documents ≤ 10 MB, PDF/JPEG/PNG detected from content; patients may upload to their own record; only the uploader withdraws.
+* Audit: one row per request (lists included) with `patient_id`; admin view (metadata only, no IP) and patient access log.
+* Out of scope: emergency access, ICD-10, e-prescribing, antivirus (recommended at deployment, `security.md` §8).
+
+### Phase 4 implementation choices (not specified by the plan)
+* Prescriptions can be issued in a draft consultation (by its author); patients only see them once it is finalized.
+* An addendum on a draft answers 409 `CONFLICT` (edit the draft instead); finalizing twice answers 409 `CONSULTATION_FINALIZED`.
+* An empty upload answers 400 `DOCUMENT_TYPE_NOT_ALLOWED`.
+* Doctor record summary: active entries, the 10 latest visible consultations, active prescriptions (up to 100), the 20 latest
+  documents (documented in `api-phase4.md`); the list endpoints page through everything.
+* Items 1, 2, 4 and 6 of the six choices reported after implementation were accepted by the user on 19 nov. 2026; items 3
+  and 5 were revised at the user's request:
+  * **Integrity failures are audited** (revised): a download whose file fails decryption or the SHA-256 check, or whose file
+    is missing, answers 500 `DOCUMENT_INTEGRITY_FAILED` with no content, and records an `INTEGRITY_FAILURE` row (actor,
+    document, patient) in a separate committed transaction (`REQUIRES_NEW`), since the request itself rolls back.
+  * **Access to the audit log is audited** (revised): audit queries keep the 366-day limit; each successful one records a
+    `READ` row with target `AUDIT_LOG` or `PATIENT_ACCESS_LOG`, without `patient_id` and after the query, so there is no
+    recursion. The admin view gained a `targetType` filter to list these rows.
+* Medical text limits: history entry 2000 characters; consultation fields and addenda 10 000; prescriptions 1–30 items.
+* The automated re-encryption job for key rotation (mentioned in `security.md` as arriving in Phase 4) is **not**
+  implemented: it was not part of the approved Phase 4 plan. The rotation procedure stays manual and documented.

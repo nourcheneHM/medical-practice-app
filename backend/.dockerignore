@@ -9,3 +9,4 @@ secrets/
 *.key
 *-firebase-adminsdk-*.json
 backups/
+storage/
