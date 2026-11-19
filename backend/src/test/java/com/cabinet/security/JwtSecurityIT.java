@@ -121,8 +121,12 @@ class JwtSecurityIT extends PostgresContainerSupport {
     @Test
     void tamperedSignatureGives401() throws Exception {
         String token = tokens.issue(newUser(Role.PATIENT).getId(), Role.PATIENT, 0).value();
-        char last = token.charAt(token.length() - 1);
-        String tampered = token.substring(0, token.length() - 1) + (last == 'A' ? 'B' : 'A');
+        // change the first character of the signature: all its 6 bits count (the last character of a 32-byte
+        // signature carries 2 padding bits that decoders ignore, so changing it can leave the signature unchanged)
+        int signatureStart = token.lastIndexOf('.') + 1;
+        char first = token.charAt(signatureStart);
+        String tampered = token.substring(0, signatureStart) + (first == 'A' ? 'B' : 'A')
+                + token.substring(signatureStart + 1);
 
         mvc.perform(get(WHOAMI).header(HttpHeaders.AUTHORIZATION, bearer(tampered)))
                 .andExpect(status().isUnauthorized())

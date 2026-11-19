@@ -173,3 +173,39 @@ Currency is configurable (`APP_BILLING_CURRENCY`) with **no default**; decision 
   e-mail uses that recorded doctor and the recorded date, so its content is exactly what the resend check compares.
 * Notifications are administrative records, not medical data: no `audit_log` rows are written for them.
 * A reminder is sent at most one poll interval (30 s) after its due time.
+
+## Bug fix after Phase 5: deadlock between concurrent writes of the same slot (approved 19 nov. 2026)
+* **Defect (Phase 3)**: two requests writing overlapping appointments at the same moment (booking or reschedule into the
+  same slot) could each wait for the other inside PostgreSQL's exclusion-constraint check. PostgreSQL then aborts one
+  of them (SQLState `40P01`), which was answered 500 instead of the 409 required by the approved plan. Intermittent
+  (seen once in about seven runs of the concurrent-reschedule test).
+* **Fix (approved by the user, option 1)**:
+  * **Serialised writes** (`scheduling.service.SlotWriteLocks`): just before its INSERT/UPDATE, a booking or reschedule
+    takes PostgreSQL transaction-scoped advisory locks on the doctor(s) involved (booking: the doctor; reschedule: old
+    and new doctor, i.e. old and new slot) and on the patient, always in one global order (doctors, then patient, by
+    lock key), released at commit or rollback. Two writes that could conflict share a doctor or the patient, so they run
+    one after the other and the second meets the committed first: 409 `SLOT_CONFLICT` (or `PATIENT_OVERLAP` for the same
+    patient with another doctor). The exclusion constraints and triggers are unchanged and remain the final authority.
+    Writes that cannot conflict (other doctors, other patients) do not wait for each other. Cancellations, status
+    changes and unavailability saves are unchanged.
+  * **Safety net** (`common.persistence.DeadlockRetry`, called by `AppointmentController` outside the transaction):
+    if PostgreSQL still reports a deadlock (`40P01`, e.g. with a write made outside this service), booking and
+    reschedule are run once more as a whole new transaction (the first attempt is fully rolled back: appointment,
+    history, outbox rows). Only one retry; other errors are never retried; never retried inside an active transaction;
+    each retry is logged at WARN.
+* **Tests**: `SlotWriteLocksTest` (lock order), `DeadlockRetryTest` (retry rules), `SlotConcurrencyIT` (6 simultaneous
+  requests, 4 rounds per scenario: bookings of one slot, reschedules into one slot, reschedules from other doctors mixed
+  with bookings, one patient with several doctors, crossed reschedules; exactly one winner, every loser 409 with the
+  expected code, never a 500, and PostgreSQL's deadlock counter unchanged), `SlotDeadlockIT` (a real deadlock with a
+  write outside the service, for a booking and a reschedule: the retry ends with 409 `SLOT_CONFLICT`, nothing of the
+  aborted attempt remains). Measured without the locks (retry only): 55 deadlocks and up to 5 of 6 requests per race
+  answered 500; with the locks: no deadlock and no retry needed.
+* **Change to an approved Phase 3 design point** (approved): bookings of the same doctor or patient now wait for each
+  other for the duration of the write (milliseconds), where V13 only took a shared lock on the doctor row so that
+  bookings never blocked each other.
+* No API change: the documented outcomes of `POST /appointments` and `PATCH /appointments/{id}/reschedule` were already
+  201/200 or 409; they now hold under this race too.
+* **Unrelated test correction found during this work**: `JwtSecurityIT.tamperedSignatureGives401` (Phase 0/1) changed the
+  last character of the token to tamper with it. That character of a 32-byte HS256 signature carries 2 padding bits
+  that decoders ignore, so about once in 16 runs the "tampered" token was still valid and the test failed. The test now
+  changes the first character of the signature. Test-only change; the security code was already correct.

@@ -57,14 +57,14 @@ deletion is explicitly approved. Database dumps go to the git-ignored `backups/`
 ```bash
 mvn verify                    # unit tests (Surefire) then integration tests (Failsafe)
 ```
-* **Unit tests (no Docker), 51:** `PasswordHashingTest` (2), `JwtTokenServiceTest` (4), `FieldEncryptorTest` (14), `KeyringTest` (3),
+* **Unit tests (no Docker), 58:** `PasswordHashingTest` (2), `JwtTokenServiceTest` (4), `FieldEncryptorTest` (14), `KeyringTest` (3),
   `ValidationRulesTest` (3), `MatchingRulesTest` (2), `AccountEmailComposerTest` (4), `PhoneVerificationConfigTest` (2),
-  `BootstrapAdminValidationTest` (4), `AppointmentEmailComposerTest` (4), `FieldEncryptorV2Test` (6), `DocumentTypesTest` (3).
-* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role script), 202:**
+  `BootstrapAdminValidationTest` (4), `AppointmentEmailComposerTest` (4), `FieldEncryptorV2Test` (6), `DocumentTypesTest` (3), `DeadlockRetryTest` (5), `SlotWriteLocksTest` (2).
+* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role script), 209:**
   `FoundationIT` (5), `DatabasePermissionsIT` (4), `MigrationIT` (5), `UserSchemaConstraintsIT` (4), `AuditLogIT` (3), `JwtSecurityIT` (17),
   `RegistrationIT` (6), `LoginIT` (6), `PasswordResetIT` (6), `SessionInvalidationIT` (4), `PhoneVerificationIT` (7), `AdminUsersIT` (10),
   `BootstrapAdminIT` (5), `PatientManagementIT` (7), `PatientAccessIT` (7), `PatientLinkingIT` (9), `DoctorProfileIT` (4), `AssignmentIT` (5),
-  `BookingIT` (14), `AppointmentLifecycleIT` (4), `RescheduleIT` (7), `UnavailabilityIT` (5), `ScheduleVisibilityIT` (4),
+  `BookingIT` (14), `AppointmentLifecycleIT` (4), `RescheduleIT` (7), `UnavailabilityIT` (5), `ScheduleVisibilityIT` (4), `SlotConcurrencyIT` (5), `SlotDeadlockIT` (2),
   `MedicalAccessIT` (6), `PatientMedicalViewIT` (4), `MedicalEncryptionIT` (4), `MedicalLifecycleIT` (5), `MedicalDocumentIT` (4),
   `MedicalAuditIT` (5), `NotificationOutboxIT` (5), `ReminderIT` (6), `NotificationDispatcherIT` (5), `NotificationApiIT` (10).
 * Tests never contact SMTP or Firebase (recording e-mail sender, stub phone provider) and use only fictitious data.

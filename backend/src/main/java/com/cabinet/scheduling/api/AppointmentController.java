@@ -1,5 +1,6 @@
 package com.cabinet.scheduling.api;
 
+import com.cabinet.common.persistence.DeadlockRetry;
 import com.cabinet.common.security.CurrentUser;
 import com.cabinet.common.security.Role;
 import com.cabinet.scheduling.domain.Appointment;
@@ -41,10 +42,13 @@ public class AppointmentController {
 
     private final AppointmentService appointments;
     private final AppointmentViews views;
+    private final DeadlockRetry deadlockRetry;
 
-    public AppointmentController(AppointmentService appointments, AppointmentViews views) {
+    public AppointmentController(AppointmentService appointments, AppointmentViews views,
+                                 DeadlockRetry deadlockRetry) {
         this.appointments = appointments;
         this.views = views;
+        this.deadlockRetry = deadlockRetry;
     }
 
     public record BookRequest(
@@ -88,8 +92,10 @@ public class AppointmentController {
             AppointmentViews.PatientView.class, AppointmentViews.DoctorView.class,
             AppointmentViews.SecretaryView.class})))
     public ResponseEntity<Object> book(@Valid @RequestBody BookRequest request) {
-        Appointment created = appointments.book(request.doctorId(), request.patientId(),
-                request.startAt().toInstant());
+        // a concurrent booking of the same slot may make PostgreSQL abort this transaction as a deadlock victim: the
+        // whole transaction is run once more and then ends normally (e.g. 409 SLOT_CONFLICT)
+        Appointment created = deadlockRetry.once("Booking", () -> appointments.book(request.doctorId(),
+                request.patientId(), request.startAt().toInstant()));
         return ResponseEntity.created(URI.create("/api/v1/appointments/" + created.getId())).body(view(created));
     }
 
@@ -126,7 +132,8 @@ public class AppointmentController {
     @Operation(summary = "Move a confirmed appointment (same id)",
             description = "Secretary: time and doctor. Doctor: own appointments, time only.")
     public Object reschedule(@PathVariable UUID id, @Valid @RequestBody RescheduleRequest request) {
-        return view(appointments.reschedule(id, request.startAt().toInstant(), request.doctorId()));
+        return view(deadlockRetry.once("Reschedule", () -> appointments.reschedule(id, request.startAt().toInstant(),
+                request.doctorId())));
     }
 
     @GetMapping("/{id}/history")

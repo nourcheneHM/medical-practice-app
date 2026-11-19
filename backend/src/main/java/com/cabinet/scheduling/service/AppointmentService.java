@@ -47,12 +47,13 @@ public class AppointmentService {
     private final DoctorService doctors;
     private final SlotService slots;
     private final NotificationService notifications;
+    private final SlotWriteLocks slotLocks;
     private final Clock clock;
 
     public AppointmentService(AppointmentRepository appointments, AppointmentChangeRepository changes,
                               PatientRepository patients, PatientSelfService patientSelf,
                               PatientAccessService access, DoctorService doctors, SlotService slots,
-                              NotificationService notifications, Clock clock) {
+                              NotificationService notifications, SlotWriteLocks slotLocks, Clock clock) {
         this.appointments = appointments;
         this.changes = changes;
         this.patients = patients;
@@ -61,6 +62,7 @@ public class AppointmentService {
         this.doctors = doctors;
         this.slots = slots;
         this.notifications = notifications;
+        this.slotLocks = slotLocks;
         this.clock = clock;
     }
 
@@ -106,6 +108,8 @@ public class AppointmentService {
         if (!slots.isBookable(doctorId, duration, startAt, window)) {
             throw slotUnavailable();
         }
+        // competing writes for this doctor or patient wait here, so the loser meets the committed winner (409)
+        slotLocks.lock(List.of(doctorId), patient.getId());
         Instant now = clock.instant();
         Appointment appointment = appointments.saveAndFlush(Appointment.book(doctorId, patient.getId(), startAt,
                 startAt.plus(Duration.ofMinutes(duration)), caller.id(), now));
@@ -215,6 +219,8 @@ public class AppointmentService {
         if (!slots.isBookable(newDoctorId, duration, newStart, BookingWindow.STAFF)) {
             throw slotUnavailable();
         }
+        // old and new doctor (old and new slot) and the patient: competing writes wait here (see SlotWriteLocks)
+        slotLocks.lock(List.of(appointment.getDoctorId(), newDoctorId), appointment.getPatientId());
         AppointmentChange.Snapshot before = AppointmentChange.Snapshot.of(appointment);
         appointment.moveTo(newDoctorId, newStart, newEnd, caller.id(), now);
         appointments.flush();

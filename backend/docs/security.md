@@ -76,6 +76,11 @@ Admins create staff accounts (`POST /users`) with **no password** (`password_has
   UPDATE for unavailability) and re-check under the lock, so a booking can never land in an unavailability saved
   concurrently, and an unavailability can never be saved over an appointment booked concurrently. These protections hold
   against `cabinet_app` and application bugs; like every trigger, the owner or a superuser can disable them (section 7).
+* **Competing writes** (bug fix after Phase 5): bookings and reschedules take transaction-scoped advisory locks on the
+  doctor(s) and the patient (one global order, so they cannot deadlock each other) just before writing. Simultaneous
+  requests for the same slot therefore run one after the other: one wins, the others get 409, never a 500. If
+  PostgreSQL still aborts one as a deadlock victim (e.g. against a write made outside the service), it is retried once
+  as a new transaction. The locks only order writers; the constraints above remain the final authority.
 * Appointments cannot be deleted and their history (`appointment_change`) cannot be modified by `cabinet_app`.
 * Appointment data is administrative (no reason for visit, no health information) and is not written to `audit_log`;
   its own history records who changed what. Admins have no access to appointments.
