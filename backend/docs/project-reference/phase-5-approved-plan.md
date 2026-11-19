@@ -94,8 +94,10 @@ reschedule creates a new reminder for the new start if it is more than 24 h away
   Each failed notification can have **at most one** resend: the request locks the failed row and a unique index on
   `resend_of` enforces it in the database. A repeated request or a double click returns the **existing** resend (200)
   instead of creating another (the first one answers 201). If the resend fails in turn, it can itself be resent (a chain).
-  Refused (409 `NOTIFICATION_NOT_RESENDABLE`) if the row is not `FAILED`, or for a reminder whose appointment is no longer
-  `CONFIRME` at the same start or starts within 2 hours. The address is resolved again at send time.
+  Refused (409 `NOTIFICATION_NOT_RESENDABLE`) if the row is not `FAILED`, or if the e-mail is no longer relevant
+  (amended 19 nov. 2026, see §16): confirmation and rescheduling only while the appointment is still `CONFIRME` with the
+  date, time and doctor of the e-mail; cancellation only while it is still `ANNULE`; reminder only while it is `CONFIRME`
+  at the same start and more than 2 hours away. The address is resolved again at send time.
 * No alert e-mail to staff.
 
 ## 7. Asynchronous delivery and robustness
@@ -230,3 +232,8 @@ Clarifications:
   appointment so a stale reminder can never be sent after a cancellation or reschedule (§5).
 * Atomic outbox insertion with the appointment transaction; sending always outside that transaction (§3).
 * All approved Phase 0–4 behaviour preserved (§8).
+
+Amendment (19 nov. 2026, before the Phase 5 commit): manual resend eligibility applies to every type — confirmation
+(still confirmed with unchanged details), rescheduling (still matching the new date, time and doctor), cancellation (still
+cancelled), reminder (still confirmed, same start, more than 2 hours away). The notification records the doctor named in
+the e-mail (migration V20) so that this can be checked.

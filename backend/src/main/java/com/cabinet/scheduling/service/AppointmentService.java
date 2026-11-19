@@ -22,7 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.context.ApplicationEventPublisher;
+import com.cabinet.notification.service.NotificationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +31,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Booking, lifecycle and rescheduling of appointments (approved plan §5–§7). The database is the final authority on
  * overlaps (exclusion constraints) and on unavailability (trigger); their violations become 409 SLOT_CONFLICT,
  * PATIENT_OVERLAP or SLOT_UNAVAILABLE through the global constraint mapping. Every change writes a history row in
- * the same transaction and, for bookings, cancellations and reschedules, a confirmation e-mail after commit.
+ * the same transaction and, for bookings, cancellations and reschedules, a notification in the same transaction
+ * (Phase 5 outbox), delivered after commit by the notification dispatcher.
  */
 @Service
 public class AppointmentService {
@@ -45,13 +46,13 @@ public class AppointmentService {
     private final PatientAccessService access;
     private final DoctorService doctors;
     private final SlotService slots;
-    private final ApplicationEventPublisher events;
+    private final NotificationService notifications;
     private final Clock clock;
 
     public AppointmentService(AppointmentRepository appointments, AppointmentChangeRepository changes,
                               PatientRepository patients, PatientSelfService patientSelf,
                               PatientAccessService access, DoctorService doctors, SlotService slots,
-                              ApplicationEventPublisher events, Clock clock) {
+                              NotificationService notifications, Clock clock) {
         this.appointments = appointments;
         this.changes = changes;
         this.patients = patients;
@@ -59,7 +60,7 @@ public class AppointmentService {
         this.access = access;
         this.doctors = doctors;
         this.slots = slots;
-        this.events = events;
+        this.notifications = notifications;
         this.clock = clock;
     }
 
@@ -109,7 +110,7 @@ public class AppointmentService {
         Appointment appointment = appointments.saveAndFlush(Appointment.book(doctorId, patient.getId(), startAt,
                 startAt.plus(Duration.ofMinutes(duration)), caller.id(), now));
         changes.save(AppointmentChange.record(AppointmentChange.Type.CREATED, appointment, null, caller.id(), now));
-        events.publishEvent(AppointmentEmailEvent.of(AppointmentEmailEvent.Kind.BOOKED, appointment.getId()));
+        notifications.enqueueBooked(appointment);
         return appointment;
     }
 
@@ -175,7 +176,7 @@ public class AppointmentService {
         changes.save(AppointmentChange.record(AppointmentChange.Type.STATUS_CHANGED, appointment, before, caller.id(),
                 now));
         if (target == AppointmentStatus.ANNULE) {
-            events.publishEvent(AppointmentEmailEvent.of(AppointmentEmailEvent.Kind.CANCELLED, appointment.getId()));
+            notifications.enqueueCancelled(appointment);
         }
         return appointment;
     }
@@ -219,8 +220,7 @@ public class AppointmentService {
         appointments.flush();
         changes.save(AppointmentChange.record(AppointmentChange.Type.RESCHEDULED, appointment, before, caller.id(),
                 now));
-        events.publishEvent(new AppointmentEmailEvent(AppointmentEmailEvent.Kind.RESCHEDULED, appointment.getId(),
-                before.doctorId(), before.startAt()));
+        notifications.enqueueRescheduled(appointment, before.doctorId(), before.startAt());
         return appointment;
     }
 

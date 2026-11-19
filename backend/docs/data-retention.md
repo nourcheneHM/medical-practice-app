@@ -28,6 +28,7 @@ compliance with any regulation.** The practice must confirm the periods below wi
 | Consent (`consent`) | With the patient file | Proof of consent; insert-only, history never rewritten |
 | Doctor–patient assignments | With the patient file | History of who could access the file; revoked rows are kept |
 | Appointments and their history (`appointment`, `appointment_change`) | With the patient file | Never deleted; history is append-only |
+| Appointment e-mail notifications (`notification`, Phase 5) | With the patient file (10 years) | Delivery history, never deleted; no e-mail address, no body, no medical data |
 | Account-linking requests | With the patient file | Trace of how an account was attached to a file |
 | Medical history entries and their revisions | With the patient file | Never deleted (set `INACTIVE`); revisions append-only |
 | Consultations, revisions and addenda | With the patient file | Never deleted; finalized consultations locked, corrections appended |

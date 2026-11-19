@@ -138,6 +138,42 @@ class MigrationIT extends PostgresContainerSupport {
         }
     }
 
+    /** Phase 4 → Phase 5: confirmed appointments more than 24 h away get a reminder; nothing else does. */
+    @Test
+    void phase4DatabaseUpgradesToPhase5WithRemindersForExistingAppointments() throws SQLException {
+        flyway(MigrationVersion.fromVersion("18")).migrate();
+        try (Connection c = connectAs(OWNER); Statement st = c.createStatement()) {
+            st.execute("set search_path = " + SCHEMA + ", public");
+            st.execute("insert into users (email, password_hash, role, email_verified, first_name, last_name) "
+                    + "values ('doc-5@test.local', 'h', 'DOCTOR', true, 'Mehdi', 'Chaabane')");
+            st.execute("insert into doctor (user_id) select id from users where email = 'doc-5@test.local'");
+            st.execute("insert into patient (first_name, last_name, birth_date) values ('A', 'B', '1990-01-01')");
+            String insert = "insert into appointment (doctor_id, patient_id, start_at, end_at, status, created_at, "
+                    + "updated_at) select d.user_id, p.id, now() + interval '%s', now() + interval '%s' "
+                    + "+ interval '30 minutes', '%s', now(), now() from doctor d, patient p";
+            st.execute(insert.formatted("3 days", "3 days", "CONFIRME"));
+            st.execute(insert.formatted("4 days", "4 days", "ANNULE"));
+            st.execute(insert.formatted("5 hours", "5 hours", "CONFIRME"));
+        }
+
+        flyway(MigrationVersion.LATEST).migrate();
+
+        try (Connection c = connectAs(OWNER); Statement st = c.createStatement()) {
+            st.execute("set search_path = " + SCHEMA + ", public");
+            ResultSet reminders = st.executeQuery("""
+                    select n.type, n.status, n.scheduled_for = a.start_at - interval '24 hours',
+                           n.appointment_start_at = a.start_at AND n.appointment_doctor_id = a.doctor_id
+                      from notification n join appointment a on a.id = n.appointment_id
+                    """);
+            assertThat(reminders.next()).isTrue();
+            assertThat(reminders.getString(1)).isEqualTo("APPOINTMENT_REMINDER");
+            assertThat(reminders.getString(2)).isEqualTo("PENDING");
+            assertThat(reminders.getBoolean(3)).isTrue();
+            assertThat(reminders.getBoolean(4)).isTrue();
+            assertThat(reminders.next()).as("only the confirmed appointment more than 24 h away").isFalse();
+        }
+    }
+
     @Test
     void phase0RowsSurviveTheUpgradeWithPlaceholderNamesAndCleanedPhones() throws SQLException {
         flyway(MigrationVersion.fromVersion("1")).migrate();

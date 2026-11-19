@@ -40,3 +40,5 @@ logging:
 
 # Documents written by the tests go to a throw-away folder under target/.
 app.documents.storage-dir: target/test-documents
+# Notifications: delivered right after commit (wake-up); no periodic poll, tests drive the dispatcher themselves.
+app.notifications.polling: false

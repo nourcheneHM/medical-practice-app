@@ -55,5 +55,7 @@ public enum ErrorCode {
     DOCUMENT_TOO_LARGE,
     MEDICAL_RECORD_READ_ONLY,
     /** Stored document failed decryption or its SHA-256 check (or its file is missing); nothing is returned. */
-    DOCUMENT_INTEGRITY_FAILED
+    DOCUMENT_INTEGRITY_FAILED,
+    /** Manual resend refused: the notification is not FAILED, or its reminder is no longer relevant (Phase 5). */
+    NOTIFICATION_NOT_RESENDABLE
 }

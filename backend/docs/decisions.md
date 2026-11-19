@@ -22,7 +22,7 @@ Backend files live in the `backend/` folder of the team repository (not connecte
 * New appointments are CONFIRME. Transitions: PLANIFIE→CONFIRME|ANNULE · CONFIRME→TERMINE|ABSENT|ANNULE · TERMINE/ABSENT/ANNULE are terminal. PLANIFIE stays in the enum (listed in the cahier) but no flow creates it.
 * No overlapping appointments for the same doctor **or** the same patient. No patient self-cancel/reschedule yet. Per-doctor appointment duration.
 * Lockout after 5 failed logins for 15 minutes (configurable).
-* One email reminder 24 h before; bookings made <24 h ahead get a confirmation only. Up to 3 email retries. A rare duplicate email after a server failure is acceptable.
+* One email reminder 24 h before; bookings made <24 h ahead get a confirmation only. **Three attempts in total** (initial + 2 retries, after 5 and 30 min; clarified 19 nov. 2026, Phase 5). A rare duplicate email after a server failure is acceptable.
 * Patient-account linking: automatic only with verified email and a reliable match; otherwise manual link by Admin (sees only id, name, date of birth, masked email).
 * GDPR limited to the cahier: consent at registration, minimisation, confidentiality, encryption, audit, documented retention.
 
@@ -146,3 +146,30 @@ Currency is configurable (`APP_BILLING_CURRENCY`) with **no default**; decision 
 * Medical text limits: history entry 2000 characters; consultation fields and addenda 10 000; prescriptions 1–30 items.
 * The automated re-encryption job for key rotation (mentioned in `security.md` as arriving in Phase 4) is **not**
   implemented: it was not part of the approved Phase 4 plan. The rotation procedure stays manual and documented.
+
+## Phase 5 (approved plan: `project-reference/phase-5-approved-plan.md`, approved 19 nov. 2026)
+* Appointment e-mails go through an outbox (`notification`) written in the appointment transaction; sending is always
+  outside it. Types: confirmation, cancellation, rescheduling, reminder 24 h before (only if booked > 24 h ahead).
+* Three attempts in total, retries after 5 and 30 minutes, then `FAILED`. Late reminders only while > 2 h before the start.
+* No e-mail address stored (not even masked), logged or exposed: resolved from the profile (else the account) at each attempt.
+* Reminders are checked and sent under a `FOR SHARE` lock on the appointment: never sent after a cancellation or reschedule.
+* Secretaries see all delivery statuses and can resend a failed notification (new row, idempotent, one resend per failed
+  row); doctors see their own appointments' notifications; admins and patients have no access.
+* Account e-mails (Phase 1) unchanged and outside the outbox. No notifications to doctors. Rows kept 10 years, no deletion.
+  Existing confirmed appointments > 24 h away got reminders through migration V19.
+
+### Phase 5 implementation choices (not specified by the plan)
+* Extra setting `app.notifications.polling` (default `true`): turns off only the periodic poll; the after-commit wake-up
+  still runs. The test profile sets it to `false` so tests drive the dispatcher themselves. `enabled=false` stops both.
+* Both the wake-up and the poll run on Spring Boot's scheduler thread (one thread), so dispatch passes never overlap
+  inside one instance; `SKIP LOCKED` covers several instances and direct calls.
+* A third attempt interrupted by a server stop (lease expired) becomes `FAILED` with `lastErrorType = INTERRUPTED` instead of
+  being tried a fourth time.
+* **Resend eligibility (revised before commit, at the user's request, 19 nov. 2026)**: every type is checked, not only
+  reminders. Confirmation and rescheduling: appointment still `CONFIRME` with the start and doctor recorded in the
+  notification; cancellation: still `ANNULE`; reminder: still `CONFIRME`, same start, more than 2 hours away.
+* To check "same doctor", the notification records the doctor named in the e-mail (`appointment_doctor_id`, migration
+  **V20**, back-filled from the appointment; V19 was already applied to the dev database, so it was not edited). The
+  e-mail uses that recorded doctor and the recorded date, so its content is exactly what the resend check compares.
+* Notifications are administrative records, not medical data: no `audit_log` rows are written for them.
+* A reminder is sent at most one poll interval (30 s) after its due time.

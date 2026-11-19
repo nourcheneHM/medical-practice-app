@@ -83,6 +83,12 @@ Phase 4 (medical records):
 | 413 | `DOCUMENT_TOO_LARGE` | Uploaded file over 10 MB |
 | 500 | `DOCUMENT_INTEGRITY_FAILED` | A stored document failed its integrity check (or its file is missing); nothing is returned and the incident is recorded |
 
+Phase 5 (notifications):
+
+| HTTP | `code` | When |
+|---|---|---|
+| 409 | `NOTIFICATION_NOT_RESENDABLE` | Resend of a notification that is not `FAILED`, or whose e-mail no longer matches the appointment (changed date, time or doctor; no longer confirmed or no longer cancelled; reminder within 2 hours) |
+
 A 404 on a patient, an appointment or a medical item also covers "not in your scope" (existence is not revealed).
-Endpoints per phase: `api-phase1.md`, `api-phase2.md`, `api-phase3.md`, `api-phase4.md`. `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
+Endpoints per phase: `api-phase1.md` … `api-phase5.md`. `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
 Each phase documents its new codes here.

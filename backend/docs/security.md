@@ -101,6 +101,28 @@ Admins create staff accounts (`POST /users`) with **no password** (`password_has
   scanning** (out of scope): recommended at deployment (e.g. ClamAV in front of the upload endpoints) – see section 8.
 * **Logs** never contain medical text: request records override `toString`; refusals are logged at WARN with ids only.
 
+## 5e. Notifications (Phase 5)
+
+* **Outbox in the same transaction** as the appointment change: no e-mail for a change that rolled back, no lost e-mail
+  for a committed one. Sending always happens later, outside that transaction, on the scheduler thread.
+* **No e-mail address is stored** in `notification` (not even masked) and none is logged or returned by the API: the
+  patient profile's current address (else the linked account's) is read at each attempt and used only for that send. The
+  e-mail body is not stored either. The records prove what was handed to the SMTP server and when, not to which address;
+  that would be in the SMTP server's own logs.
+* **Content**: plain text, date/time, doctor, practice details; no medical information, no links, no tokens. Account
+  e-mails (verification, password reset, staff setup) are unchanged from Phase 1 and stay out of the outbox, so their
+  one-time tokens are never stored in clear.
+* **Stale reminders cannot be sent**: the reminder is checked (still `CONFIRME`, same start, more than 2 h away) and sent
+  while the appointment row is locked `FOR SHARE`; a cancellation or reschedule waits for that send (bounded by the 5 s
+  SMTP timeouts) and cancels pending reminders in its own transaction. Lock order is always appointment, then
+  notification.
+* **Integrity of the delivery history**: `cabinet_app` cannot DELETE or TRUNCATE `notification`; results are written with
+  conditional updates (`status = 'SENDING'`); a manual resend is a new row (unique `resend_of`, row lock), the failed
+  row is never rewritten. `metabase_ro` has no access. Notifications are administrative, not medical: they are not written
+  to `audit_log`.
+* **Duplicates**: a crash between the SMTP hand-off and the result update leads to a retry after the 5-minute lease, so the
+  patient may get the same e-mail twice (accepted). Never more than three automatic attempts.
+
 ## 6. Encryption of sensitive data at rest
 
 Infrastructure built in Phase 1, used by the medical entities from Phase 4.

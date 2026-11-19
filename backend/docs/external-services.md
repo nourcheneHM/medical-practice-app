@@ -34,6 +34,13 @@ Backend settings for Mailpit: `MAIL_HOST=localhost`, `MAIL_PORT=1025`, empty use
 For a real SMTP server later: use its host/port, set `MAIL_SMTP_AUTH=true` and `MAIL_SMTP_STARTTLS_ENABLE=true`, and keep the password out of Git.
 Automated tests will **not** depend on Mailpit (they use a fake mail sender), so tests run without it.
 
+**Phase 5 notifications** use the same SMTP settings. Appointment e-mails leave a few seconds after the operation; the
+reminder 24 h before the appointment. To see a reminder locally without waiting, book an appointment a little more than 24 h
+ahead: it is sent about one poll interval (30 s) after its due time. Optional settings (`.env.example`):
+`APP_NOTIFICATIONS_ENABLED` (default `true`; `false` sends nothing and lets the queue fill, e.g. for a migration-only
+container), `APP_NOTIFICATIONS_POLL_INTERVAL` (default `PT30S`), `APP_NOTIFICATIONS_BATCH_SIZE` (default 20). If several
+backend instances run, each may dispatch: rows are claimed with `SKIP LOCKED`, so no row is sent twice by two instances.
+
 ---
 
 ## 2. Firebase Authentication (phone OTP)

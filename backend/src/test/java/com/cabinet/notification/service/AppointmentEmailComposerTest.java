@@ -1,8 +1,9 @@
-package com.cabinet.scheduling.service;
+package com.cabinet.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.cabinet.common.mail.EmailMessage;
+import com.cabinet.notification.domain.NotificationEnums.NotificationType;
 import com.cabinet.settings.api.SettingsDto;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -20,7 +21,7 @@ class AppointmentEmailComposerTest {
 
     @Test
     void confirmationIsInFrenchInTheLocalTimezoneWithPracticeDetails() {
-        EmailMessage m = composer.compose(AppointmentEmailEvent.Kind.BOOKED, details(null, null));
+        EmailMessage m = composer.compose(NotificationType.APPOINTMENT_BOOKED, details(null, null));
         assertThat(m.to()).isEqualTo("amira@test.local");
         assertThat(m.subject()).isEqualTo("Confirmation de votre rendez-vous");
         assertThat(m.body()).contains("Bonjour Amira", "le Dr Mehdi Chaabane", "jeudi 3 décembre 2026 à 09h30",
@@ -29,9 +30,9 @@ class AppointmentEmailComposerTest {
 
     @Test
     void cancellationAndRescheduleSayWhatChanged() {
-        assertThat(composer.compose(AppointmentEmailEvent.Kind.CANCELLED, details(null, null)).body())
+        assertThat(composer.compose(NotificationType.APPOINTMENT_CANCELLED, details(null, null)).body())
                 .contains("a été annulé");
-        EmailMessage moved = composer.compose(AppointmentEmailEvent.Kind.RESCHEDULED,
+        EmailMessage moved = composer.compose(NotificationType.APPOINTMENT_RESCHEDULED,
                 details("le Dr Sonia Ayari", Instant.parse("2026-12-02T09:00:00Z")));
         assertThat(moved.subject()).isEqualTo("Modification de votre rendez-vous");
         assertThat(moved.body()).contains("mercredi 2 décembre 2026 à 10h00", "avec le Dr Sonia Ayari", "a été déplacé",
@@ -39,8 +40,17 @@ class AppointmentEmailComposerTest {
     }
 
     @Test
+    void reminderSaysWhenAndHowToCancelWithoutLinksOrMedicalData() {
+        EmailMessage m = composer.compose(NotificationType.APPOINTMENT_REMINDER, details(null, null));
+        assertThat(m.subject()).isEqualTo("Rappel de votre rendez-vous");
+        assertThat(m.body()).contains("Bonjour Amira", "le Dr Mehdi Chaabane", "jeudi 3 décembre 2026 à 09h30",
+                "appeler le cabinet", "+216 71 000 000").doesNotContain("http", "token");
+        assertThat(details(null, null).toString()).doesNotContain("amira@test.local");
+    }
+
+    @Test
     void withoutPracticeSettingsAGenericSignatureIsUsed() {
-        EmailMessage m = composer.compose(AppointmentEmailEvent.Kind.BOOKED,
+        EmailMessage m = composer.compose(NotificationType.APPOINTMENT_BOOKED,
                 new AppointmentEmailComposer.Details("a@b.c", "A", "le Dr X Y", start, null, null, null));
         assertThat(m.body()).contains("Le cabinet médical").doesNotContain("null");
     }

@@ -74,6 +74,7 @@ public abstract class IntegrationTest extends PostgresContainerSupport {
         clock.reset();
         phoneProvider.reset();
         mail.setFailing(false);
+        mail.setDelay(java.time.Duration.ZERO);
     }
 
     // ------------------------------------------------------------------ fixtures

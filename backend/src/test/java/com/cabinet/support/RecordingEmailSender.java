@@ -16,13 +16,46 @@ public class RecordingEmailSender implements EmailSender {
 
     private final List<EmailMessage> sent = new CopyOnWriteArrayList<>();
     private volatile boolean failing;
+    private volatile Duration delay = Duration.ZERO;
+    private volatile String delayedAddress;
+    private final java.util.Set<String> inFlight = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     @Override
     public void send(EmailMessage message) {
+        if (!delay.isZero() && (delayedAddress == null || delayedAddress.equalsIgnoreCase(message.to()))) {
+            inFlight.add(message.to().toLowerCase());
+            try {
+                sleep(delay.toMillis());
+            } finally {
+                inFlight.remove(message.to().toLowerCase());
+            }
+        }
         if (failing) {
             throw new IllegalStateException("simulated SMTP failure");
         }
         sent.add(message);
+    }
+
+    /** Makes every send take this long (a slow SMTP server), to reproduce races with the sender. */
+    public void setDelay(Duration delay) {
+        setDelay(delay, null);
+    }
+
+    /** Same, only for messages to {@code address} (null: every message). */
+    public void setDelay(Duration delay, String address) {
+        this.delayedAddress = address;
+        this.delay = delay;
+    }
+
+    /** Waits (10 s) until a delayed send to this address is in progress. */
+    public void awaitInFlight(String address) {
+        long deadline = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+        while (!inFlight.contains(address.toLowerCase())) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("No send in progress to " + address);
+            }
+            sleep(10);
+        }
     }
 
     /** Makes every send fail (to prove that e-mail problems never affect the operation that triggered them). */
