@@ -38,6 +38,9 @@ public class SecurityConfig {
             "/api/v1/auth/forgot-password",
             "/api/v1/auth/reset-password"};
 
+    /** Stripe webhook endpoint (Phase 6), verified by signature in StripeWebhookController. */
+    public static final String STRIPE_WEBHOOK = "/api/v1/payments/stripe/webhook";
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    AccountJwtAuthenticationConverter jwtConverter,
@@ -53,6 +56,8 @@ public class SecurityConfig {
                         // Only reachable when springdoc is enabled (dev profile); disabled elsewhere.
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_POSTS).permitAll()
+                        // Stripe webhook (Phase 6): no JWT; authenticated by its Stripe signature instead
+                        .requestMatchers(HttpMethod.POST, STRIPE_WEBHOOK).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter))
@@ -78,8 +83,8 @@ public class SecurityConfig {
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(props.cors().allowedOrigins());
         cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
-        cors.setExposedHeaders(List.of("Content-Disposition", "Location"));   // downloads, created resources
+        cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "Idempotency-Key"));
+        cors.setExposedHeaders(List.of("Content-Disposition", "Location", "Retry-After"));   // downloads, created, retry
         cors.setAllowCredentials(false);                                       // no cookies
         cors.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

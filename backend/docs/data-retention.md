@@ -34,6 +34,8 @@ compliance with any regulation.** The practice must confirm the periods below wi
 | Consultations, revisions and addenda | With the patient file | Never deleted; finalized consultations locked, corrections appended |
 | Prescriptions | With the patient file | Never deleted; cancelled ones are kept and marked |
 | Medical documents (rows and encrypted files) | With the patient file | Never deleted; withdrawn ones are kept, hidden from the patient |
+| Invoices, lines of issued invoices, invoice history (`invoice`, `invoice_line`, `invoice_event`, Phase 6) | Kept, **period to be confirmed** by the practice and its accountant | Accounting records; never deleted (cancelled invoices are kept); no automatic deletion |
+| Payments, corrections, Stripe attempts and events, billing alerts, export log (Phase 6) | Kept, period to be confirmed | Financial history, append-only; no card data is ever stored |
 | Audit log (`audit_log`) | At least as long as the medical data it describes | Accountability of access to medical data |
 | E-mail and reset links (`verification_token`) | Expired links have no further use | A cleanup job may be added later; they contain only hashes |
 | User accounts | Disabled, not deleted | Accounts are referenced by records above (created_by, recorded_by…) |

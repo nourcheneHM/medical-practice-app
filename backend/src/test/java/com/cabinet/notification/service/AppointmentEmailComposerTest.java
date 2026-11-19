@@ -16,7 +16,7 @@ class AppointmentEmailComposerTest {
 
     private AppointmentEmailComposer.Details details(String previousDoctor, Instant previousStart) {
         return new AppointmentEmailComposer.Details("amira@test.local", "Amira", "le Dr Mehdi Chaabane", start,
-                previousDoctor, previousStart, new SettingsDto("Cabinet El Amal", "1 rue de Tunis", "+216 71 000 000"));
+                previousDoctor, previousStart, new SettingsDto("Cabinet El Amal", "1 rue de Tunis", "+216 71 000 000", null, null));
     }
 
     @Test

@@ -57,5 +57,27 @@ public enum ErrorCode {
     /** Stored document failed decryption or its SHA-256 check (or its file is missing); nothing is returned. */
     DOCUMENT_INTEGRITY_FAILED,
     /** Manual resend refused: the notification is not FAILED, or its reminder is no longer relevant (Phase 5). */
-    NOTIFICATION_NOT_RESENDABLE
+    NOTIFICATION_NOT_RESENDABLE,
+
+    // Phase 6: billing and payments
+    /** 503: APP_BILLING_CURRENCY is not set. */
+    BILLING_NOT_CONFIGURED,
+    /** 503: Stripe is not configured or did not answer while it was needed. */
+    PAYMENT_PROVIDER_UNAVAILABLE,
+    INVOICE_NOT_EDITABLE,
+    INVOICE_ALREADY_EXISTS,
+    INVALID_INVOICE_STATUS,
+    APPOINTMENT_NOT_BILLABLE,
+    AMOUNT_EXCEEDS_BALANCE,
+    /** Online payment refused for this balance (reason: BELOW_MINIMUM, NOT_CENT_EXACT, PAYMENT_UNDER_REVIEW). */
+    ONLINE_PAYMENT_NOT_AVAILABLE,
+    /** An online payment attempt is not yet provably closed; carries a Retry-After header when a time can be given. */
+    ONLINE_PAYMENT_IN_PROGRESS,
+    /** An unresolved payment alert blocks the invoice until an admin resolves it. */
+    PAYMENT_ALERT_UNRESOLVED,
+    INVOICE_HAS_PAYMENTS,
+    PAYMENT_NOT_CORRECTABLE,
+    ALERT_ALREADY_RESOLVED,
+    INVALID_AMOUNT,
+    CARD_NUMBER_NOT_ALLOWED
 }

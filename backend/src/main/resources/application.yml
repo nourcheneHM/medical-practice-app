@@ -96,3 +96,12 @@ app:
     enabled: ${APP_NOTIFICATIONS_ENABLED:true}
     poll-interval: ${APP_NOTIFICATIONS_POLL_INTERVAL:PT30S}
     batch-size: ${APP_NOTIFICATIONS_BATCH_SIZE:20}
+  billing:
+    # Phase 6. No default currency: empty = billing endpoints answer 503 BILLING_NOT_CONFIGURED; anything other
+    # than TND stops startup in this phase. Stripe: TEST keys only (sk_test_/rk_test_), live keys stop startup.
+    currency: ${APP_BILLING_CURRENCY:}
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    sweep-enabled: ${APP_BILLING_SWEEP_ENABLED:true}
+    sweep-interval: PT5M

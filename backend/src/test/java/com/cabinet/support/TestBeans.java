@@ -23,6 +23,13 @@ public class TestBeans {
         return new MutableClock();
     }
 
+    /** Stripe Checkout double (Phase 6): replaces the SDK gateway; Stripe time follows the test clock plus a skew. */
+    @Bean
+    @Primary
+    public FakeStripe fakeStripe(MutableClock clock) {
+        return new FakeStripe(clock);
+    }
+
     @Bean
     @Primary
     public StubPhoneVerificationProvider stubPhoneVerificationProvider() {

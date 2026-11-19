@@ -17,5 +17,15 @@ public enum AuditAction {
      * A download was attempted but the stored document failed its integrity check (Phase 4). Recorded in its own
      * transaction, because the request itself fails and rolls back.
      */
-    INTEGRITY_FAILURE
+    INTEGRITY_FAILURE,
+
+    // Phase 6: billing (audit rows with patient_id NULL: billing is not medical access)
+    ISSUE,
+    CANCEL,
+    RECORD_PAYMENT,
+    CORRECT_PAYMENT,
+    RESOLVE_ALERT,
+    EXPORT,
+    /** Outcome of a verified Stripe webhook event (system actor). */
+    WEBHOOK
 }

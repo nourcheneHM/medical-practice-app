@@ -25,6 +25,9 @@
         <bouncycastle.version>1.82</bouncycastle.version>
         <firebase-admin.version>9.12.0</firebase-admin.version>
         <libphonenumber.version>9.0.43</libphonenumber.version>
+        <!-- Phase 6: Stripe Checkout (test mode only) and PDF invoices/receipts -->
+        <stripe-java.version>34.2.0</stripe-java.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
     </properties>
 
     <dependencies>
@@ -133,6 +136,18 @@
             <groupId>com.googlecode.libphonenumber</groupId>
             <artifactId>libphonenumber</artifactId>
             <version>${libphonenumber.version}</version>
+        </dependency>
+        <!-- Phase 6: Stripe Checkout Sessions (create, expire, retrieve, list) and webhook signatures. Test mode only. -->
+        <dependency>
+            <groupId>com.stripe</groupId>
+            <artifactId>stripe-java</artifactId>
+            <version>${stripe-java.version}</version>
+        </dependency>
+        <!-- Phase 6: invoice and receipt PDFs (Apache License 2.0) -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
     </dependencies>
 

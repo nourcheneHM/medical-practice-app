@@ -27,7 +27,9 @@ Backend files live in the `backend/` folder of the team repository (not connecte
 * GDPR limited to the cahier: consent at registration, minimisation, confidentiality, encryption, audit, documented retention.
 
 ## Billing
-Currency is configurable (`APP_BILLING_CURRENCY`) with **no default**; decision postponed to Phase 6. Support and decimal precision are verified before Stripe code is written.
+Currency is configurable (`APP_BILLING_CURRENCY`) with **no default**. Phase 6 (19 nov. 2026) requires it to be `TND`:
+amounts are kept in millimes (3 decimals), and Stripe is charged the same number in USD cents (`NOMINAL_1_TO_1`). This is
+a test-mode demonstration only. See "Phase 6" below.
 
 ## Database roles
 `cabinet_owner` (Flyway DDL, owns database and schema) · `cabinet_app` (runtime DML only, no DDL, no update/delete on `audit_log`) · `metabase_ro` (read-only, `reporting` schema only). Verified by automated tests and manual checks.
@@ -209,3 +211,103 @@ Currency is configurable (`APP_BILLING_CURRENCY`) with **no default**; decision 
   last character of the token to tamper with it. That character of a 32-byte HS256 signature carries 2 padding bits
   that decoders ignore, so about once in 16 runs the "tampered" token was still valid and the test failed. The test now
   changes the first character of the signature. Test-only change; the security code was already correct.
+
+## Phase 6 (approved plan: `project-reference/phase-6-approved-plan.md`, revision 8, approved 19 nov. 2026)
+* **Currency**:
+  * TND everywhere in the application, as integer millimes.
+  * Stripe charges the same number in USD cents (`NOMINAL_1_TO_1`: 120.000 TND → 120.00 USD); there is no exchange rate.
+  * Both amounts and currencies are stored with each online payment.
+  * Nothing is ever rounded: balances that are not cent-exact, or are under 0.500 TND, are paid at the desk.
+  * **Test-mode demonstration only.** Live keys and live events are refused. The production limitations of plan §20.2
+    are to be reviewed separately: Tunisia is not a Stripe country, USD presentment, foreign-exchange rules,
+    accounting, invoice mentions, and the residual case.
+* **Invoices**:
+  * One invoice per completed appointment, created by a secretary.
+  * `DRAFT → ISSUED → PAID`, or `CANCELLED` while nothing is paid.
+  * Gapless yearly numbers `F-<year>-<6 digits>`; a cancelled issued invoice keeps its number.
+  * Issue-time snapshot of names and practice details; price snapshot on the lines.
+  * No medical data, no taxes, no invented wording.
+* **Desk payments**: four methods; partial and multiple payments; no overpayment; idempotent; no card data.
+* **Corrections**: admin only, desk payments only, mandatory reason, append-only. A correction is not a refund.
+* **Access** (the "view billing" interpretation of plan §4, confirmed by approval):
+  * doctors and admins have no invoice access;
+  * admins get metadata-only billing administration.
+* **Online payment timing** (plan §9):
+  * `expires_at = T0 + 40 min`, the same in every request of an attempt (one idempotency key per attempt);
+  * creates are started only before `T0 + 5 min`;
+  * attempts are closed only on Stripe's confirmation, when every send was rejected, or by a complete list lookup once
+    Stripe's `Date` header shows `expires_at + 10 min`; the server clock is never used for that decision;
+  * accepted residual risk: a possible double charge (online and at the desk) if a payment made just before expiry is
+    invisible to Stripe's list and webhooks for 10 minutes. It is never credited twice and is always flagged
+    (`LATE_PAYMENT`).
+* **Uncredited Stripe payments** (mismatch, late payment, invalid event, missing webhook):
+  * they raise an alert that blocks desk payments, cancellation and new online attempts until an admin resolves it
+    with a note;
+  * resolution never credits;
+  * money questions are handled in the Stripe Dashboard (no refunds in the application).
+* **Practice settings extension** (explicit scope change, plan §13): `practice_tax_id` and `invoice_footer`, admin-only,
+  copied into each invoice at issue time.
+* **Open confirmations** for the practice and its accountant (plan §13): mandatory invoice mentions, VAT, stamp duty,
+  numbering, treatment of USD receipts and Stripe fees, retention period of accounting records.
+* **Libraries** (added after approval):
+  * `com.stripe:stripe-java` **34.2.0**, pinned Stripe API version **`2026-11-18.endive`**;
+  * `org.apache.pdfbox:pdfbox` **3.0.8** (Apache License 2.0).
+  * The SDK exposes the response `Date` header (`StripeResponse.date()`, also on list pages through `getLastResponse()`),
+    so the prerequisite of plan §9.10 is met.
+
+### Phase 6 implementation choices (not specified by the plan)
+* **Webhook idempotency without UPDATE**:
+  * `stripe_webhook_event` stays append-only (UPDATE revoked, as planned), so the event row is inserted once, at the end
+    of the transaction, with its final outcome.
+  * Concurrent deliveries of the same event are serialised by a transaction-scoped advisory lock on the event id, taken
+    first (lock order position 1); the second delivery then sees the row and answers 200.
+  * Same guarantees as "insert first, conflict waits" in plan §9.7.
+* **"Every answer was a definite rejection"** (plan §9.4) is tracked by an extra column `all_answers_rejected` on
+  `stripe_checkout_session`. It turns false at the first session, 409, 429 or 5xx answer, and a CHECK requires it for
+  `FAILED`.
+* **Completed event that is not `paid` or has no PaymentIntent**: not credited, alert `REJECTED_INVALID` (the plan lists
+  only amount, currency and invoice mismatches), outcome `NOT_CREDITED_MISMATCH`. It blocks the invoice like any other
+  uncredited payment.
+* **Payment method**: card only, with `allowed_payment_method_types=[card]`. In API version `2026-11-18.endive` this
+  replaces `payment_method_types`; same effect: no asynchronous methods.
+* **A session found `complete` by the list** before its webhook: its id is stored and the attempt stays `CREATING`
+  (non-final, 409). The sweep raises **one** `WEBHOOK_MISSING` alert per attempt (unique index) once
+  `expires_at + 10 min` has passed on the server clock. This only raises an alert; it never closes anything.
+* **`Retry-After` values**:
+
+  | Situation | Seconds |
+  |---|---|
+  | 409 or 429 from Stripe | 5 |
+  | Session complete, waiting for its webhook | 30 |
+  | Incomplete list operation, or no usable `Date` header | 60 |
+  | Otherwise | until `expires_at + 10 min`, by Stripe's clock |
+* **Return URLs**: `APP_FRONTEND_BASE_URL/patient/invoices/{invoiceId}?checkout=success|cancel`. They are derived from
+  existing configuration, so no new setting is needed.
+* **Online payments**:
+  * `paid_at` of an online payment is the creation time of the verified Stripe event;
+  * the line on Stripe's page is "Facture F-YYYY-NNNNNN" (no medical wording).
+* **Desk payments**: `paidAt` must not be after the server's current time, and its date (Africa/Tunis) must not be
+  before the issue date.
+* **Card-number guard**: any run of 13-19 digits (spaces or dashes allowed between them) passing the Luhn check, anywhere
+  in the reference, is refused.
+* **Invoices**:
+  * draft lines must reference an **active** price list item (`itemId` required, as in the plan's request body);
+  * a draft may be saved with no line, but issuing needs at least one;
+  * the secretary list filters `from`/`to` on the service date.
+* **PDFs**:
+  * standard PDF fonts (Helvetica, WinAnsi), with no font file added; a character they cannot draw (e.g. Arabic script
+    in a name) is printed as `?`;
+  * each document id is derived from the invoice or payment, so the invoice PDF is byte-identical before and after
+    payments (tested).
+* **Billing not configured**: an interceptor answers 503 `BILLING_NOT_CONFIGURED` on billing paths after authentication.
+* **CORS**: `Idempotency-Key` added to the allowed request headers, `Retry-After` to the exposed response headers.
+* **Practice settings**: `PUT /settings` keeps its "replace every value" behaviour, so a client that does not send the
+  two new fields clears them. This is documented for Member 2 in `api-phase6.md`.
+* **Database names that are not in the plan**:
+  * `invoice_line.position` keeps the line order;
+  * `invoice_event.related_id` links the payment, attempt or alert concerned.
+* **Tests**:
+  * the Stripe calls are exercised against a test double that models Stripe's documented rules (`FakeStripe`, test code
+    only, not a gateway in the product);
+  * **no real Stripe call was made** (no test key was provided);
+  * webhook signatures are generated with the test secret and verified by the real SDK.

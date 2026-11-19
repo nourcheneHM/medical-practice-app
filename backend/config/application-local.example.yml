@@ -23,3 +23,8 @@ app:
   # bootstrap-admin:                      # optional, only when no admin exists; remove after the first start
   #   email: admin@example.com
   #   password: CHANGE_ME
+  billing:                                # Phase 6: empty currency = billing off (503); must be TND
+    currency: TND
+    stripe:                               # TEST mode only; see docs/external-services.md section 5
+      secret-key: CHANGE_ME_sk_test_...   # optional: without it, online payment answers 503
+      webhook-secret: CHANGE_ME_whsec_... # printed by "stripe listen"

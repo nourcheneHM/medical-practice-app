@@ -16,6 +16,7 @@ public class ApiException extends RuntimeException {
     private final ErrorCode code;
     private final List<Map<String, String>> errors;
     private final Map<String, Object> properties = new LinkedHashMap<>();
+    private final Map<String, String> headers = new LinkedHashMap<>();
 
     public ApiException(HttpStatus status, ErrorCode code, String message) {
         this(status, code, message, List.of());
@@ -46,6 +47,16 @@ public class ApiException extends RuntimeException {
     public ApiException with(String name, Object value) {
         properties.put(name, value);
         return this;
+    }
+
+    /** Adds an HTTP response header (e.g. {@code Retry-After}). */
+    public ApiException withHeader(String name, String value) {
+        headers.put(name, value);
+        return this;
+    }
+
+    public Map<String, String> getHeaders() {
+        return headers;
     }
 
     public HttpStatus getStatus() {

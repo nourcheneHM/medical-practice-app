@@ -15,6 +15,9 @@ public class SystemSetting {
     public static final String PRACTICE_NAME = "practice_name";
     public static final String PRACTICE_ADDRESS = "practice_address";
     public static final String PRACTICE_PHONE = "practice_phone";
+    /** Phase 6 extension (V21). */
+    public static final String PRACTICE_TAX_ID = "practice_tax_id";
+    public static final String INVOICE_FOOTER = "invoice_footer";
 
     @Id
     @Column(length = 50)

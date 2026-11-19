@@ -8,6 +8,7 @@ and the application refuses to start if a required one is missing. Audience: Mem
 | Mailpit (dev) / SMTP (deployed) | Verification and password-reset emails (later: appointment emails) | Only for a real SMTP server | Yes (`MAIL_HOST`) |
 | Firebase Authentication | Phone-number verification by OTP (not appointment SMS) | **Yes**: service-account key file | No (see 2.5) |
 | Encryption key | AES-256-GCM encryption of medical data and documents | **Yes** | Yes |
+| Stripe (test mode) | Online payment of invoices (Phase 6), section 5 | **Yes**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | No: without keys, online payment answers 503 |
 
 ---
 
@@ -174,9 +175,54 @@ approved plan (`app.documents.max-size-bytes`, multipart limits 11 MB / 12 MB).
 
 ---
 
-## 5. Your preparation checklist
+## 5. Stripe (online payments, Phase 6, TEST MODE ONLY)
+
+Stripe Checkout lets patients pay invoices online. The backend refuses live keys at startup and live events at the
+webhook, so this setup can only take test payments. Tunisia is not a Stripe account country: the TND invoice is charged
+as the same number in USD (`NOMINAL_1_TO_1`), a **test-mode demonstration** whose production use needs a separate review
+(`project-reference/phase-6-approved-plan.md` §20.2).
+
+### 5.1 Account and keys
+1. Create a Stripe account at https://dashboard.stripe.com and stay in **Test mode** (toggle at the top).
+2. *Developers → API keys*: copy the **secret key** `sk_test_…` (or create a restricted key `rk_test_…` with write access
+   to **Checkout Sessions** only).
+3. Put it in `STRIPE_SECRET_KEY` (`.env`), or in `app.billing.stripe.secret-key` (`config/application-local.yml`).
+   Never commit it, never paste it in an issue or chat.
+4. Set `APP_BILLING_CURRENCY=TND` (`app.billing.currency`). Empty means billing is off (endpoints answer 503); any other
+   value stops startup.
+
+### 5.2 Webhook signing secret
+The backend credits a payment only from a **signed** webhook (`POST /api/v1/payments/stripe/webhook`).
+* **Local development: the Stripe CLI** (https://docs.stripe.com/stripe-cli).
+  1. Run `stripe login`, then `stripe listen --events checkout.session.completed,checkout.session.expired --forward-to localhost:8080/api/v1/payments/stripe/webhook`.
+  2. The CLI prints a signing secret `whsec_…`: put it in `STRIPE_WEBHOOK_SECRET` (`app.billing.stripe.webhook-secret`).
+     It is **different** from the Dashboard endpoint's secret and changes with each `stripe login`.
+* **Deployed backend**: Dashboard → *Developers → Webhooks → Add endpoint*.
+  1. URL: `https://<host>/api/v1/payments/stripe/webhook`.
+  2. Events: `checkout.session.completed` and `checkout.session.expired`.
+  3. Put that endpoint's signing secret in `STRIPE_WEBHOOK_SECRET`.
+* **Redelivering an event** (e.g. after the backend was down): `stripe events resend <evt_id>`, or *Resend* in the
+  Dashboard. Delivering the same event twice is harmless (idempotent).
+
+### 5.3 Test cards
+On Stripe's page use `4242 4242 4242 4242`, any future expiry date, any CVC. Other scenarios (declines, 3-D Secure):
+https://docs.stripe.com/testing. Never use a real card, and never type card numbers into the application.
+
+### 5.4 Return URLs and clock
+* After payment Stripe redirects to `APP_FRONTEND_BASE_URL/patient/invoices/<invoiceId>?checkout=success` (or
+  `?checkout=cancel`). **Member 2 must create this route** (`api-phase6.md`).
+* **Keep the backend host's clock NTP-synchronised** (Docker hosts usually are). The correctness of closing unfinished
+  online payments relies on Stripe's own time, read from its `Date` response header, not on the server clock. A skewed
+  server clock only makes "retry after" estimates less accurate, and can make Stripe refuse new sessions (more than about
+  5 minutes of skew).
+* A read-only reconciliation job runs every 5 minutes (`APP_BILLING_SWEEP_ENABLED`, default `true`).
+
+---
+
+## 6. Your preparation checklist
 - [ ] Mailpit running; http://localhost:8025 opens.
 - [ ] Firebase project created, Phone sign-in enabled, at least one fictional test number with a code defined.
 - [ ] Service-account JSON saved in `secrets/` (git-ignored); web-app config handed to Member 2.
 - [ ] Encryption key generated, saved as `APP_ENCRYPTION_KEYS_K1` (`.env`) / `app.encryption.keys.k1` (`application-local.yml`), recorded in the key register and **backed up outside the repository**.
 - [ ] `.gitignore` entries in place; run `git status` and confirm none of these files is listed.
+- [ ] Phase 6: `APP_BILLING_CURRENCY=TND`; Stripe account in test mode; `STRIPE_SECRET_KEY` (`sk_test_…`) and `STRIPE_WEBHOOK_SECRET` (from `stripe listen`) set locally; Stripe CLI forwarding to `localhost:8080/api/v1/payments/stripe/webhook`.

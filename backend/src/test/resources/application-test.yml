@@ -42,3 +42,9 @@ logging:
 app.documents.storage-dir: target/test-documents
 # Notifications: delivered right after commit (wake-up); no periodic poll, tests drive the dispatcher themselves.
 app.notifications.polling: false
+# Billing (Phase 6): TND; fake Stripe TEST keys (never valid at Stripe). Tests replace the gateway with a Stripe double
+# and run the sweep themselves.
+app.billing.currency: TND
+app.billing.stripe.secret-key: sk_test_fake_key_for_automated_tests_only
+app.billing.stripe.webhook-secret: whsec_test_fake_secret_for_automated_tests
+app.billing.sweep-enabled: false

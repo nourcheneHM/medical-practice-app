@@ -128,6 +128,80 @@ Admins create staff accounts (`POST /users`) with **no password** (`password_has
 * **Duplicates**: a crash between the SMTP hand-off and the result update leads to a retry after the 5-minute lease, so the
   patient may get the same e-mail twice (accepted). Never more than three automatic attempts.
 
+## 5f. Billing and payments (Phase 6)
+
+* **Permissions** (`project-reference/phase-6-approved-plan.md` §4). Enforced by `@PreAuthorize` on the controllers and
+  again in the services.
+  * Invoice access (invoice, lines, PDFs, receipts, payment history): secretaries, and each patient for their own issued
+    invoices; another patient's invoice is 404.
+  * Admins: no invoice access. They get billing administration on metadata only (invoice number, patient file number,
+    amounts, Stripe ids): price list, payments ledger, alerts, corrections, alert resolution, CSV export.
+  * Doctors: nothing. No billing data, PDF, CSV, log or response contains medical data.
+* **Immutability.**
+  * Triggers on `invoice`: issued content, number, issue date and the issue-time snapshot never change. Status moves only
+    along `DRAFT→ISSUED|CANCELLED`, `ISSUED→PAID|CANCELLED` and `PAID→ISSUED` (admin correction). Cancellation data is set
+    once.
+  * Append-only (UPDATE/DELETE/TRUNCATE revoked for `cabinet_app`, plus blocking triggers): `invoice_event`, `payment`,
+    `payment_correction`, `stripe_webhook_event`, `billing_export_log`.
+  * DELETE is revoked on every billing table **except `invoice_line`**: this is the single DELETE privilege. A trigger
+    allows INSERT, UPDATE and DELETE of a line only while its invoice is a `DRAFT` (checked on the locked invoice row).
+  * `billing_alert`: only the resolution, once. `stripe_checkout_session`: identity, timing and session id are fixed;
+    counters never go back; a final attempt can only become `COMPLETED`.
+  * Same limits as `audit_log`: the owner and superusers can bypass triggers (section 7).
+* **Money.** Integers only: TND millimes and USD cents, `BigDecimal` text with exact scale, no rounding, no floating
+  point. Overpayment is checked under the invoice lock and by a CHECK (`paid_total <= total`). Desk payments are
+  idempotent (`Idempotency-Key`, unique per invoice).
+* **Stripe, test mode only.** `STRIPE_SECRET_KEY` must be `sk_test_…`/`rk_test_…`, otherwise startup fails; a
+  `livemode: true` webhook event is never credited (alert `REJECTED_LIVE_MODE`). The SDK runs with network retries
+  disabled and a 30-second timeout. No card data ever reaches the backend: the patient pays on Stripe's page.
+* **Webhook** (`POST /api/v1/payments/stripe/webhook`). Public, no JWT. Authenticated by the Stripe signature over the raw
+  body (official SDK, 5-minute tolerance, body ≤ 64 KB); a bad or missing signature gets 400 and stores nothing.
+  * One transaction per event. A transaction-scoped advisory lock on the event id serialises concurrent deliveries; the
+    event row is written once, with its final outcome.
+  * A payment is credited only if invoice id, currency (`usd`), amount (nominal 1:1), payment status and the session
+    all match, and the invoice still has exactly that balance.
+  * Anything else is not credited and raises an alert. An event for an unknown session gets 500 so Stripe delivers it
+    again; after one hour it is recorded and flagged.
+* **Checkout attempts and the 50-minute limit** (plan §9.2-§9.9). This is how the backend avoids accepting a desk payment,
+  cancellation or new online attempt while an earlier attempt could still be paid.
+  * Each attempt has one idempotency key and one absolute `expires_at = T0 + 40 min`, sent identically in every create
+    request. Creates are started only before `T0 + 5 min`.
+  * Stripe itself guarantees two facts:
+    * **F1**: a session whose `expires_at` is less than 30 minutes away is refused and nothing is created.
+    * **F2**: nobody can pay a session after its `expires_at`.
+  * An HTTP timeout is **never** treated as evidence. Sends are counted before they leave and answers when they come
+    back, and `FAILED` requires every send answered with a definite rejection.
+  * After the send window, an attempt with no known session is closed only by a **complete** list lookup: every page
+    retrieved successfully, and Stripe's own time (the `Date` header of the last page) past `expires_at + 10 min`. Without
+    a usable `Date` header nothing is closed. The server clock is never used for this decision.
+  * **G1–G4**: no session with an invalid expiry; at most one session per attempt; no desk payment, cancellation or new
+    attempt while an earlier request could still produce a payable session; late payments are flagged, never credited
+    twice.
+  * **Residual case (accepted for the test-mode demonstration)**: a session paid just before `expires_at` that is neither
+    visible in Stripe's list nor delivered by webhook within 10 minutes. The invoice may then also be paid at the desk;
+    the late webhook raises `LATE_PAYMENT` and nothing is credited twice.
+* **Uncredited payments block the invoice.** Mismatch, late payment, invalid event or missing webhook set
+  `invoice.alert_flag`. Desk payments, cancellation and online payment then answer 409 `PAYMENT_ALERT_UNRESOLVED` until
+  an admin resolves every alert with a note. Resolution never credits the disputed payment and never calls Stripe.
+  Money questions are handled in the Stripe Dashboard (no refunds in the application).
+* **Lock order** (every billing transaction):
+  1. the webhook event lock;
+  2. the invoice row;
+  3. its checkout attempt(s);
+  4. new rows;
+  5. the yearly number counter.
+
+  No transaction is open during a Stripe call. Billing never locks appointment, doctor or patient rows. This is tested
+  by racing desk payment, webhook, checkout, cancellation and sweep, with PostgreSQL's deadlock counter unchanged.
+* **CSV.** Patient file numbers only (no names, contact details or medical data). Cells starting with `=`, `+`, `-`,
+  `@`, tab or carriage return are prefixed with `'`. Correction reasons (free text) are not exported. Every export is
+  logged and audited.
+* **Audit and logs.** `audit_log` rows with `patient_id` NULL, written in the operation's transaction: `ISSUE`, `CANCEL`,
+  `RECORD_PAYMENT`, `CORRECT_PAYMENT`, `RESOLVE_ALERT`, `EXPORT`, and `WEBHOOK` (system actor). Logs contain ids,
+  statuses and error types only: never keys, signing secrets, webhook bodies, payment references, names or card-like
+  data (tested).
+* **Metabase.** `metabase_ro` has no privilege on billing tables (tested).
+
 ## 6. Encryption of sensitive data at rest
 
 Infrastructure built in Phase 1, used by the medical entities from Phase 4.

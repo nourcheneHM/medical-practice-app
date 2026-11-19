@@ -39,33 +39,48 @@ public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     /** Unique constraints whose violation has a specific, documented meaning for the client. */
-    private static final Map<String, ErrorCode> CONSTRAINT_CODES = Map.of(
-            "users_email_lower_uq", ErrorCode.EMAIL_ALREADY_EXISTS,
-            "users_verified_phone_uq", ErrorCode.PHONE_ALREADY_VERIFIED,
-            "patient_user_id_uq", ErrorCode.PATIENT_ALREADY_LINKED,
-            "dpa_active_uq", ErrorCode.ASSIGNMENT_EXISTS,
-            "appointment_doctor_no_overlap", ErrorCode.SLOT_CONFLICT,
-            "appointment_patient_no_overlap", ErrorCode.PATIENT_OVERLAP,
-            "appointment_doctor_unavailable", ErrorCode.SLOT_UNAVAILABLE,
-            "unavailability_appointment_conflict", ErrorCode.UNAVAILABILITY_CONFLICT,
-            "consultation_finalized_locked", ErrorCode.CONSULTATION_FINALIZED);
+    private static final Map<String, ErrorCode> CONSTRAINT_CODES = Map.ofEntries(
+            Map.entry("users_email_lower_uq", ErrorCode.EMAIL_ALREADY_EXISTS),
+            Map.entry("users_verified_phone_uq", ErrorCode.PHONE_ALREADY_VERIFIED),
+            Map.entry("patient_user_id_uq", ErrorCode.PATIENT_ALREADY_LINKED),
+            Map.entry("dpa_active_uq", ErrorCode.ASSIGNMENT_EXISTS),
+            Map.entry("appointment_doctor_no_overlap", ErrorCode.SLOT_CONFLICT),
+            Map.entry("appointment_patient_no_overlap", ErrorCode.PATIENT_OVERLAP),
+            Map.entry("appointment_doctor_unavailable", ErrorCode.SLOT_UNAVAILABLE),
+            Map.entry("unavailability_appointment_conflict", ErrorCode.UNAVAILABILITY_CONFLICT),
+            Map.entry("consultation_finalized_locked", ErrorCode.CONSULTATION_FINALIZED),
+            // Phase 6: the database is the last line of defence behind the service checks
+            Map.entry("invoice_one_per_appointment", ErrorCode.INVOICE_ALREADY_EXISTS),
+            Map.entry("invoice_line_locked", ErrorCode.INVOICE_NOT_EDITABLE),
+            Map.entry("invoice_amounts_check", ErrorCode.AMOUNT_EXCEEDS_BALANCE),
+            Map.entry("scs_one_active_per_invoice", ErrorCode.ONLINE_PAYMENT_IN_PROGRESS));
 
-    private static final Map<ErrorCode, String> CONSTRAINT_DETAILS = Map.of(
-            ErrorCode.EMAIL_ALREADY_EXISTS, "An account with this email already exists.",
-            ErrorCode.PHONE_ALREADY_VERIFIED, "This phone number is already verified on another account.",
-            ErrorCode.PATIENT_ALREADY_LINKED, "This patient profile is already linked to an account.",
-            ErrorCode.ASSIGNMENT_EXISTS, "This doctor is already assigned to this patient.",
-            ErrorCode.SLOT_CONFLICT, "This time slot has just been booked by someone else.",
-            ErrorCode.PATIENT_OVERLAP, "The patient already has an appointment at this time.",
-            ErrorCode.SLOT_UNAVAILABLE, "This time slot is not available.",
-            ErrorCode.UNAVAILABILITY_CONFLICT, "Appointments overlap this period; resolve them first.",
-            ErrorCode.CONSULTATION_FINALIZED, "This consultation is finalized; add an addendum instead.");
+    private static final Map<ErrorCode, String> CONSTRAINT_DETAILS = Map.ofEntries(
+            Map.entry(ErrorCode.EMAIL_ALREADY_EXISTS, "An account with this email already exists."),
+            Map.entry(ErrorCode.PHONE_ALREADY_VERIFIED, "This phone number is already verified on another account."),
+            Map.entry(ErrorCode.PATIENT_ALREADY_LINKED, "This patient profile is already linked to an account."),
+            Map.entry(ErrorCode.ASSIGNMENT_EXISTS, "This doctor is already assigned to this patient."),
+            Map.entry(ErrorCode.SLOT_CONFLICT, "This time slot has just been booked by someone else."),
+            Map.entry(ErrorCode.PATIENT_OVERLAP, "The patient already has an appointment at this time."),
+            Map.entry(ErrorCode.SLOT_UNAVAILABLE, "This time slot is not available."),
+            Map.entry(ErrorCode.UNAVAILABILITY_CONFLICT, "Appointments overlap this period; resolve them first."),
+            Map.entry(ErrorCode.CONSULTATION_FINALIZED, "This consultation is finalized; add an addendum instead."),
+            Map.entry(ErrorCode.INVOICE_ALREADY_EXISTS, "This appointment already has an invoice."),
+            Map.entry(ErrorCode.INVOICE_NOT_EDITABLE, "Only a draft invoice can be changed."),
+            Map.entry(ErrorCode.AMOUNT_EXCEEDS_BALANCE, "The amount exceeds the invoice balance."),
+            Map.entry(ErrorCode.ONLINE_PAYMENT_IN_PROGRESS, "An online payment is in progress for this invoice."));
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemDetail> handleApi(ApiException ex) {
         ResponseEntity<ProblemDetail> response = problem(ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getErrors());
         ex.getProperties().forEach(response.getBody()::setProperty);
-        return response;
+        if (ex.getHeaders().isEmpty()) {
+            return response;
+        }
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(response.getStatusCode())
+                .contentType(MediaType.APPLICATION_PROBLEM_JSON);
+        ex.getHeaders().forEach(builder::header);
+        return builder.body(response.getBody());
     }
 
     /**

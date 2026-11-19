@@ -32,7 +32,7 @@ public class ProblemDetailsSecurityHandlers implements AuthenticationEntryPoint,
     }
 
     /** Callers pass constants only, so building the JSON by hand is safe (no escaping needed). */
-    static void write(HttpServletResponse response, int status, String title, String code, String detail)
+    public static void write(HttpServletResponse response, int status, String title, String code, String detail)
             throws IOException {
         response.setStatus(status);
         response.setContentType("application/problem+json");

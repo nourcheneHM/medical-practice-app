@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Practice settings. Admin-only in Phase 1 (enforced in the controller). */
+/** Practice settings. Admin-only (Phase 1; the Phase 6 extension keeps that rule) (enforced in the controller). */
 @Service
 public class SettingsService {
 
@@ -29,7 +29,8 @@ public class SettingsService {
     public SettingsDto get() {
         Map<String, SystemSetting> all = load();
         return new SettingsDto(value(all, SystemSetting.PRACTICE_NAME), value(all, SystemSetting.PRACTICE_ADDRESS),
-                value(all, SystemSetting.PRACTICE_PHONE));
+                value(all, SystemSetting.PRACTICE_PHONE), value(all, SystemSetting.PRACTICE_TAX_ID),
+                value(all, SystemSetting.INVOICE_FOOTER));
     }
 
     @Transactional
@@ -40,6 +41,8 @@ public class SettingsService {
         set(all, SystemSetting.PRACTICE_NAME, request.practiceName(), by, now);
         set(all, SystemSetting.PRACTICE_ADDRESS, request.practiceAddress(), by, now);
         set(all, SystemSetting.PRACTICE_PHONE, request.practicePhone(), by, now);
+        set(all, SystemSetting.PRACTICE_TAX_ID, request.practiceTaxId(), by, now);
+        set(all, SystemSetting.INVOICE_FOOTER, request.invoiceFooter(), by, now);
         return get();
     }
 

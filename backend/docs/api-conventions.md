@@ -11,7 +11,7 @@ Audience: Member 2 (frontend), Member 3 (API review and backend testing).
 * `POST` that creates a resource answers 201 with a `Location` header; actions without a body answer 204; requests whose
   outcome is deliberately not revealed (registration, resend, forgot password) answer 202.
 * The live contract is the OpenAPI document: `http://localhost:8080/swagger-ui.html` (dev profile). Endpoints per phase:
-  `api-phase1.md`, `api-phase2.md`, `api-phase3.md`.
+  `api-phase1.md` … `api-phase6.md`.
 
 ## Errors: RFC 7807 problem+json
 Every error, whether raised by a controller or by the security layer, has `Content-Type: application/problem+json`:
@@ -89,6 +89,26 @@ Phase 5 (notifications):
 |---|---|---|
 | 409 | `NOTIFICATION_NOT_RESENDABLE` | Resend of a notification that is not `FAILED`, or whose e-mail no longer matches the appointment (changed date, time or doctor; no longer confirmed or no longer cancelled; reminder within 2 hours) |
 
+Phase 6 (billing and payments):
+
+| HTTP | `code` | When |
+|---|---|---|
+| 400 | `INVALID_AMOUNT` | Amount not a positive TND value with at most 3 decimals (field in `errors`) |
+| 400 | `CARD_NUMBER_NOT_ALLOWED` | A payment reference looks like a card number (13-19 digits passing the Luhn check) |
+| 409 | `INVOICE_NOT_EDITABLE` | Changing the lines of an invoice that is no longer a draft |
+| 409 | `INVOICE_ALREADY_EXISTS` | The appointment already has a non-cancelled invoice |
+| 409 | `INVALID_INVOICE_STATUS` | Operation not allowed in the invoice's current status (e.g. issue twice, pay a paid invoice) |
+| 409 | `APPOINTMENT_NOT_BILLABLE` | The appointment is not `TERMINE` |
+| 409 | `AMOUNT_EXCEEDS_BALANCE` | A desk payment above the balance (body has `balance`) |
+| 409 | `ONLINE_PAYMENT_NOT_AVAILABLE` | Online payment refused for this balance; body `reason`: `BELOW_MINIMUM`, `NOT_CENT_EXACT` |
+| 409 | `ONLINE_PAYMENT_IN_PROGRESS` | An online payment attempt is not yet provably closed; header `Retry-After` (seconds) |
+| 409 | `PAYMENT_ALERT_UNRESOLVED` | An unresolved payment alert blocks desk payments, cancellation and online payment until an admin resolves it |
+| 409 | `INVOICE_HAS_PAYMENTS` | Cancelling an invoice that received a payment |
+| 409 | `PAYMENT_NOT_CORRECTABLE` | Correcting an online payment or a payment already corrected |
+| 409 | `ALERT_ALREADY_RESOLVED` | Resolving an alert twice |
+| 503 | `BILLING_NOT_CONFIGURED` | `APP_BILLING_CURRENCY` is not set on the server |
+| 503 | `PAYMENT_PROVIDER_UNAVAILABLE` | Stripe is not configured or did not answer while it was needed |
+
 A 404 on a patient, an appointment or a medical item also covers "not in your scope" (existence is not revealed).
-Endpoints per phase: `api-phase1.md` … `api-phase5.md`. `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
+Endpoints per phase: `api-phase1.md` … `api-phase6.md`. `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
 Each phase documents its new codes here.
