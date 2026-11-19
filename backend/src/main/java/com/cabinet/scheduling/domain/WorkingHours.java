@@ -9,6 +9,8 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 /** One working interval of a doctor's week, in local time (Africa/Tunis). Breaks are the gaps between intervals. */
 @Entity
@@ -26,9 +28,13 @@ public class WorkingHours {
     @Column(name = "day_of_week", nullable = false)
     private int dayOfWeek;
 
+    // Bound as java.time.LocalTime (setObject/getObject): stored exactly as entered, never shifted by the JVM's time
+    // zone (hibernate.jdbc.time_zone=UTC only applies to timestamps). See decisions.md, working-hours fix.
+    @JdbcTypeCode(SqlTypes.LOCAL_TIME)
     @Column(name = "start_time", nullable = false)
     private LocalTime startTime;
 
+    @JdbcTypeCode(SqlTypes.LOCAL_TIME)
     @Column(name = "end_time", nullable = false)
     private LocalTime endTime;
 

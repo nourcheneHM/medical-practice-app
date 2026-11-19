@@ -311,3 +311,38 @@ a test-mode demonstration only. See "Phase 6" below.
     only, not a gateway in the product);
   * **no real Stripe call was made** (no test key was provided);
   * webhook signatures are generated with the test secret and verified by the real SDK.
+
+## Bug fix after Phase 6: working hours shifted by the JVM's time zone (approved 19 nov. 2026)
+* **Defect (Phase 3)**: `doctor_working_hours.start_time`/`end_time` (`TIME`, `LocalTime` in `WorkingHours`) were
+  written through Hibernate's `TimeJdbcType`.
+  * Because `hibernate.jdbc.time_zone=UTC` is set, it converts the `LocalTime` to a `java.sql.Time` in the **JVM's
+    default zone** and binds it with a UTC calendar. Each value was stored shifted by the JVM's UTC offset (−1 h on a
+    UTC+1 machine; no shift in the UTC Docker image).
+  * Reads applied the opposite shift, so normal hours looked right through the API.
+  * A day starting at 00:00 was stored as 23:00, broke the CHECK `start_time < end_time`, and was refused with a
+    generic 409 `CONFLICT`.
+  * The stored values also depended on which JVM wrote them, which would matter to a database shared between
+    environments and to Phase 7 reporting.
+  * Found during the Phase 6 Stripe Sandbox test.
+* **Fix (approved: the smallest one)**:
+  * `@JdbcTypeCode(SqlTypes.LOCAL_TIME)` on the two fields, so Hibernate binds and reads them as `java.time.LocalTime`
+    (`setObject`/`getObject`, no time-zone conversion), and the times are stored exactly as entered.
+  * `hibernate.jdbc.time_zone=UTC` is **unchanged**, so `TIMESTAMPTZ`/`Instant` handling is untouched.
+  * `LocalDate` and `Instant` columns were checked and were never affected.
+  * No API change.
+* **Data: no migration (approved)**.
+  * A migration cannot know which JVM wrote a row, so a fixed correction would corrupt databases written by a UTC JVM.
+  * Any database whose working hours were saved by a non-UTC JVM before this fix must have them re-saved once
+    (`PUT /doctors/{id}/working-hours`); after the fix they would read shifted by that offset.
+  * The development database had a single such row (the synthetic doctor of the Stripe test), re-saved through the API.
+  * Appointments, unavailability and every other table are `TIMESTAMPTZ`/`DATE` and needed nothing.
+* **Tests**: `WorkingHoursTimeIT` (6). It checks:
+  * midnight starts are accepted and stored as entered;
+  * ordinary hours are stored without shift;
+  * stored and returned values and the computed slots are identical under four JVM default zones (Asia/Tokyo,
+    America/Sao_Paulo, UTC, Africa/Tunis);
+  * the first slot is at 00:00 local and can be booked;
+  * an interval ending at 23:59 keeps every slot inside the day;
+  * invalid or overlapping intervals are still refused.
+
+  Before the fix, 5 of these 6 failed.
