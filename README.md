@@ -64,11 +64,11 @@ mvn verify                    # unit tests (Surefire) then integration tests (Fa
 * **Unit tests (no Docker), 80:** `PasswordHashingTest` (2), `JwtTokenServiceTest` (4), `FieldEncryptorTest` (14), `KeyringTest` (3),
   `ValidationRulesTest` (3), `MatchingRulesTest` (2), `AccountEmailComposerTest` (4), `PhoneVerificationConfigTest` (2),
   `BootstrapAdminValidationTest` (4), `AppointmentEmailComposerTest` (4), `FieldEncryptorV2Test` (6), `DocumentTypesTest` (3), `DeadlockRetryTest` (5), `SlotWriteLocksTest` (2), `MoneyTest` (16), `BillingUnitTest` (6).
-* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role script), 272:**
+* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role script), 278:**
   `FoundationIT` (5), `DatabasePermissionsIT` (4), `MigrationIT` (5), `UserSchemaConstraintsIT` (4), `AuditLogIT` (3), `JwtSecurityIT` (17),
   `RegistrationIT` (6), `LoginIT` (6), `PasswordResetIT` (6), `SessionInvalidationIT` (4), `PhoneVerificationIT` (7), `AdminUsersIT` (10),
   `BootstrapAdminIT` (5), `PatientManagementIT` (7), `PatientAccessIT` (7), `PatientLinkingIT` (9), `DoctorProfileIT` (4), `AssignmentIT` (5),
-  `BookingIT` (14), `AppointmentLifecycleIT` (4), `RescheduleIT` (7), `UnavailabilityIT` (5), `ScheduleVisibilityIT` (4), `SlotConcurrencyIT` (5), `SlotDeadlockIT` (2),
+  `BookingIT` (14), `AppointmentLifecycleIT` (4), `RescheduleIT` (7), `UnavailabilityIT` (5), `ScheduleVisibilityIT` (4), `WorkingHoursTimeIT` (6), `SlotConcurrencyIT` (5), `SlotDeadlockIT` (2),
   `MedicalAccessIT` (6), `PatientMedicalViewIT` (4), `MedicalEncryptionIT` (4), `MedicalLifecycleIT` (5), `MedicalDocumentIT` (4),
   `MedicalAuditIT` (5), `NotificationOutboxIT` (5), `ReminderIT` (6), `NotificationDispatcherIT` (5), `NotificationApiIT` (10),
   `InvoiceLifecycleIT` (9), `DeskPaymentIT` (5), `CheckoutIT` (21), `StripeWebhookIT` (9), `PaymentAlertIT` (3), `BillingPermissionsIT` (4),
