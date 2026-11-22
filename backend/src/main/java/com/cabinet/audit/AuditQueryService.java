@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,13 +29,10 @@ public class AuditQueryService {
     static final String ADMIN_VIEW_TARGET = "AUDIT_LOG";
     static final String PATIENT_VIEW_TARGET = "PATIENT_ACCESS_LOG";
 
-    private final JdbcTemplate jdbc;
-    private final AuditService audit;
-
-    public AuditQueryService(JdbcTemplate jdbc, AuditService audit) {
-        this.audit = audit;
-        this.jdbc = jdbc;
-    }
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private AuditService audit;
 
     /** Admin: actor, role, action, timestamp and target identifiers. */
     public record AdminAuditEntry(Instant occurredAt, UUID actorId, String actorRole, String action,

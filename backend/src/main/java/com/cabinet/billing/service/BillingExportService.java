@@ -18,6 +18,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,17 +34,14 @@ public class BillingExportService {
     static final int MAX_DAYS = 366;
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    private final AuditService audit;
-    private final JdbcTemplate jdbc;
-    private final Clock clock;
-    private final ZoneId zone;
-
-    public BillingExportService(AuditService audit, JdbcTemplate jdbc, Clock clock, ZoneId practiceZone) {
-        this.audit = audit;
-        this.jdbc = jdbc;
-        this.clock = clock;
-        this.zone = practiceZone;
-    }
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private ZoneId zone;
 
     public record Csv(String filename, byte[] content) {
     }

@@ -6,10 +6,12 @@ import com.cabinet.common.exception.ErrorCode;
 import com.cabinet.common.security.JwtTokenService;
 import com.cabinet.user.domain.UserAccount;
 import com.cabinet.user.domain.UserAccountRepository;
+import jakarta.annotation.PostConstruct;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,20 +30,23 @@ import org.springframework.stereotype.Service;
 @Service
 public class LoginService {
 
-    private final UserAccountRepository users;
-    private final PasswordEncoder encoder;
-    private final JwtTokenService tokens;
-    private final Clock clock;
-    private final int maxFailures;
-    private final Duration lockout;
-    private final String dummyHash;
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private PasswordEncoder encoder;
+    @Autowired
+    private JwtTokenService tokens;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private AppProperties props;
 
-    public LoginService(UserAccountRepository users, PasswordEncoder encoder, JwtTokenService tokens, Clock clock,
-                        AppProperties props) {
-        this.users = users;
-        this.encoder = encoder;
-        this.tokens = tokens;
-        this.clock = clock;
+    private int maxFailures;
+    private Duration lockout;
+    private String dummyHash;
+
+    @PostConstruct
+    void init() {
         this.maxFailures = props.security().maxFailedLogins();
         this.lockout = Duration.ofMinutes(props.security().lockoutMinutes());
         this.dummyHash = encoder.encode(TokenCodec.newToken());

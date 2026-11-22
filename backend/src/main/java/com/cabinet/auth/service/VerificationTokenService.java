@@ -6,10 +6,12 @@ import com.cabinet.auth.domain.VerificationTokenRepository;
 import com.cabinet.common.config.AppProperties;
 import com.cabinet.common.exception.ApiException;
 import com.cabinet.common.exception.ErrorCode;
+import jakarta.annotation.PostConstruct;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -20,13 +22,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(propagation = Propagation.MANDATORY)
 public class VerificationTokenService {
 
-    private final VerificationTokenRepository tokens;
-    private final Clock clock;
-    private final AppProperties.Tokens config;
+    @Autowired
+    private VerificationTokenRepository tokens;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private AppProperties props;
 
-    public VerificationTokenService(VerificationTokenRepository tokens, Clock clock, AppProperties props) {
-        this.tokens = tokens;
-        this.clock = clock;
+    private AppProperties.Tokens config;
+
+    @PostConstruct
+    void init() {
         this.config = props.tokens();
     }
 

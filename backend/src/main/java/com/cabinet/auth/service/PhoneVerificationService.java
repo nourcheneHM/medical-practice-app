@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -29,18 +30,14 @@ public class PhoneVerificationService {
     static final Duration MAX_SIGN_IN_AGE = Duration.ofMinutes(5);
     private static final Duration CLOCK_SKEW = Duration.ofMinutes(1);
 
-    private final PhoneVerificationProvider provider;
-    private final UserAccountRepository users;
-    private final Clock clock;
-    private final TransactionTemplate tx;
-
-    public PhoneVerificationService(PhoneVerificationProvider provider, UserAccountRepository users, Clock clock,
-                                    TransactionTemplate tx) {
-        this.provider = provider;
-        this.users = users;
-        this.clock = clock;
-        this.tx = tx;
-    }
+    @Autowired
+    private PhoneVerificationProvider provider;
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private TransactionTemplate tx;
 
     public UserAccount verify(String idToken) {
         UUID userId = CurrentUser.require().id();

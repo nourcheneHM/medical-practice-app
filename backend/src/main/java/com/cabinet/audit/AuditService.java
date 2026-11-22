@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -22,13 +23,10 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 @Service
 public class AuditService {
 
-    private final JdbcTemplate jdbc;
-    private final Clock clock;
-
-    public AuditService(JdbcTemplate jdbc, Clock clock) {
-        this.jdbc = jdbc;
-        this.clock = clock;
-    }
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private Clock clock;
 
     @Transactional(propagation = Propagation.REQUIRED)
     public void record(AuditAction action, String targetType, UUID targetId) {

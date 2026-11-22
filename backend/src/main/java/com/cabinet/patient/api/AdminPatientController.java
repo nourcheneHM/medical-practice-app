@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,13 +36,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Patients (admin)", description = "Minimal patient data for linking and assignments")
 public class AdminPatientController {
 
-    private final PatientService patients;
-    private final PatientLinkingService linking;
-
-    public AdminPatientController(PatientService patients, PatientLinkingService linking) {
-        this.patients = patients;
-        this.linking = linking;
-    }
+    @Autowired
+    private PatientService patients;
+    @Autowired
+    private PatientLinkingService linking;
 
     /** A pending account and the profiles that might be its file. */
     public record PendingLinkView(UUID requestId, PatientLinkRequest.Reason reason, Instant createdAt,

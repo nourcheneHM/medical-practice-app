@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,25 +33,20 @@ public class MedicalRecordService {
     private static final int LATEST = 10;
     private static final int DOCUMENTS = 20;
 
-    private final HistoryEntryRepository entries;
-    private final ConsultationRepository consultations;
-    private final PrescriptionRepository prescriptions;
-    private final DocumentRepository documents;
-    private final MedicalAccessGuard guard;
-    private final MedicalMapper mapper;
-    private final AuditService audit;
-
-    public MedicalRecordService(HistoryEntryRepository entries, ConsultationRepository consultations,
-                                PrescriptionRepository prescriptions, DocumentRepository documents,
-                                MedicalAccessGuard guard, MedicalMapper mapper, AuditService audit) {
-        this.entries = entries;
-        this.consultations = consultations;
-        this.prescriptions = prescriptions;
-        this.documents = documents;
-        this.guard = guard;
-        this.mapper = mapper;
-        this.audit = audit;
-    }
+    @Autowired
+    private HistoryEntryRepository entries;
+    @Autowired
+    private ConsultationRepository consultations;
+    @Autowired
+    private PrescriptionRepository prescriptions;
+    @Autowired
+    private DocumentRepository documents;
+    @Autowired
+    private MedicalAccessGuard guard;
+    @Autowired
+    private MedicalMapper mapper;
+    @Autowired
+    private AuditService audit;
 
     @Transactional
     public MedicalRecordView forDoctor(UUID patientId) {

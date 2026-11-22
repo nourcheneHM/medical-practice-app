@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -25,20 +26,16 @@ public class CheckoutSweepJob {
 
     private static final Logger log = LoggerFactory.getLogger(CheckoutSweepJob.class);
 
-    private final CheckoutService checkout;
-    private final StripeGateway stripe;
-    private final BillingProperties props;
-    private final JdbcTemplate jdbc;
-    private final Clock clock;
-
-    public CheckoutSweepJob(CheckoutService checkout, StripeGateway stripe, BillingProperties props, JdbcTemplate jdbc,
-                            Clock clock) {
-        this.checkout = checkout;
-        this.stripe = stripe;
-        this.props = props;
-        this.jdbc = jdbc;
-        this.clock = clock;
-    }
+    @Autowired
+    private CheckoutService checkout;
+    @Autowired
+    private StripeGateway stripe;
+    @Autowired
+    private BillingProperties props;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private Clock clock;
 
     /** The periodic run, on the scheduler thread (off when {@code app.billing.sweep-enabled=false}). */
     @Component
@@ -46,11 +43,8 @@ public class CheckoutSweepJob {
             matchIfMissing = true)
     public static class Poller {
 
-        private final CheckoutSweepJob job;
-
-        public Poller(CheckoutSweepJob job) {
-            this.job = job;
-        }
+        @Autowired
+        private CheckoutSweepJob job;
 
         @Scheduled(fixedDelayString = "${app.billing.sweep-interval:PT5M}",
                 initialDelayString = "${app.billing.sweep-interval:PT5M}")

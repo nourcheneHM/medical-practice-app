@@ -22,6 +22,7 @@ import jakarta.validation.constraints.Min;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -45,15 +46,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Invoices", description = "Invoices, desk payments, PDFs (secretary)")
 public class InvoiceController {
 
-    private final InvoiceService invoices;
-    private final InvoiceQueryService queries;
-    private final DeskPaymentService payments;
-
-    public InvoiceController(InvoiceService invoices, InvoiceQueryService queries, DeskPaymentService payments) {
-        this.invoices = invoices;
-        this.queries = queries;
-        this.payments = payments;
-    }
+    @Autowired
+    private InvoiceService invoices;
+    @Autowired
+    private InvoiceQueryService queries;
+    @Autowired
+    private DeskPaymentService payments;
 
     @PostMapping("/invoices")
     @Operation(summary = "Create a draft invoice for a completed appointment (TERMINE)")

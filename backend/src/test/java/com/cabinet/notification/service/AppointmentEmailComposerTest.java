@@ -8,11 +8,19 @@ import com.cabinet.settings.api.SettingsDto;
 import java.time.Instant;
 import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class AppointmentEmailComposerTest {
 
-    private final AppointmentEmailComposer composer = new AppointmentEmailComposer(ZoneId.of("Africa/Tunis"));
+    private final AppointmentEmailComposer composer = composer(ZoneId.of("Africa/Tunis"));
     private final Instant start = Instant.parse("2026-12-03T08:30:00Z");   // 09:30 in Tunis
+
+    /** Field injection: set the dependency as Spring does. */
+    private static AppointmentEmailComposer composer(ZoneId zone) {
+        AppointmentEmailComposer composer = new AppointmentEmailComposer();
+        ReflectionTestUtils.setField(composer, "zone", zone);
+        return composer;
+    }
 
     private AppointmentEmailComposer.Details details(String previousDoctor, Instant previousStart) {
         return new AppointmentEmailComposer.Details("amira@test.local", "Amira", "le Dr Mehdi Chaabane", start,

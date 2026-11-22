@@ -27,6 +27,7 @@ import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -51,26 +52,20 @@ import org.springframework.web.multipart.MultipartFile;
 @Tag(name = "My medical record (patients)")
 public class MedicalPatientController {
 
-    private final MedicalRecordService records;
-    private final MedicalHistoryService history;
-    private final ConsultationService consultations;
-    private final PrescriptionService prescriptions;
-    private final DocumentService documents;
-    private final MedicalAccessGuard guard;
-    private final AuditQueryService auditQuery;
-
-    public MedicalPatientController(MedicalRecordService records, MedicalHistoryService history,
-                                    ConsultationService consultations, PrescriptionService prescriptions,
-                                    DocumentService documents, MedicalAccessGuard guard,
-                                    AuditQueryService auditQuery) {
-        this.records = records;
-        this.history = history;
-        this.consultations = consultations;
-        this.prescriptions = prescriptions;
-        this.documents = documents;
-        this.guard = guard;
-        this.auditQuery = auditQuery;
-    }
+    @Autowired
+    private MedicalRecordService records;
+    @Autowired
+    private MedicalHistoryService history;
+    @Autowired
+    private ConsultationService consultations;
+    @Autowired
+    private PrescriptionService prescriptions;
+    @Autowired
+    private DocumentService documents;
+    @Autowired
+    private MedicalAccessGuard guard;
+    @Autowired
+    private AuditQueryService auditQuery;
 
     @GetMapping("/medical-record")
     public PatientMedicalRecordView record() {

@@ -12,6 +12,7 @@ import com.cabinet.patient.domain.PatientRepository;
 import com.cabinet.user.domain.UserAccount;
 import java.time.Clock;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -28,20 +29,16 @@ public class AssignmentService {
 
     static final String AUDIT_TARGET = "DOCTOR_PATIENT_ASSIGNMENT";
 
-    private final DoctorPatientAssignmentRepository assignments;
-    private final PatientRepository patients;
-    private final DoctorService doctors;
-    private final AuditService audit;
-    private final Clock clock;
-
-    public AssignmentService(DoctorPatientAssignmentRepository assignments, PatientRepository patients,
-                             DoctorService doctors, AuditService audit, Clock clock) {
-        this.assignments = assignments;
-        this.patients = patients;
-        this.doctors = doctors;
-        this.audit = audit;
-        this.clock = clock;
-    }
+    @Autowired
+    private DoctorPatientAssignmentRepository assignments;
+    @Autowired
+    private PatientRepository patients;
+    @Autowired
+    private DoctorService doctors;
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private Clock clock;
 
     @Transactional
     public DoctorPatientAssignment assign(UUID doctorId, UUID patientId) {

@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Lock order: one global order (doctors before patients, then by lock key), duplicates taken once. */
 class SlotWriteLocksTest {
@@ -25,7 +26,8 @@ class SlotWriteLocksTest {
             return List.of();
         }).when(jdbc).queryForList(anyString(), org.mockito.ArgumentMatchers.<Object>any(),
                 org.mockito.ArgumentMatchers.<Object>any());
-        locks = new SlotWriteLocks(jdbc);
+        locks = new SlotWriteLocks();
+        ReflectionTestUtils.setField(locks, "jdbc", jdbc);
     }
 
     private List<List<Object>> lockAndCollect(List<UUID> doctors, UUID patient) {

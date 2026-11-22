@@ -28,6 +28,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
@@ -38,18 +39,14 @@ import tools.jackson.databind.ObjectMapper;
 @Component
 public class MedicalMapper {
 
-    private final FieldEncryptor encryptor;
-    private final AddendumRepository addenda;
-    private final AppointmentViews appointmentViews;
-    private final ObjectMapper json;
-
-    public MedicalMapper(FieldEncryptor encryptor, AddendumRepository addenda, AppointmentViews appointmentViews,
-                         ObjectMapper json) {
-        this.encryptor = encryptor;
-        this.addenda = addenda;
-        this.appointmentViews = appointmentViews;
-        this.json = json;
-    }
+    @Autowired
+    private FieldEncryptor encryptor;
+    @Autowired
+    private AddendumRepository addenda;
+    @Autowired
+    private AppointmentViews appointmentViews;
+    @Autowired
+    private ObjectMapper json;
 
     // ---------------------------------------------------------------- encryption helpers
 

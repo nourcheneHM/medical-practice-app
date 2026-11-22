@@ -1,6 +1,7 @@
 package com.cabinet.notification.service;
 
 import java.time.Instant;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -21,15 +22,12 @@ public final class NotificationScheduling {
     @Component
     public static class WakeUp {
 
-        private final NotificationDispatcher dispatcher;
-        private final TaskScheduler scheduler;
-        private final NotificationProperties props;
-
-        public WakeUp(NotificationDispatcher dispatcher, TaskScheduler scheduler, NotificationProperties props) {
-            this.dispatcher = dispatcher;
-            this.scheduler = scheduler;
-            this.props = props;
-        }
+        @Autowired
+        private NotificationDispatcher dispatcher;
+        @Autowired
+        private TaskScheduler scheduler;
+        @Autowired
+        private NotificationProperties props;
 
         @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
         public void afterCommit(NotificationsEnqueuedEvent event) {
@@ -44,11 +42,8 @@ public final class NotificationScheduling {
             matchIfMissing = true)
     public static class Poller {
 
-        private final NotificationDispatcher dispatcher;
-
-        public Poller(NotificationDispatcher dispatcher) {
-            this.dispatcher = dispatcher;
-        }
+        @Autowired
+        private NotificationDispatcher dispatcher;
 
         @Scheduled(fixedDelayString = "${app.notifications.poll-interval:PT30S}",
                 initialDelayString = "${app.notifications.poll-interval:PT30S}")

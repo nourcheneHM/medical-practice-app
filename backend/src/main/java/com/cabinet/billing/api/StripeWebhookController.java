@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.InputStream;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -27,11 +28,8 @@ public class StripeWebhookController {
 
     static final int MAX_BODY_BYTES = 64 * 1024;
 
-    private final StripeWebhookService webhooks;
-
-    public StripeWebhookController(StripeWebhookService webhooks) {
-        this.webhooks = webhooks;
-    }
+    @Autowired
+    private StripeWebhookService webhooks;
 
     @PostMapping(SecurityConfig.STRIPE_WEBHOOK)
     @Operation(summary = "Stripe events (checkout.session.completed / expired); signature required")

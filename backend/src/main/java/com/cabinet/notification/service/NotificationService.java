@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -42,22 +43,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class NotificationService {
 
-    private final NotificationRepository notifications;
-    private final AppointmentRepository appointments;
-    private final EntityManager em;
-    private final JdbcTemplate jdbc;
-    private final ApplicationEventPublisher events;
-    private final Clock clock;
-
-    public NotificationService(NotificationRepository notifications, AppointmentRepository appointments,
-                               EntityManager em, JdbcTemplate jdbc, ApplicationEventPublisher events, Clock clock) {
-        this.notifications = notifications;
-        this.appointments = appointments;
-        this.em = em;
-        this.jdbc = jdbc;
-        this.events = events;
-        this.clock = clock;
-    }
+    @Autowired
+    private NotificationRepository notifications;
+    @Autowired
+    private AppointmentRepository appointments;
+    @Autowired
+    private EntityManager em;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private ApplicationEventPublisher events;
+    @Autowired
+    private Clock clock;
 
     // ---------------------------------------------------------------- outbox (appointment transaction)
 

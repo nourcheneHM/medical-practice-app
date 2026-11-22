@@ -7,14 +7,23 @@ import com.cabinet.common.mail.EmailMessage;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class AccountEmailComposerTest {
 
-    private final AccountEmailComposer composer = new AccountEmailComposer(new AppProperties("Africa/Tunis",
+    private final AccountEmailComposer composer = composer(new AppProperties("Africa/Tunis",
             "http://frontend.test/", new AppProperties.Jwt("x".repeat(32), 60, "http://localhost:8080"),
             new AppProperties.Cors(List.of("http://frontend.test")), new AppProperties.Security(5, 15),
             new AppProperties.Mail("no-reply@cabinet.test"), new AppProperties.Tokens(24, 60, 60),
             new AppProperties.Consent("1.0")));
+
+    /** Field injection: set the dependency and run the @PostConstruct, as Spring does. */
+    private static AccountEmailComposer composer(AppProperties props) {
+        AccountEmailComposer composer = new AccountEmailComposer();
+        ReflectionTestUtils.setField(composer, "props", props);
+        ReflectionTestUtils.invokeMethod(composer, "init");
+        return composer;
+    }
 
     private EmailMessage compose(AccountEmailEvent.Kind kind) {
         return composer.compose(new AccountEmailEvent(kind, UUID.randomUUID(), "amira@test.local", "Amira", "tok_EN-1"));

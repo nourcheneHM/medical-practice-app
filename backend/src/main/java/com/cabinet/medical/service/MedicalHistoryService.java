@@ -19,6 +19,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,25 +30,20 @@ public class MedicalHistoryService {
     static final String LIST_TARGET = "MEDICAL_HISTORY_LIST";
     static final String TARGET = "MEDICAL_HISTORY_ENTRY";
 
-    private final HistoryEntryRepository entries;
-    private final HistoryRevisionRepository revisions;
-    private final MedicalAccessGuard guard;
-    private final MedicalMapper mapper;
-    private final AuditService audit;
-    private final EntityManager em;
-    private final Clock clock;
-
-    public MedicalHistoryService(HistoryEntryRepository entries, HistoryRevisionRepository revisions,
-                                 MedicalAccessGuard guard, MedicalMapper mapper, AuditService audit, EntityManager em,
-                                 Clock clock) {
-        this.entries = entries;
-        this.revisions = revisions;
-        this.guard = guard;
-        this.mapper = mapper;
-        this.audit = audit;
-        this.em = em;
-        this.clock = clock;
-    }
+    @Autowired
+    private HistoryEntryRepository entries;
+    @Autowired
+    private HistoryRevisionRepository revisions;
+    @Autowired
+    private MedicalAccessGuard guard;
+    @Autowired
+    private MedicalMapper mapper;
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private EntityManager em;
+    @Autowired
+    private Clock clock;
 
     @Transactional
     public List<HistoryEntryView> listForDoctor(UUID patientId) {

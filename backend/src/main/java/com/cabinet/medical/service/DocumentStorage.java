@@ -1,5 +1,6 @@
 package com.cabinet.medical.service;
 
+import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -8,6 +9,7 @@ import java.nio.file.StandardCopyOption;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -20,9 +22,13 @@ public class DocumentStorage {
     private static final Pattern KEY = Pattern.compile("[0-9a-f]{32}");
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private final Path root;
+    @Autowired
+    private DocumentProperties props;
 
-    public DocumentStorage(DocumentProperties props) {
+    private Path root;
+
+    @PostConstruct
+    void init() {
         this.root = Path.of(props.storageDir()).toAbsolutePath().normalize();
         try {
             Files.createDirectories(root);

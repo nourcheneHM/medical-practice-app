@@ -5,6 +5,7 @@ import java.util.Comparator;
 import java.util.Objects;
 import java.util.TreeSet;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -42,11 +43,8 @@ public class SlotWriteLocks {
 
     static final Comparator<Key> ORDER = Comparator.comparingInt(Key::namespace).thenComparingInt(Key::hash);
 
-    private final JdbcTemplate jdbc;
-
-    public SlotWriteLocks(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
+    @Autowired
+    private JdbcTemplate jdbc;
 
     /** Locks the doctor(s) (null and duplicates ignored) and the patient for the rest of the current transaction. */
     @Transactional(propagation = Propagation.MANDATORY)

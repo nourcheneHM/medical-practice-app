@@ -19,6 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,15 +30,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class AppointmentViews {
 
-    private final UserAccountRepository users;
-    private final DoctorRepository doctors;
-    private final PatientRepository patients;
-
-    public AppointmentViews(UserAccountRepository users, DoctorRepository doctors, PatientRepository patients) {
-        this.users = users;
-        this.doctors = doctors;
-        this.patients = patients;
-    }
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private DoctorRepository doctors;
+    @Autowired
+    private PatientRepository patients;
 
     public record DoctorRef(UUID id, String firstName, String lastName, String specialty) {
     }

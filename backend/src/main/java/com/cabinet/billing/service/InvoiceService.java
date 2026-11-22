@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -37,26 +38,22 @@ public class InvoiceService {
 
     static final String AUDIT_TARGET = "INVOICE";
 
-    private final BillingStore store;
-    private final BillingItemService items;
-    private final CheckoutService checkout;
-    private final AuditService audit;
-    private final JdbcTemplate jdbc;
-    private final TransactionTemplate tx;
-    private final Clock clock;
-    private final ZoneId zone;
-
-    public InvoiceService(BillingStore store, BillingItemService items, CheckoutService checkout, AuditService audit,
-                          JdbcTemplate jdbc, TransactionTemplate tx, Clock clock, ZoneId practiceZone) {
-        this.store = store;
-        this.items = items;
-        this.checkout = checkout;
-        this.audit = audit;
-        this.jdbc = jdbc;
-        this.tx = tx;
-        this.clock = clock;
-        this.zone = practiceZone;
-    }
+    @Autowired
+    private BillingStore store;
+    @Autowired
+    private BillingItemService items;
+    @Autowired
+    private CheckoutService checkout;
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private TransactionTemplate tx;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private ZoneId zone;
 
     private record NewLine(UUID itemId, String label, int quantity, long unitPrice) {
         long total() {

@@ -26,6 +26,7 @@ import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.apache.pdfbox.util.Matrix;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -44,11 +45,8 @@ public class BillingPdfService {
     private static final PDType1Font REGULAR = new PDType1Font(Standard14Fonts.FontName.HELVETICA);
     private static final PDType1Font BOLD = new PDType1Font(Standard14Fonts.FontName.HELVETICA_BOLD);
 
-    private final ZoneId zone;
-
-    public BillingPdfService(ZoneId practiceZone) {
-        this.zone = practiceZone;
-    }
+    @Autowired
+    private ZoneId zone;
 
     /** Live practice and patient details used for a draft preview (drafts have no snapshot yet). */
     public record DraftHeader(String patientName, String patientFileNumber, String doctorName, String practiceName,

@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,13 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SettingsService {
 
-    private final SystemSettingRepository settings;
-    private final Clock clock;
-
-    public SettingsService(SystemSettingRepository settings, Clock clock) {
-        this.settings = settings;
-        this.clock = clock;
-    }
+    @Autowired
+    private SystemSettingRepository settings;
+    @Autowired
+    private Clock clock;
 
     @Transactional(readOnly = true)
     public SettingsDto get() {

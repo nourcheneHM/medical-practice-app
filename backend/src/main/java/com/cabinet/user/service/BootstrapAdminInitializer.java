@@ -1,5 +1,6 @@
 package com.cabinet.user.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
@@ -8,13 +9,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class BootstrapAdminInitializer implements ApplicationRunner {
 
-    private final BootstrapAdminService service;
-    private final BootstrapAdminProperties props;
-
-    public BootstrapAdminInitializer(BootstrapAdminService service, BootstrapAdminProperties props) {
-        this.service = service;
-        this.props = props;
-    }
+    @Autowired
+    private BootstrapAdminService service;
+    @Autowired
+    private BootstrapAdminProperties props;
 
     @Override
     public void run(ApplicationArguments args) {

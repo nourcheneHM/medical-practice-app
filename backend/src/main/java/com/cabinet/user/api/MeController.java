@@ -7,6 +7,7 @@ import com.cabinet.user.service.AccountService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,11 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "My account")
 public class MeController {
 
-    private final AccountService accounts;
-
-    public MeController(AccountService accounts) {
-        this.accounts = accounts;
-    }
+    @Autowired
+    private AccountService accounts;
 
     @GetMapping
     @Operation(summary = "My account (allowed while a password change is required)")

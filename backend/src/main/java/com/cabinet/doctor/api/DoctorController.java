@@ -19,6 +19,7 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,13 +38,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Doctors")
 public class DoctorController {
 
-    private final DoctorService doctors;
-    private final PatientRepository patients;
-
-    public DoctorController(DoctorService doctors, PatientRepository patients) {
-        this.doctors = doctors;
-        this.patients = patients;
-    }
+    @Autowired
+    private DoctorService doctors;
+    @Autowired
+    private PatientRepository patients;
 
     public record DoctorView(UUID id, String firstName, String lastName, String specialty,
                              int appointmentDurationMinutes) {

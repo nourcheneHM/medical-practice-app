@@ -23,6 +23,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import com.cabinet.notification.service.NotificationService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,32 +40,26 @@ public class AppointmentService {
 
     static final Duration MAX_CALENDAR_RANGE = Duration.ofDays(62);
 
-    private final AppointmentRepository appointments;
-    private final AppointmentChangeRepository changes;
-    private final PatientRepository patients;
-    private final PatientSelfService patientSelf;
-    private final PatientAccessService access;
-    private final DoctorService doctors;
-    private final SlotService slots;
-    private final NotificationService notifications;
-    private final SlotWriteLocks slotLocks;
-    private final Clock clock;
-
-    public AppointmentService(AppointmentRepository appointments, AppointmentChangeRepository changes,
-                              PatientRepository patients, PatientSelfService patientSelf,
-                              PatientAccessService access, DoctorService doctors, SlotService slots,
-                              NotificationService notifications, SlotWriteLocks slotLocks, Clock clock) {
-        this.appointments = appointments;
-        this.changes = changes;
-        this.patients = patients;
-        this.patientSelf = patientSelf;
-        this.access = access;
-        this.doctors = doctors;
-        this.slots = slots;
-        this.notifications = notifications;
-        this.slotLocks = slotLocks;
-        this.clock = clock;
-    }
+    @Autowired
+    private AppointmentRepository appointments;
+    @Autowired
+    private AppointmentChangeRepository changes;
+    @Autowired
+    private PatientRepository patients;
+    @Autowired
+    private PatientSelfService patientSelf;
+    @Autowired
+    private PatientAccessService access;
+    @Autowired
+    private DoctorService doctors;
+    @Autowired
+    private SlotService slots;
+    @Autowired
+    private NotificationService notifications;
+    @Autowired
+    private SlotWriteLocks slotLocks;
+    @Autowired
+    private Clock clock;
 
     // ---------------------------------------------------------------- booking
 

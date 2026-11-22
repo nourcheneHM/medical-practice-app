@@ -11,6 +11,7 @@ import com.cabinet.patient.service.PatientSelfService;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -24,13 +25,10 @@ public class MedicalAccessGuard {
 
     private static final Logger log = LoggerFactory.getLogger(MedicalAccessGuard.class);
 
-    private final PatientAccessService access;
-    private final PatientSelfService self;
-
-    public MedicalAccessGuard(PatientAccessService access, PatientSelfService self) {
-        this.access = access;
-        this.self = self;
-    }
+    @Autowired
+    private PatientAccessService access;
+    @Autowired
+    private PatientSelfService self;
 
     /** The patient, if the current DOCTOR may access them; otherwise 404 (existence not revealed). */
     public Patient doctorPatient(UUID patientId) {

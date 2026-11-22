@@ -6,6 +6,7 @@ import com.cabinet.patient.service.PatientSelfService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -20,11 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "My patient file")
 public class PatientMeController {
 
-    private final PatientSelfService self;
-
-    public PatientMeController(PatientSelfService self) {
-        this.self = self;
-    }
+    @Autowired
+    private PatientSelfService self;
 
     @GetMapping
     @Operation(summary = "My patient profile", description = "409 PATIENT_PROFILE_PENDING while the practice verifies "

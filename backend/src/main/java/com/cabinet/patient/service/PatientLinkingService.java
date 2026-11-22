@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -48,23 +49,18 @@ public class PatientLinkingService {
     private static final Logger log = LoggerFactory.getLogger(PatientLinkingService.class);
     private static final int MAX_CANDIDATES = 20;
 
-    private final UserAccountRepository users;
-    private final PatientRepository patients;
-    private final PatientLinkRequestRepository requests;
-    private final PatientService patientService;
-    private final AuditService audit;
-    private final Clock clock;
-
-    public PatientLinkingService(UserAccountRepository users, PatientRepository patients,
-                                 PatientLinkRequestRepository requests, PatientService patientService,
-                                 AuditService audit, Clock clock) {
-        this.users = users;
-        this.patients = patients;
-        this.requests = requests;
-        this.patientService = patientService;
-        this.audit = audit;
-        this.clock = clock;
-    }
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private PatientRepository patients;
+    @Autowired
+    private PatientLinkRequestRepository requests;
+    @Autowired
+    private PatientService patientService;
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private Clock clock;
 
     // ---------------------------------------------------------------- automatic linking
 

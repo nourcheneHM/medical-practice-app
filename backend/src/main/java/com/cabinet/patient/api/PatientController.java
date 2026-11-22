@@ -25,6 +25,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,15 +47,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Patients", description = "Administrative patient profiles (no medical content)")
 public class PatientController {
 
-    private final PatientService patients;
-    private final PatientAccessService access;
-    private final PatientSelfService self;
-
-    public PatientController(PatientService patients, PatientAccessService access, PatientSelfService self) {
-        this.patients = patients;
-        this.access = access;
-        this.self = self;
-    }
+    @Autowired
+    private PatientService patients;
+    @Autowired
+    private PatientAccessService access;
+    @Autowired
+    private PatientSelfService self;
 
     @GetMapping
     @PreAuthorize("hasRole('SECRETARY')")

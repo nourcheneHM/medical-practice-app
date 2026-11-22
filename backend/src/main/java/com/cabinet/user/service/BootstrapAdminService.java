@@ -7,6 +7,7 @@ import com.cabinet.user.domain.UserAccountRepository;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,18 +29,14 @@ public class BootstrapAdminService {
     private static final long ADVISORY_LOCK_KEY = 0x0CAB_1BEEL;
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
 
-    private final UserAccountRepository users;
-    private final PasswordEncoder encoder;
-    private final JdbcTemplate jdbc;
-    private final TransactionTemplate tx;
-
-    public BootstrapAdminService(UserAccountRepository users, PasswordEncoder encoder, JdbcTemplate jdbc,
-                                 TransactionTemplate tx) {
-        this.users = users;
-        this.encoder = encoder;
-        this.jdbc = jdbc;
-        this.tx = tx;
-    }
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private PasswordEncoder encoder;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private TransactionTemplate tx;
 
     public Outcome bootstrap(String email, String password) {
         boolean hasEmail = email != null && !email.isBlank();

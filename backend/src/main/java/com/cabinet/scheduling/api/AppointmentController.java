@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,16 +41,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Appointments")
 public class AppointmentController {
 
-    private final AppointmentService appointments;
-    private final AppointmentViews views;
-    private final DeadlockRetry deadlockRetry;
-
-    public AppointmentController(AppointmentService appointments, AppointmentViews views,
-                                 DeadlockRetry deadlockRetry) {
-        this.appointments = appointments;
-        this.views = views;
-        this.deadlockRetry = deadlockRetry;
-    }
+    @Autowired
+    private AppointmentService appointments;
+    @Autowired
+    private AppointmentViews views;
+    @Autowired
+    private DeadlockRetry deadlockRetry;
 
     public record BookRequest(
             @Schema(description = "Required for patients and secretaries; doctors may omit it (own agenda only)")

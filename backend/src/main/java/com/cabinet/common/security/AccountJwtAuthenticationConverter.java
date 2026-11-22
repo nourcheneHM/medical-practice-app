@@ -2,6 +2,7 @@ package com.cabinet.common.security;
 
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
@@ -25,11 +26,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class AccountJwtAuthenticationConverter implements Converter<Jwt, UsernamePasswordAuthenticationToken> {
 
-    private final AccountDirectory accounts;
-
-    public AccountJwtAuthenticationConverter(AccountDirectory accounts) {
-        this.accounts = accounts;
-    }
+    @Autowired
+    private AccountDirectory accounts;
 
     @Override
     public UsernamePasswordAuthenticationToken convert(Jwt jwt) {

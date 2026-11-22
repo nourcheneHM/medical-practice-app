@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -44,27 +45,22 @@ public class ConsultationService {
     static final String ADDENDUM_TARGET = "CONSULTATION_ADDENDUM";
     private static final Duration FUTURE_TOLERANCE = Duration.ofMinutes(5);
 
-    private final ConsultationRepository consultations;
-    private final ConsultationRevisionRepository revisions;
-    private final AppointmentRepository appointments;
-    private final MedicalAccessGuard guard;
-    private final MedicalMapper mapper;
-    private final AuditService audit;
-    private final EntityManager em;
-    private final Clock clock;
-
-    public ConsultationService(ConsultationRepository consultations, ConsultationRevisionRepository revisions,
-                               AppointmentRepository appointments, MedicalAccessGuard guard, MedicalMapper mapper,
-                               AuditService audit, EntityManager em, Clock clock) {
-        this.consultations = consultations;
-        this.revisions = revisions;
-        this.appointments = appointments;
-        this.guard = guard;
-        this.mapper = mapper;
-        this.audit = audit;
-        this.em = em;
-        this.clock = clock;
-    }
+    @Autowired
+    private ConsultationRepository consultations;
+    @Autowired
+    private ConsultationRevisionRepository revisions;
+    @Autowired
+    private AppointmentRepository appointments;
+    @Autowired
+    private MedicalAccessGuard guard;
+    @Autowired
+    private MedicalMapper mapper;
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private EntityManager em;
+    @Autowired
+    private Clock clock;
 
     /** Texts of a consultation (plaintext, encrypted by the service). */
     public record Content(Instant consultedAt, String reason, String notes, String diagnosis, String patientSummary) {

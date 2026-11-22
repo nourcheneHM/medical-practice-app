@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -40,24 +41,20 @@ public class DeskPaymentService {
     /** 13 to 19 digits, possibly separated by spaces or dashes: what a card number looks like. */
     private static final Pattern DIGIT_RUN = Pattern.compile("\\d(?:[ -]?\\d){12,18}");
 
-    private final BillingStore store;
-    private final CheckoutService checkout;
-    private final AuditService audit;
-    private final JdbcTemplate jdbc;
-    private final TransactionTemplate tx;
-    private final Clock clock;
-    private final ZoneId zone;
-
-    public DeskPaymentService(BillingStore store, CheckoutService checkout, AuditService audit, JdbcTemplate jdbc,
-                              TransactionTemplate tx, Clock clock, ZoneId practiceZone) {
-        this.store = store;
-        this.checkout = checkout;
-        this.audit = audit;
-        this.jdbc = jdbc;
-        this.tx = tx;
-        this.clock = clock;
-        this.zone = practiceZone;
-    }
+    @Autowired
+    private BillingStore store;
+    @Autowired
+    private CheckoutService checkout;
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private TransactionTemplate tx;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private ZoneId zone;
 
     public record Recorded(PaymentView payment, boolean created) {
     }

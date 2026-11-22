@@ -5,6 +5,7 @@ import com.cabinet.common.security.AccountSnapshot;
 import com.cabinet.user.domain.UserAccountRepository;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,11 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserAccountDirectory implements AccountDirectory {
 
-    private final UserAccountRepository repository;
-
-    public UserAccountDirectory(UserAccountRepository repository) {
-        this.repository = repository;
-    }
+    @Autowired
+    private UserAccountRepository repository;
 
     @Override
     @Transactional(readOnly = true)

@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -39,25 +40,20 @@ public class AvailabilityService {
 
     static final Duration MAX_RANGE = Duration.ofDays(366);
 
-    private final WorkingHoursRepository workingHours;
-    private final UnavailabilityRepository unavailability;
-    private final AppointmentRepository appointments;
-    private final DoctorService doctors;
-    private final JdbcTemplate jdbc;
-    private final TransactionTemplate tx;
-    private final Clock clock;
-
-    public AvailabilityService(WorkingHoursRepository workingHours, UnavailabilityRepository unavailability,
-                               AppointmentRepository appointments, DoctorService doctors, JdbcTemplate jdbc,
-                               TransactionTemplate tx, Clock clock) {
-        this.workingHours = workingHours;
-        this.unavailability = unavailability;
-        this.appointments = appointments;
-        this.doctors = doctors;
-        this.jdbc = jdbc;
-        this.tx = tx;
-        this.clock = clock;
-    }
+    @Autowired
+    private WorkingHoursRepository workingHours;
+    @Autowired
+    private UnavailabilityRepository unavailability;
+    @Autowired
+    private AppointmentRepository appointments;
+    @Autowired
+    private DoctorService doctors;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private TransactionTemplate tx;
+    @Autowired
+    private Clock clock;
 
     public record Interval(int dayOfWeek, LocalTime startTime, LocalTime endTime) {
     }

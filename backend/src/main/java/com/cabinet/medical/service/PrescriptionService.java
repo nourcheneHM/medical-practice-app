@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -34,27 +35,22 @@ public class PrescriptionService {
     static final String TARGET = "PRESCRIPTION";
     static final String LIST_TARGET = "PRESCRIPTION_LIST";
 
-    private final PrescriptionRepository prescriptions;
-    private final ConsultationRepository consultations;
-    private final ConsultationService consultationService;
-    private final MedicalAccessGuard guard;
-    private final MedicalMapper mapper;
-    private final AuditService audit;
-    private final EntityManager em;
-    private final Clock clock;
-
-    public PrescriptionService(PrescriptionRepository prescriptions, ConsultationRepository consultations,
-                               ConsultationService consultationService, MedicalAccessGuard guard,
-                               MedicalMapper mapper, AuditService audit, EntityManager em, Clock clock) {
-        this.prescriptions = prescriptions;
-        this.consultations = consultations;
-        this.consultationService = consultationService;
-        this.guard = guard;
-        this.mapper = mapper;
-        this.audit = audit;
-        this.em = em;
-        this.clock = clock;
-    }
+    @Autowired
+    private PrescriptionRepository prescriptions;
+    @Autowired
+    private ConsultationRepository consultations;
+    @Autowired
+    private ConsultationService consultationService;
+    @Autowired
+    private MedicalAccessGuard guard;
+    @Autowired
+    private MedicalMapper mapper;
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private EntityManager em;
+    @Autowired
+    private Clock clock;
 
     @Transactional
     public PrescriptionView create(UUID consultationId, List<PrescriptionItem> items) {

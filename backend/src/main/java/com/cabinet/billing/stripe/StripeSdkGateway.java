@@ -12,12 +12,14 @@ import com.stripe.net.RequestOptions;
 import com.stripe.net.StripeResponse;
 import com.stripe.param.checkout.SessionCreateParams;
 import com.stripe.param.checkout.SessionListParams;
+import jakarta.annotation.PostConstruct;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -33,9 +35,13 @@ public class StripeSdkGateway implements StripeGateway {
     static final int TIMEOUT_MILLIS = 30_000;
     static final long PAGE_SIZE = 100;
 
-    private final StripeClient client;
+    @Autowired
+    private BillingProperties props;
 
-    public StripeSdkGateway(BillingProperties props) {
+    private StripeClient client;
+
+    @PostConstruct
+    void init() {
         String key = props.stripe().secretKey();
         this.client = key == null ? null : new StripeClient.StripeClientBuilder()
                 .setApiKey(key)

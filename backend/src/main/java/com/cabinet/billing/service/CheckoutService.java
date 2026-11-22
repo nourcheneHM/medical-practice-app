@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -62,22 +63,18 @@ public class CheckoutService {
     static final long RETRY_COMPLETED_SECONDS = 30;
     static final int MAX_LIST_PAGES = 200;
 
-    private final BillingStore store;
-    private final StripeGateway stripe;
-    private final JdbcTemplate jdbc;
-    private final TransactionTemplate tx;
-    private final Clock clock;
-    private final AppProperties app;
-
-    public CheckoutService(BillingStore store, StripeGateway stripe, JdbcTemplate jdbc, TransactionTemplate tx,
-                           Clock clock, AppProperties app) {
-        this.store = store;
-        this.stripe = stripe;
-        this.jdbc = jdbc;
-        this.tx = tx;
-        this.clock = clock;
-        this.app = app;
-    }
+    @Autowired
+    private BillingStore store;
+    @Autowired
+    private StripeGateway stripe;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private TransactionTemplate tx;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private AppProperties app;
 
     // ---------------------------------------------------------------- errors given to callers
 

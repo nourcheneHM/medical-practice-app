@@ -19,6 +19,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,21 +31,16 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Authentication", description = "Registration, login, e-mail links and phone verification")
 public class AuthController {
 
-    private final RegistrationService registration;
-    private final EmailVerificationService emailVerification;
-    private final LoginService login;
-    private final PasswordResetService passwordReset;
-    private final PhoneVerificationService phoneVerification;
-
-    public AuthController(RegistrationService registration, EmailVerificationService emailVerification,
-                          LoginService login, PasswordResetService passwordReset,
-                          PhoneVerificationService phoneVerification) {
-        this.registration = registration;
-        this.emailVerification = emailVerification;
-        this.login = login;
-        this.passwordReset = passwordReset;
-        this.phoneVerification = phoneVerification;
-    }
+    @Autowired
+    private RegistrationService registration;
+    @Autowired
+    private EmailVerificationService emailVerification;
+    @Autowired
+    private LoginService login;
+    @Autowired
+    private PasswordResetService passwordReset;
+    @Autowired
+    private PhoneVerificationService phoneVerification;
 
     @PostMapping("/register")
     @SecurityRequirements

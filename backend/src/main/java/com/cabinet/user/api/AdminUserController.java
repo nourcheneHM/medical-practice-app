@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,11 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Users (admin)")
 public class AdminUserController {
 
-    private final UserAdminService admin;
-
-    public AdminUserController(UserAdminService admin) {
-        this.admin = admin;
-    }
+    @Autowired
+    private UserAdminService admin;
 
     @GetMapping
     @Operation(summary = "List users, newest first", description = "q searches e-mail, first and last name.")

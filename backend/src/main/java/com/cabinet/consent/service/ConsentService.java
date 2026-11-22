@@ -4,8 +4,10 @@ import com.cabinet.common.config.AppProperties;
 import com.cabinet.consent.domain.Consent;
 import com.cabinet.consent.domain.ConsentRepository;
 import com.cabinet.consent.domain.ConsentType;
+import jakarta.annotation.PostConstruct;
 import java.time.Clock;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,13 +15,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ConsentService {
 
-    private final ConsentRepository consents;
-    private final Clock clock;
-    private final String policyVersion;
+    @Autowired
+    private ConsentRepository consents;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private AppProperties props;
 
-    public ConsentService(ConsentRepository consents, Clock clock, AppProperties props) {
-        this.consents = consents;
-        this.clock = clock;
+    private String policyVersion;
+
+    @PostConstruct
+    void init() {
         this.policyVersion = props.consent().policyVersion();
     }
 

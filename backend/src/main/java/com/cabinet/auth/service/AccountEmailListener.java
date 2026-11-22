@@ -3,6 +3,7 @@ package com.cabinet.auth.service;
 import com.cabinet.common.mail.EmailSender;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -18,13 +19,10 @@ public class AccountEmailListener {
 
     private static final Logger log = LoggerFactory.getLogger(AccountEmailListener.class);
 
-    private final AccountEmailComposer composer;
-    private final EmailSender sender;
-
-    public AccountEmailListener(AccountEmailComposer composer, EmailSender sender) {
-        this.composer = composer;
-        this.sender = sender;
-    }
+    @Autowired
+    private AccountEmailComposer composer;
+    @Autowired
+    private EmailSender sender;
 
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

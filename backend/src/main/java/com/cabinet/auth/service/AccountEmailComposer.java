@@ -2,8 +2,10 @@ package com.cabinet.auth.service;
 
 import com.cabinet.common.config.AppProperties;
 import com.cabinet.common.mail.EmailMessage;
+import jakarta.annotation.PostConstruct;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -16,10 +18,14 @@ public class AccountEmailComposer {
     private static final String SIGNATURE = "\n\nCordialement,\nLe cabinet médical\n\n"
             + "Ce message a été envoyé automatiquement, merci de ne pas y répondre.";
 
-    private final String baseUrl;
-    private final AppProperties.Tokens tokens;
+    @Autowired
+    private AppProperties props;
 
-    public AccountEmailComposer(AppProperties props) {
+    private String baseUrl;
+    private AppProperties.Tokens tokens;
+
+    @PostConstruct
+    void init() {
         String base = props.frontendBaseUrl();
         this.baseUrl = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
         this.tokens = props.tokens();

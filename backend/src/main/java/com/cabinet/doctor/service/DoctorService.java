@@ -11,6 +11,7 @@ import com.cabinet.user.domain.UserAccountRepository;
 import com.cabinet.user.service.UserRoleAssignedEvent;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,13 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DoctorService {
 
-    private final DoctorRepository doctors;
-    private final UserAccountRepository users;
-
-    public DoctorService(DoctorRepository doctors, UserAccountRepository users) {
-        this.doctors = doctors;
-        this.users = users;
-    }
+    @Autowired
+    private DoctorRepository doctors;
+    @Autowired
+    private UserAccountRepository users;
 
     public record DoctorProfile(Doctor doctor, UserAccount user) {
     }

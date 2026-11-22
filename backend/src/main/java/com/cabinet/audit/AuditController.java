@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import java.time.OffsetDateTime;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,11 +24,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Audit (admin)")
 public class AuditController {
 
-    private final AuditQueryService audit;
-
-    public AuditController(AuditQueryService audit) {
-        this.audit = audit;
-    }
+    @Autowired
+    private AuditQueryService audit;
 
     @GetMapping
     @Operation(summary = "Audit entries (metadata only), newest first; range ≤ 366 days. Each call is itself recorded "

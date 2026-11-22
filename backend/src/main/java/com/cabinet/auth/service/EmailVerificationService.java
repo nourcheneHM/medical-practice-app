@@ -3,6 +3,7 @@ package com.cabinet.auth.service;
 import com.cabinet.auth.domain.TokenType;
 import com.cabinet.user.domain.UserAccount;
 import com.cabinet.user.domain.UserAccountRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,16 +12,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class EmailVerificationService {
 
-    private final UserAccountRepository users;
-    private final VerificationTokenService tokens;
-    private final ApplicationEventPublisher events;
-
-    public EmailVerificationService(UserAccountRepository users, VerificationTokenService tokens,
-                                    ApplicationEventPublisher events) {
-        this.users = users;
-        this.tokens = tokens;
-        this.events = events;
-    }
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private VerificationTokenService tokens;
+    @Autowired
+    private ApplicationEventPublisher events;
 
     @Transactional
     public void verify(String rawToken) {

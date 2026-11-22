@@ -27,6 +27,7 @@ import java.util.HexFormat;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -47,31 +48,26 @@ public class DocumentService {
     static final String LIST_TARGET = "MEDICAL_DOCUMENT_LIST";
     private static final Logger log = LoggerFactory.getLogger(DocumentService.class);
 
-    private final DocumentRepository documents;
-    private final DocumentStorage storage;
-    private final DocumentProperties props;
-    private final FieldEncryptor encryptor;
-    private final MedicalAccessGuard guard;
-    private final MedicalMapper mapper;
-    private final AuditService audit;
-    private final EntityManager em;
-    private final TransactionTemplate tx;
-    private final Clock clock;
-
-    public DocumentService(DocumentRepository documents, DocumentStorage storage, DocumentProperties props,
-                           FieldEncryptor encryptor, MedicalAccessGuard guard, MedicalMapper mapper,
-                           AuditService audit, EntityManager em, TransactionTemplate tx, Clock clock) {
-        this.documents = documents;
-        this.storage = storage;
-        this.props = props;
-        this.encryptor = encryptor;
-        this.guard = guard;
-        this.mapper = mapper;
-        this.audit = audit;
-        this.em = em;
-        this.tx = tx;
-        this.clock = clock;
-    }
+    @Autowired
+    private DocumentRepository documents;
+    @Autowired
+    private DocumentStorage storage;
+    @Autowired
+    private DocumentProperties props;
+    @Autowired
+    private FieldEncryptor encryptor;
+    @Autowired
+    private MedicalAccessGuard guard;
+    @Autowired
+    private MedicalMapper mapper;
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private EntityManager em;
+    @Autowired
+    private TransactionTemplate tx;
+    @Autowired
+    private Clock clock;
 
     /** Decrypted, verified file ready to be streamed. */
     public record DownloadedDocument(byte[] content, String contentType, String filename) {

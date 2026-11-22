@@ -31,6 +31,7 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -56,21 +57,16 @@ import org.springframework.web.multipart.MultipartFile;
 @Tag(name = "Medical record (doctors)")
 public class MedicalDoctorController {
 
-    private final MedicalRecordService records;
-    private final MedicalHistoryService history;
-    private final ConsultationService consultations;
-    private final PrescriptionService prescriptions;
-    private final DocumentService documents;
-
-    public MedicalDoctorController(MedicalRecordService records, MedicalHistoryService history,
-                                   ConsultationService consultations, PrescriptionService prescriptions,
-                                   DocumentService documents) {
-        this.records = records;
-        this.history = history;
-        this.consultations = consultations;
-        this.prescriptions = prescriptions;
-        this.documents = documents;
-    }
+    @Autowired
+    private MedicalRecordService records;
+    @Autowired
+    private MedicalHistoryService history;
+    @Autowired
+    private ConsultationService consultations;
+    @Autowired
+    private PrescriptionService prescriptions;
+    @Autowired
+    private DocumentService documents;
 
     private static Content content(ConsultationRequest r) {
         Instant at = r.consultedAt() == null ? null : r.consultedAt().toInstant();

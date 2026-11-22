@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -47,24 +48,20 @@ public class StripeWebhookService {
     static final String COMPLETED = "checkout.session.completed";
     static final String EXPIRED = "checkout.session.expired";
 
-    private final BillingProperties props;
-    private final BillingStore store;
-    private final AuditService audit;
-    private final JdbcTemplate jdbc;
-    private final TransactionTemplate tx;
-    private final ObjectMapper json;
-    private final Clock clock;
-
-    public StripeWebhookService(BillingProperties props, BillingStore store, AuditService audit, JdbcTemplate jdbc,
-                                TransactionTemplate tx, ObjectMapper json, Clock clock) {
-        this.props = props;
-        this.store = store;
-        this.audit = audit;
-        this.jdbc = jdbc;
-        this.tx = tx;
-        this.json = json;
-        this.clock = clock;
-    }
+    @Autowired
+    private BillingProperties props;
+    @Autowired
+    private BillingStore store;
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private TransactionTemplate tx;
+    @Autowired
+    private ObjectMapper json;
+    @Autowired
+    private Clock clock;
 
     /** Signals Stripe to deliver the event again (HTTP 500, nothing stored). */
     public static class RedeliverException extends RuntimeException {

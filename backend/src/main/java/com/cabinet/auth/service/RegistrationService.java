@@ -8,6 +8,7 @@ import com.cabinet.user.domain.UserAccountRepository;
 import java.time.LocalDate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,22 +25,18 @@ public class RegistrationService {
 
     private static final Logger log = LoggerFactory.getLogger(RegistrationService.class);
 
-    private final UserAccountRepository users;
-    private final ConsentService consents;
-    private final VerificationTokenService tokens;
-    private final PasswordEncoder encoder;
-    private final ApplicationEventPublisher events;
-    private final TransactionTemplate tx;
-
-    public RegistrationService(UserAccountRepository users, ConsentService consents, VerificationTokenService tokens,
-                               PasswordEncoder encoder, ApplicationEventPublisher events, TransactionTemplate tx) {
-        this.users = users;
-        this.consents = consents;
-        this.tokens = tokens;
-        this.encoder = encoder;
-        this.events = events;
-        this.tx = tx;
-    }
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private ConsentService consents;
+    @Autowired
+    private VerificationTokenService tokens;
+    @Autowired
+    private PasswordEncoder encoder;
+    @Autowired
+    private ApplicationEventPublisher events;
+    @Autowired
+    private TransactionTemplate tx;
 
     public record Registration(String email, String password, String firstName, String lastName,
                                LocalDate birthDate, String phone) {

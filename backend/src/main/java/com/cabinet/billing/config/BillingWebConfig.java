@@ -3,6 +3,7 @@ package com.cabinet.billing.config;
 import com.cabinet.common.security.ProblemDetailsSecurityHandlers;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -24,11 +25,8 @@ public class BillingWebConfig implements WebMvcConfigurer {
             "/api/v1/patients/me/invoices",
             "/api/v1/patients/me/payments/**"};
 
-    private final BillingProperties props;
-
-    public BillingWebConfig(BillingProperties props) {
-        this.props = props;
-    }
+    @Autowired
+    private BillingProperties props;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {

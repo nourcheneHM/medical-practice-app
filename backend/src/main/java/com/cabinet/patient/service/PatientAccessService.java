@@ -7,6 +7,7 @@ import com.cabinet.patient.domain.PatientRepository;
 import com.cabinet.scheduling.domain.AppointmentRepository;
 import com.cabinet.scheduling.domain.AppointmentStatus;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,16 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PatientAccessService {
 
-    private final PatientRepository patients;
-    private final DoctorPatientAssignmentRepository assignments;
-    private final AppointmentRepository appointments;
-
-    public PatientAccessService(PatientRepository patients, DoctorPatientAssignmentRepository assignments,
-                                AppointmentRepository appointments) {
-        this.patients = patients;
-        this.assignments = assignments;
-        this.appointments = appointments;
-    }
+    @Autowired
+    private PatientRepository patients;
+    @Autowired
+    private DoctorPatientAssignmentRepository assignments;
+    @Autowired
+    private AppointmentRepository appointments;
 
     @Transactional(readOnly = true)
     public boolean canDoctorAccess(UUID doctorId, UUID patientId) {

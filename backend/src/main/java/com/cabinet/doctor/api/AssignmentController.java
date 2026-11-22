@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import java.net.URI;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,16 +35,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Assignments (admin)", description = "Explicit doctor access to a patient")
 public class AssignmentController {
 
-    private final AssignmentService assignments;
-    private final UserAccountRepository users;
-    private final PatientRepository patients;
-
-    public AssignmentController(AssignmentService assignments, UserAccountRepository users,
-                                PatientRepository patients) {
-        this.assignments = assignments;
-        this.users = users;
-        this.patients = patients;
-    }
+    @Autowired
+    private AssignmentService assignments;
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private PatientRepository patients;
 
     public record AssignRequest(@NotNull UUID doctorId, @NotNull UUID patientId) {
     }

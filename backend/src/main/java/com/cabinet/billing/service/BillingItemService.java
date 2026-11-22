@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Service;
@@ -30,13 +31,10 @@ public class BillingItemService {
     record ItemRow(UUID id, String label, long unitPrice, boolean active, Instant updatedAt) {
     }
 
-    private final JdbcTemplate jdbc;
-    private final Clock clock;
-
-    public BillingItemService(JdbcTemplate jdbc, Clock clock) {
-        this.jdbc = jdbc;
-        this.clock = clock;
-    }
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private Clock clock;
 
     @Transactional(readOnly = true)
     public List<ItemView> list(Boolean active) {

@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,11 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Patient invoices")
 public class PatientInvoiceController {
 
-    private final InvoiceQueryService queries;
-
-    public PatientInvoiceController(InvoiceQueryService queries) {
-        this.queries = queries;
-    }
+    @Autowired
+    private InvoiceQueryService queries;
 
     @GetMapping("/invoices")
     @Operation(summary = "My invoices")

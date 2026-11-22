@@ -4,6 +4,7 @@ import com.cabinet.auth.domain.TokenType;
 import com.cabinet.user.domain.UserAccount;
 import com.cabinet.user.domain.UserAccountRepository;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,20 +18,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class PasswordResetService {
 
-    private final UserAccountRepository users;
-    private final VerificationTokenService tokens;
-    private final PasswordEncoder encoder;
-    private final ApplicationEventPublisher events;
-    private final TransactionTemplate tx;
-
-    public PasswordResetService(UserAccountRepository users, VerificationTokenService tokens, PasswordEncoder encoder,
-                                ApplicationEventPublisher events, TransactionTemplate tx) {
-        this.users = users;
-        this.tokens = tokens;
-        this.encoder = encoder;
-        this.events = events;
-        this.tx = tx;
-    }
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private VerificationTokenService tokens;
+    @Autowired
+    private PasswordEncoder encoder;
+    @Autowired
+    private ApplicationEventPublisher events;
+    @Autowired
+    private TransactionTemplate tx;
 
     /** Always 202 for the caller. Works for pending staff accounts too (expired setup link). */
     @Transactional

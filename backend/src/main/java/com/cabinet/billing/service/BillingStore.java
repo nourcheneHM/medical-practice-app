@@ -19,6 +19,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Component;
@@ -98,11 +99,8 @@ public class BillingStore {
             rs.getObject("attempt_id", UUID.class), rs.getString("event_id"), instant(rs, "created_at"),
             rs.getObject("resolved_by", UUID.class), instant(rs, "resolved_at"), rs.getString("resolution_note"));
 
-    private final JdbcTemplate jdbc;
-
-    public BillingStore(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
+    @Autowired
+    private JdbcTemplate jdbc;
 
     // ---------------------------------------------------------------- invoices
 

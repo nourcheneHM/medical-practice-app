@@ -14,6 +14,7 @@ import java.net.URI;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,11 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Notifications")
 public class NotificationController {
 
-    private final NotificationService notifications;
-
-    public NotificationController(NotificationService notifications) {
-        this.notifications = notifications;
-    }
+    @Autowired
+    private NotificationService notifications;
 
     @GetMapping("/appointments/{id}/notifications")
     @PreAuthorize("hasAnyRole('SECRETARY', 'DOCTOR')")

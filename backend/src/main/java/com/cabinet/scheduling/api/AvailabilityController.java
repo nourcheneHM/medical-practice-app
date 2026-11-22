@@ -28,6 +28,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -52,18 +53,14 @@ public class AvailabilityController {
 
     static final Duration MAX_SLOT_RANGE = Duration.ofDays(31);
 
-    private final AvailabilityService availability;
-    private final SlotService slots;
-    private final DoctorRepository doctors;
-    private final AppointmentViews views;
-
-    public AvailabilityController(AvailabilityService availability, SlotService slots, DoctorRepository doctors,
-                                  AppointmentViews views) {
-        this.availability = availability;
-        this.slots = slots;
-        this.doctors = doctors;
-        this.views = views;
-    }
+    @Autowired
+    private AvailabilityService availability;
+    @Autowired
+    private SlotService slots;
+    @Autowired
+    private DoctorRepository doctors;
+    @Autowired
+    private AppointmentViews views;
 
     public record IntervalDto(@NotNull @Min(1) @Max(7) Integer dayOfWeek, @NotNull LocalTime startTime,
                               @NotNull LocalTime endTime) {

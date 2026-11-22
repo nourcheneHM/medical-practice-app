@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -28,13 +29,10 @@ public class PatientService {
 
     public static final int MAX_PAGE_SIZE = 100;
 
-    private final PatientRepository patients;
-    private final ConsentService consents;
-
-    public PatientService(PatientRepository patients, ConsentService consents) {
-        this.patients = patients;
-        this.consents = consents;
-    }
+    @Autowired
+    private PatientRepository patients;
+    @Autowired
+    private ConsentService consents;
 
     /** All administrative fields of a profile (create / replace). */
     public record PatientData(String firstName, String lastName, LocalDate birthDate, String phone, String email,

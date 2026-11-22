@@ -24,6 +24,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -39,20 +40,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BillingAdminService {
 
-    private final BillingStore store;
-    private final AuditService audit;
-    private final JdbcTemplate jdbc;
-    private final Clock clock;
-    private final ZoneId zone;
-
-    public BillingAdminService(BillingStore store, AuditService audit, JdbcTemplate jdbc, Clock clock,
-                               ZoneId practiceZone) {
-        this.store = store;
-        this.audit = audit;
-        this.jdbc = jdbc;
-        this.clock = clock;
-        this.zone = practiceZone;
-    }
+    @Autowired
+    private BillingStore store;
+    @Autowired
+    private AuditService audit;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private ZoneId zone;
 
     // ---------------------------------------------------------------- corrections (plan §8)
 

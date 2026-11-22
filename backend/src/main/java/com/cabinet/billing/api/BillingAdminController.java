@@ -23,6 +23,7 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -43,15 +44,12 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Billing administration")
 public class BillingAdminController {
 
-    private final BillingItemService items;
-    private final BillingAdminService admin;
-    private final BillingExportService export;
-
-    public BillingAdminController(BillingItemService items, BillingAdminService admin, BillingExportService export) {
-        this.items = items;
-        this.admin = admin;
-        this.export = export;
-    }
+    @Autowired
+    private BillingItemService items;
+    @Autowired
+    private BillingAdminService admin;
+    @Autowired
+    private BillingExportService export;
 
     @GetMapping("/billing/items")
     @PreAuthorize("hasAnyRole('SECRETARY', 'ADMIN')")

@@ -137,7 +137,7 @@ class JwtSecurityIT extends PostgresContainerSupport {
     void expiredTokenGives401() throws Exception {
         UserAccount user = newUser(Role.PATIENT);
         Clock twoHoursAgo = Clock.fixed(Instant.now().minus(Duration.ofHours(2)), ZoneOffset.UTC);
-        String expired = new JwtTokenService(encoder, twoHoursAgo, props).issue(user.getId(), user.getRole(), 0).value();
+        String expired = JwtTokenServiceTest.service(encoder, twoHoursAgo, props).issue(user.getId(), user.getRole(), 0).value();
 
         mvc.perform(get(WHOAMI).header(HttpHeaders.AUTHORIZATION, bearer(expired)))
                 .andExpect(status().isUnauthorized())

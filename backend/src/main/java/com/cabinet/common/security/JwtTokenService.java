@@ -1,10 +1,12 @@
 package com.cabinet.common.security;
 
 import com.cabinet.common.config.AppProperties;
+import jakarta.annotation.PostConstruct;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -23,14 +25,18 @@ public class JwtTokenService {
     public static final String TOKEN_VERSION_CLAIM = "tv";
     public static final String ROLE_CLAIM = "role";
 
-    private final JwtEncoder encoder;
-    private final Clock clock;
-    private final String issuer;
-    private final Duration lifetime;
+    @Autowired
+    private JwtEncoder encoder;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private AppProperties props;
 
-    public JwtTokenService(JwtEncoder encoder, Clock clock, AppProperties props) {
-        this.encoder = encoder;
-        this.clock = clock;
+    private String issuer;
+    private Duration lifetime;
+
+    @PostConstruct
+    void init() {
         this.issuer = props.jwt().issuer();
         this.lifetime = Duration.ofMinutes(props.jwt().expirationMinutes());
     }

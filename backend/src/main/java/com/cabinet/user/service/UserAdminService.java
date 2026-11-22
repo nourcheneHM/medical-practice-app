@@ -11,6 +11,7 @@ import com.cabinet.user.domain.UserAccount;
 import com.cabinet.user.domain.UserAccountRepository;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -29,16 +30,12 @@ public class UserAdminService {
 
     public static final int MAX_PAGE_SIZE = 100;
 
-    private final UserAccountRepository users;
-    private final VerificationTokenService tokens;
-    private final ApplicationEventPublisher events;
-
-    public UserAdminService(UserAccountRepository users, VerificationTokenService tokens,
-                            ApplicationEventPublisher events) {
-        this.users = users;
-        this.tokens = tokens;
-        this.events = events;
-    }
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private VerificationTokenService tokens;
+    @Autowired
+    private ApplicationEventPublisher events;
 
     @Transactional(readOnly = true)
     public Page<UserAccount> search(Role role, Boolean enabled, String query, int page, int size) {

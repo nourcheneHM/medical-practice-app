@@ -7,6 +7,7 @@ import com.cabinet.common.security.JwtTokenService;
 import com.cabinet.user.domain.UserAccount;
 import com.cabinet.user.domain.UserAccountRepository;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,18 +18,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class AccountService {
 
-    private final UserAccountRepository users;
-    private final PasswordEncoder encoder;
-    private final JwtTokenService tokens;
-    private final TransactionTemplate tx;
-
-    public AccountService(UserAccountRepository users, PasswordEncoder encoder, JwtTokenService tokens,
-                          TransactionTemplate tx) {
-        this.users = users;
-        this.encoder = encoder;
-        this.tokens = tokens;
-        this.tx = tx;
-    }
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private PasswordEncoder encoder;
+    @Autowired
+    private JwtTokenService tokens;
+    @Autowired
+    private TransactionTemplate tx;
 
     @Transactional(readOnly = true)
     public UserAccount me() {

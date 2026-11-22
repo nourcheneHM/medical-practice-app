@@ -6,6 +6,7 @@ import com.cabinet.patient.domain.Patient;
 import com.cabinet.patient.domain.PatientRepository;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,13 +18,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PatientSelfService {
 
-    private final PatientRepository patients;
-    private final PatientLinkingService linking;
-
-    public PatientSelfService(PatientRepository patients, PatientLinkingService linking) {
-        this.patients = patients;
-        this.linking = linking;
-    }
+    @Autowired
+    private PatientRepository patients;
+    @Autowired
+    private PatientLinkingService linking;
 
     /** The current patient's profile; tries automatic linking first for accounts verified before Phase 2. */
     public Patient requireOwnPatient() {

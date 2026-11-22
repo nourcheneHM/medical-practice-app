@@ -3,6 +3,7 @@ package com.cabinet.patient.service;
 import com.cabinet.auth.service.EmailVerifiedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -17,11 +18,8 @@ public class PatientLinkingListener {
 
     private static final Logger log = LoggerFactory.getLogger(PatientLinkingListener.class);
 
-    private final PatientLinkingService linking;
-
-    public PatientLinkingListener(PatientLinkingService linking) {
-        this.linking = linking;
-    }
+    @Autowired
+    private PatientLinkingService linking;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onEmailVerified(EmailVerifiedEvent event) {

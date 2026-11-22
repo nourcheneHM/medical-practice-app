@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,20 +30,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SlotService {
 
-    private final WorkingHoursRepository workingHours;
-    private final UnavailabilityRepository unavailability;
-    private final AppointmentRepository appointments;
-    private final Clock clock;
-    private final ZoneId zone;
-
-    public SlotService(WorkingHoursRepository workingHours, UnavailabilityRepository unavailability,
-                       AppointmentRepository appointments, Clock clock, ZoneId practiceZone) {
-        this.workingHours = workingHours;
-        this.unavailability = unavailability;
-        this.appointments = appointments;
-        this.clock = clock;
-        this.zone = practiceZone;
-    }
+    @Autowired
+    private WorkingHoursRepository workingHours;
+    @Autowired
+    private UnavailabilityRepository unavailability;
+    @Autowired
+    private AppointmentRepository appointments;
+    @Autowired
+    private Clock clock;
+    @Autowired
+    private ZoneId zone;
 
     public record Slot(Instant start, Instant end) {
         boolean overlaps(Instant otherStart, Instant otherEnd) {

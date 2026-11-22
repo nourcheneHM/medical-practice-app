@@ -10,6 +10,7 @@ import com.cabinet.scheduling.api.AppointmentViews.DoctorRef;
 import com.cabinet.settings.service.SettingsService;
 import com.cabinet.user.domain.UserAccount;
 import com.cabinet.user.domain.UserAccountRepository;
+import jakarta.annotation.PostConstruct;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
@@ -21,6 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -45,34 +47,33 @@ public class NotificationDispatcher {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationDispatcher.class);
 
-    private final JdbcTemplate jdbc;
-    private final TransactionTemplate tx;
-    private final TransactionTemplate readOnlyTx;
-    private final PatientRepository patients;
-    private final UserAccountRepository users;
-    private final AppointmentViews views;
-    private final SettingsService settings;
-    private final AppointmentEmailComposer composer;
-    private final EmailSender sender;
-    private final NotificationProperties props;
-    private final Clock clock;
+    @Autowired
+    private JdbcTemplate jdbc;
+    @Autowired
+    private TransactionTemplate tx;
+    @Autowired
+    private PatientRepository patients;
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private AppointmentViews views;
+    @Autowired
+    private SettingsService settings;
+    @Autowired
+    private AppointmentEmailComposer composer;
+    @Autowired
+    private EmailSender sender;
+    @Autowired
+    private NotificationProperties props;
+    @Autowired
+    private Clock clock;
 
-    public NotificationDispatcher(JdbcTemplate jdbc, TransactionTemplate tx, PatientRepository patients,
-                                  UserAccountRepository users, AppointmentViews views, SettingsService settings,
-                                  AppointmentEmailComposer composer, EmailSender sender, NotificationProperties props,
-                                  Clock clock) {
-        this.jdbc = jdbc;
-        this.tx = tx;
+    private TransactionTemplate readOnlyTx;
+
+    @PostConstruct
+    void init() {
         this.readOnlyTx = new TransactionTemplate(tx.getTransactionManager());
         this.readOnlyTx.setReadOnly(true);
-        this.patients = patients;
-        this.users = users;
-        this.views = views;
-        this.settings = settings;
-        this.composer = composer;
-        this.sender = sender;
-        this.props = props;
-        this.clock = clock;
     }
 
     /** A claimed row: everything needed to deliver it (no address, no body). */

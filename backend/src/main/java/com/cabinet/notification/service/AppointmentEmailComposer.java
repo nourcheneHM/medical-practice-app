@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,11 +20,8 @@ public class AppointmentEmailComposer {
     private static final DateTimeFormatter WHEN =
             DateTimeFormatter.ofPattern("EEEE d MMMM yyyy 'à' HH'h'mm", Locale.FRENCH);
 
-    private final ZoneId zone;
-
-    public AppointmentEmailComposer(ZoneId practiceZone) {
-        this.zone = practiceZone;
-    }
+    @Autowired
+    private ZoneId zone;
 
     /** {@code to} is resolved at send time and only used for this message (never stored). */
     public record Details(String to, String patientFirstName, String doctorName, Instant start,

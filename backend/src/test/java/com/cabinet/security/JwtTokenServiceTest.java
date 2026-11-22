@@ -18,7 +18,9 @@ import javax.crypto.SecretKey;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Unit tests of token issuing/validation without Spring or a database. */
 class JwtTokenServiceTest {
@@ -40,7 +42,17 @@ class JwtTokenServiceTest {
 
     private JwtTokenService serviceAt(Clock clock, AppProperties props) {
         SecretKey key = jwtConfig.jwtSecretKey(props);
-        return new JwtTokenService(jwtConfig.jwtEncoder(key), clock, props);
+        return service(jwtConfig.jwtEncoder(key), clock, props);
+    }
+
+    /** Field injection: set the dependencies and run the @PostConstruct, as Spring does. */
+    static JwtTokenService service(JwtEncoder encoder, Clock clock, AppProperties props) {
+        JwtTokenService service = new JwtTokenService();
+        ReflectionTestUtils.setField(service, "encoder", encoder);
+        ReflectionTestUtils.setField(service, "clock", clock);
+        ReflectionTestUtils.setField(service, "props", props);
+        ReflectionTestUtils.invokeMethod(service, "init");
+        return service;
     }
 
     private JwtDecoder decoderFor(AppProperties props) {
