@@ -1,8 +1,6 @@
 package com.cabinet.medical.domain;
 
-import com.cabinet.medical.domain.MedicalEnums.ConsultationStatus;
 import jakarta.persistence.LockModeType;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;

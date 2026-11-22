@@ -82,17 +82,17 @@ public class StripeSdkGateway implements StripeGateway {
                 .setConnectTimeout(TIMEOUT_MILLIS)
                 .setReadTimeout(TIMEOUT_MILLIS)
                 .build();
-        return call("create", () -> map(requireClient().checkout().sessions().create(params.build(), options)));
+        return call("create", () -> map(requireClient().v1().checkout().sessions().create(params.build(), options)));
     }
 
     @Override
     public CheckoutSession expire(String sessionId) {
-        return call("expire", () -> map(requireClient().checkout().sessions().expire(sessionId, options())));
+        return call("expire", () -> map(requireClient().v1().checkout().sessions().expire(sessionId, options())));
     }
 
     @Override
     public CheckoutSession retrieve(String sessionId) {
-        return call("retrieve", () -> map(requireClient().checkout().sessions().retrieve(sessionId, options())));
+        return call("retrieve", () -> map(requireClient().v1().checkout().sessions().retrieve(sessionId, options())));
     }
 
     @Override
@@ -107,7 +107,7 @@ public class StripeSdkGateway implements StripeGateway {
             params.setStartingAfter(startingAfter);
         }
         return call("list", () -> {
-            StripeCollection<Session> page = requireClient().checkout().sessions().list(params.build(), options());
+            StripeCollection<Session> page = requireClient().v1().checkout().sessions().list(params.build(), options());
             List<CheckoutSession> sessions = page.getData().stream().map(StripeSdkGateway::map).toList();
             return new SessionPage(sessions, Boolean.TRUE.equals(page.getHasMore()), date(page.getLastResponse()));
         });

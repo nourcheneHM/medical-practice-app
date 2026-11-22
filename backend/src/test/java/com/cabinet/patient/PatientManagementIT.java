@@ -15,7 +15,6 @@ import com.cabinet.support.IntegrationTest;
 import com.cabinet.support.Json;
 import com.cabinet.user.domain.UserAccount;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
