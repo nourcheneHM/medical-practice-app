@@ -1,0 +1,30 @@
+# TEMPLATE (committed, no values). Copy to config/application-local.yml (git-ignored) and fill in.
+# Loaded automatically with the "local" profile when the working directory is backend/:
+#   mvn spring-boot:run -Dspring-boot.run.profiles=dev,local
+spring:
+  datasource:                       # runtime connection: restricted role cabinet_app
+    url: jdbc:postgresql://localhost:5433/cabinet
+    username: cabinet_app
+    password: CHANGE_ME
+  flyway:                           # migration connection: role cabinet_owner
+    url: jdbc:postgresql://localhost:5433/cabinet
+    user: cabinet_owner
+    password: CHANGE_ME
+
+app:
+  jwt:
+    secret: CHANGE_ME_AT_LEAST_32_BYTES   # openssl rand -base64 48
+  encryption:                             # keyring; back every key up outside the repository
+    active-key-id: k1
+    keys:
+      k1: CHANGE_ME_BASE64_OF_32_BYTES    # openssl rand -base64 32
+  firebase:
+    credentials-file: ./secrets/firebase-service-account.json   # optional
+  # bootstrap-admin:                      # optional, only when no admin exists; remove after the first start
+  #   email: admin@example.com
+  #   password: CHANGE_ME
+  billing:                                # Phase 6: empty currency = billing off (503); must be TND
+    currency: TND
+    stripe:                               # TEST mode only; see docs/external-services.md section 5
+      secret-key: CHANGE_ME_sk_test_...   # optional: without it, online payment answers 503
+      webhook-secret: CHANGE_ME_whsec_... # printed by "stripe listen"

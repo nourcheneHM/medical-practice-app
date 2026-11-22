@@ -1,0 +1,348 @@
+# Approved decisions (backend)
+
+Source of requirements: the updated cahier des charges only.
+Phase 0 was formally approved after `mvn verify` (unit + integration tests) passed on the developer's machine; its lost sources
+were rebuilt from the compiled classes on 2026-11-18 and re-verified. Phase 1 follows `project-reference/phase-1-approved-plan.md`.
+
+## Stack (fixed)
+Java 25 · Spring Boot **4.1.1** · PostgreSQL **18.6** · Spring Data JPA/Hibernate · Spring Security + JWT + Argon2 · Flyway · OpenAPI/Swagger ·
+Spring Mail/SMTP (Mailpit locally) · Firebase Authentication (phone OTP only) · Stripe (test mode) · Metabase (read-only) · Docker Compose · React/Vite/FullCalendar (frontend).
+Build: Maven. Base package: `com.cabinet`. Architecture: modular monolith, layered per module (`api`, `service`, `domain`), DTOs only.
+Backend files live in the `backend/` folder of the team repository (not connected yet; nothing is pushed until access is provided).
+
+## Security & auth
+* Bearer JWT, no cookies, no CSRF. HS256, 60-minute access token, no refresh token, `sessionStorage` on the frontend, client-side logout (see `auth.md`).
+* The issuer is a URL-shaped identifier (`app.jwt.issuer`, default `http://localhost:8080`), because Spring's `Jwt.getIssuer()` expects a URL.
+* Argon2id. Per-request account reload; the role always comes from the database.
+* **Lock behaviour (Option B):** a login lockout blocks new login attempts only; existing authenticated sessions stay valid until normal expiry. Disabling an account still invalidates existing sessions immediately.
+* Append-only audit log enforced by database privileges and triggers (limits in `security.md`). Medical data encrypted at rest (AES-256-GCM keyring, see `security.md`).
+* Secretary/Admin: 403 on all medical content. Doctor access = appointment (PLANIFIE/CONFIRME/TERMINE) or explicit Admin assignment (ANNULE/ABSENT do not grant access).
+
+## Business rules
+* New appointments are CONFIRME. Transitions: PLANIFIE→CONFIRME|ANNULE · CONFIRME→TERMINE|ABSENT|ANNULE · TERMINE/ABSENT/ANNULE are terminal. PLANIFIE stays in the enum (listed in the cahier) but no flow creates it.
+* No overlapping appointments for the same doctor **or** the same patient. No patient self-cancel/reschedule yet. Per-doctor appointment duration.
+* Lockout after 5 failed logins for 15 minutes (configurable).
+* One email reminder 24 h before; bookings made <24 h ahead get a confirmation only. **Three attempts in total** (initial + 2 retries, after 5 and 30 min; clarified 19 nov. 2026, Phase 5). A rare duplicate email after a server failure is acceptable.
+* Patient-account linking: automatic only with verified email and a reliable match; otherwise manual link by Admin (sees only id, name, date of birth, masked email).
+* GDPR limited to the cahier: consent at registration, minimisation, confidentiality, encryption, audit, documented retention.
+
+## Billing
+Currency is configurable (`APP_BILLING_CURRENCY`) with **no default**. Phase 6 (19 nov. 2026) requires it to be `TND`:
+amounts are kept in millimes (3 decimals), and Stripe is charged the same number in USD cents (`NOMINAL_1_TO_1`). This is
+a test-mode demonstration only. See "Phase 6" below.
+
+## Database roles
+`cabinet_owner` (Flyway DDL, owns database and schema) · `cabinet_app` (runtime DML only, no DDL, no update/delete on `audit_log`) · `metabase_ro` (read-only, `reporting` schema only). Verified by automated tests and manual checks.
+
+## Local configuration
+* Committed: `application.yml`, `application-dev.yml` (springdoc, logging, Mailpit and frontend URL defaults; no secrets), `.env.example`, `config/application-local.example.yml` (template, no values), `.dockerignore`.
+* **Never committed:** `.env`, `config/application-local.yml` (personal DB URL/port, passwords, JWT secret; outside `src/` so it can never end up in the jar or Docker image), `secrets/` (Firebase credentials), any key material.
+* Run locally with profiles `dev,local`.
+
+## Phase 0 deviations from the written plan (for transparency)
+* `btree_gist` moved out of Phase 0 (created by the scheduling migration). The baseline migration is therefore `V1__create_users.sql`.
+* Spring Boot 4.1.1 pinned (latest stable; 3.5 is end-of-life). Boot 4 uses renamed starters.
+* Tests use Testcontainers `GenericContainer` (no Postgres module) and a manually built `MockMvc`, avoiding test-annotation packages that moved in Boot 4.
+* Integration tests are named `*IT` and run by the Failsafe plugin during `mvn verify`.
+* (Restore, 2026-11-18) The restored converter does not reject tokens of locked accounts, to match Option B; the lost build did.
+
+## Phase 1 (approved plan and amendments: `project-reference/phase-1-approved-plan.md`)
+* `token_version` on users, `tv` claim in every JWT, checked on each request. Reset, password change and disabling bump it; role change and lockout do not. Phase 0 tokens (no `tv`) are rejected.
+* Login: unknown e-mail, wrong password, locked and pending accounts all give 401 `INVALID_CREDENTIALS` (dummy hash for timing); `ACCOUNT_LOCKED` removed. 403 `EMAIL_NOT_VERIFIED` / `ACCOUNT_DISABLED` only after a correct password.
+* Registration: PATIENT only, consent required (policy version `1.0`, configurable), always 202. E-mail and reset links: SHA-256-hashed, single use, 24 h / 60 min, 60 s cooldown. French plain-text e-mails, English API messages.
+* Password reset unlocks, marks the e-mail verified, ends all sessions, never logs in, never re-enables. Password change returns a new token.
+* Staff setup reuses `PASSWORD_RESET` with a 24 h expiry; pending staff have a NULL hash, allowed only while unverified and not PATIENT.
+* Bootstrap admin from `app.bootstrap-admin.*` only when no admin exists; names "Administrateur Initial"; forced password change enforced server-side.
+* Admins cannot disable or demote themselves; patients cannot be created by admins and their role cannot change. Settings are admin-only.
+* Names required (placeholders "Prénom à renseigner" / "Nom à renseigner" for pre-existing rows). E-mail cannot be changed in this version.
+* Phones: general E.164 syntax (DB CHECK) plus a libphonenumber "possible number" check; a verified number belongs to one account; any change resets verification. Phone verification is optional for users.
+* Encryption: `v1:<keyId>:<payload>`, AAD = `format|keyId|column`, keyring `APP_ENCRYPTION_ACTIVE_KEY_ID` + `APP_ENCRYPTION_KEYS_<ID>` (existing key kept as `k1`). Row-swap within a column: accepted limit, review in Phase 4.
+* Audit log: privileges + triggers; owner/superuser bypass documented, not claimed. Flyway separation is a deployment recommendation for Member 4 (`security.md` section 8), not Phase 1 code.
+
+### Phase 1 implementation choices (not specified by the plan)
+* Added dependency `libphonenumber` (9.0.43) for the approved "proper application-level phone validation". `firebase-admin` 9.12.0 with Storage/Firestore excluded.
+* `consent` is insert-only for `cabinet_app` (UPDATE/DELETE/TRUNCATE revoked), so history cannot be overwritten.
+* Account e-mails are sent `@Async` after commit; no retry queue (that is Phase 5). The mail health indicator is disabled so an SMTP outage does not mark the container unhealthy.
+* Database uniqueness violations map to stable codes (`EMAIL_ALREADY_EXISTS`, `PHONE_ALREADY_VERIFIED`) so concurrent requests resolve to documented answers.
+* When both apply after a correct password, `EMAIL_NOT_VERIFIED` is reported before `ACCOUNT_DISABLED`.
+
+## Phase 2 (approved plan: `project-reference/phase-2-approved-plan.md`)
+* Administrative patient profiles (`patient`) separate from accounts; `user_id` links an online account. No sex field. Birth date required.
+  File number `P-000123` generated by a sequence + trigger, never reused or edited. Profiles are archived, never deleted (`data-retention.md`).
+* Only secretaries manage and see full profiles. Doctors see identity only (id, file number, names, birth date) of authorized, active
+  patients, and get 404 otherwise. Admins only see a minimal view (adds masked e-mail, active, linked) for linking and assignments.
+* Doctor access in Phase 2 = active admin assignment (`PatientAccessService`); Phase 3 adds appointments PLANIFIE/CONFIRME/TERMINE.
+* Linking: automatic only with a verified e-mail, a birth date and exactly one full match (e-mail + birth date + names, accent/case/space
+  insensitive) with no other candidate; no candidate at all → new profile from the registration; otherwise (or no birth date) → admin queue,
+  and patient features answer 409 `PATIENT_PROFILE_PENDING`. Antecedents and allergies are Phase 4.
+* Doctor profile auto-created for every DOCTOR account; doctors edit their specialty, only admins set the appointment duration (10–120, ×5).
+* Secretaries attest consent when creating a profile (`consent.patient_id`, `recorded_by` = secretary).
+
+### Phase 2 implementation choices (not specified by the plan)
+* Registration consent stays on `consent.user_id` after linking (history is never rewritten); a profile's consents are read through both columns.
+* Linking also runs after a password reset/staff-setup link (it also proves the e-mail), and lazily on the patient's first access to their file.
+* The admin "create profile" action also checks duplicates and accepts `confirmDuplicate`, like the secretary's creation.
+* Linking requests can only be resolved through the queue (no linking of accounts that are not pending).
+* Assigning requires an **enabled** doctor and an active patient; revoking is idempotent. Assignments, their revocations and
+  account links made by an admin are written to `audit_log` (actions `ASSIGN`, `REVOKE`, `LINK`): they grant or remove access to medical data.
+* `patient`, `doctor`, `doctor_patient_assignment` and `patient_link_request`: DELETE/TRUNCATE revoked from `cabinet_app`.
+* A profile's own e-mail is never changed by the patient (contact fields only: phone and address).
+
+* Retention (practice decision, 18 nov. 2026): patient files are kept 10 years after the last consultation (`data-retention.md`); no automatic purge yet.
+
+## Development database upgrade (18 nov. 2026, approved plan Phase 2 §10)
+* Dev database moved from PostgreSQL 17.12 to **18.6** by dump/restore into a new volume (`backend_pgdata18`, mounted at `/var/lib/postgresql`).
+  Verified: identical row counts and Flyway history (V1–V10), owners, triggers, default privileges, `cabinet_app`/`metabase_ro` restrictions, app startup.
+* The old volume `backend_pgdata` is kept unmounted and is deleted only on explicit approval. Dumps are in the git-ignored `backend/backups/`.
+
+## Phase 3 (approved plan: `project-reference/phase-3-approved-plan.md`)
+* Appointments start `CONFIRME`; transitions and timing as in the plan §6; patients never cancel or reschedule; admins have no
+  access to appointments or schedules. Doctors book only in their own agenda, for patients they can access (confirmed 18 nov. 2026).
+* Double booking prevented by PostgreSQL exclusion constraints (`btree_gist`) per doctor and per patient; cancelled slots are freed.
+* Unavailability: conflicts are listed (`409 UNAVAILABILITY_CONFLICT` / preview), resolved explicitly by staff, never automatically;
+  a database guard (triggers + doctor-row lock) serialises bookings and unavailability saves.
+* Rescheduling in place (same id), history in the append-only `appointment_change`; confirmation e-mails after commit, never
+  rolling back the operation (Phase 5 adds the notification table, reminders and retries).
+* Doctor access now also comes from appointments `PLANIFIE`/`CONFIRME`/`TERMINE` (same `PatientAccessService`).
+
+### Phase 3 deviations and implementation choices
+* **Concurrent changes of the same appointment** are serialised with a row lock (`SELECT … FOR UPDATE`) and each request is
+  re-validated against the latest state (e.g. a reschedule arriving after a concurrent cancellation gets 409
+  `INVALID_STATUS_TRANSITION`). The plan said the second request would get an optimistic-lock 409 `CONFLICT`; the `version`
+  column is kept and any optimistic-lock failure still maps to 409 `CONFLICT`. Outcome is never a lost update either way.
+* Unavailability periods are limited to 366 days and cannot start in the past; a weekly schedule holds at most 70 intervals.
+* Booking or rescheduling to a disabled or non-doctor account: 400 `NOT_A_DOCTOR` (Phase 2 code); booking an archived patient:
+  409 `CONFLICT`.
+* Constraint names are now also read from PostgreSQL's error fields (exclusion constraints and trigger errors), in addition to
+  Hibernate's extraction, so they map to their documented codes. Optimistic-lock failures map to 409 `CONFLICT` (new handler).
+* `appointment_change` stores every change (`CREATED`, `RESCHEDULED`, `STATUS_CHANGED`); the history endpoint is staff-only.
+* E-mails go to the profile's e-mail, else the linked account's; none is sent without an address.
+
+## Phase 4 (approved plan: `project-reference/phase-4-approved-plan.md`, approved 19 nov. 2026)
+* Medical data encrypted with the new format `v2` (AAD binds key id, column **and record id**); `v1` unchanged. Closes the
+  v1 row-swap limitation for every medical column and file.
+* Itemised history entries (antecedents, allergies…), shared by the authorized doctors, `ACTIVE`/`INACTIVE`, every version kept.
+* Consultations: drafts visible to their author only; explicit finalization by the author; then locked (service + trigger) and
+  corrected by append-only addenda naming the field. A consultation linked to an appointment does not change its status.
+* Nothing medical is deleted (revisions, addenda, cancelled prescriptions, withdrawn documents kept). No prescription PDF.
+* Patients see allergies/antecedents, finalized consultations (date, doctor, reason, diagnosis, patient summary and the
+  REASON/DIAGNOSIS/PATIENT_SUMMARY addenda), prescriptions of finalized consultations, available documents; never notes.
+* Documents ≤ 10 MB, PDF/JPEG/PNG detected from content; patients may upload to their own record; only the uploader withdraws.
+* Audit: one row per request (lists included) with `patient_id`; admin view (metadata only, no IP) and patient access log.
+* Out of scope: emergency access, ICD-10, e-prescribing, antivirus (recommended at deployment, `security.md` §8).
+
+### Phase 4 implementation choices (not specified by the plan)
+* Prescriptions can be issued in a draft consultation (by its author); patients only see them once it is finalized.
+* An addendum on a draft answers 409 `CONFLICT` (edit the draft instead); finalizing twice answers 409 `CONSULTATION_FINALIZED`.
+* An empty upload answers 400 `DOCUMENT_TYPE_NOT_ALLOWED`.
+* Doctor record summary: active entries, the 10 latest visible consultations, active prescriptions (up to 100), the 20 latest
+  documents (documented in `api-phase4.md`); the list endpoints page through everything.
+* Items 1, 2, 4 and 6 of the six choices reported after implementation were accepted by the user on 19 nov. 2026; items 3
+  and 5 were revised at the user's request:
+  * **Integrity failures are audited** (revised): a download whose file fails decryption or the SHA-256 check, or whose file
+    is missing, answers 500 `DOCUMENT_INTEGRITY_FAILED` with no content, and records an `INTEGRITY_FAILURE` row (actor,
+    document, patient) in a separate committed transaction (`REQUIRES_NEW`), since the request itself rolls back.
+  * **Access to the audit log is audited** (revised): audit queries keep the 366-day limit; each successful one records a
+    `READ` row with target `AUDIT_LOG` or `PATIENT_ACCESS_LOG`, without `patient_id` and after the query, so there is no
+    recursion. The admin view gained a `targetType` filter to list these rows.
+* Medical text limits: history entry 2000 characters; consultation fields and addenda 10 000; prescriptions 1–30 items.
+* The automated re-encryption job for key rotation (mentioned in `security.md` as arriving in Phase 4) is **not**
+  implemented: it was not part of the approved Phase 4 plan. The rotation procedure stays manual and documented.
+
+## Phase 5 (approved plan: `project-reference/phase-5-approved-plan.md`, approved 19 nov. 2026)
+* Appointment e-mails go through an outbox (`notification`) written in the appointment transaction; sending is always
+  outside it. Types: confirmation, cancellation, rescheduling, reminder 24 h before (only if booked > 24 h ahead).
+* Three attempts in total, retries after 5 and 30 minutes, then `FAILED`. Late reminders only while > 2 h before the start.
+* No e-mail address stored (not even masked), logged or exposed: resolved from the profile (else the account) at each attempt.
+* Reminders are checked and sent under a `FOR SHARE` lock on the appointment: never sent after a cancellation or reschedule.
+* Secretaries see all delivery statuses and can resend a failed notification (new row, idempotent, one resend per failed
+  row); doctors see their own appointments' notifications; admins and patients have no access.
+* Account e-mails (Phase 1) unchanged and outside the outbox. No notifications to doctors. Rows kept 10 years, no deletion.
+  Existing confirmed appointments > 24 h away got reminders through migration V19.
+
+### Phase 5 implementation choices (not specified by the plan)
+* Extra setting `app.notifications.polling` (default `true`): turns off only the periodic poll; the after-commit wake-up
+  still runs. The test profile sets it to `false` so tests drive the dispatcher themselves. `enabled=false` stops both.
+* Both the wake-up and the poll run on Spring Boot's scheduler thread (one thread), so dispatch passes never overlap
+  inside one instance; `SKIP LOCKED` covers several instances and direct calls.
+* A third attempt interrupted by a server stop (lease expired) becomes `FAILED` with `lastErrorType = INTERRUPTED` instead of
+  being tried a fourth time.
+* **Resend eligibility (revised before commit, at the user's request, 19 nov. 2026)**: every type is checked, not only
+  reminders. Confirmation and rescheduling: appointment still `CONFIRME` with the start and doctor recorded in the
+  notification; cancellation: still `ANNULE`; reminder: still `CONFIRME`, same start, more than 2 hours away.
+* To check "same doctor", the notification records the doctor named in the e-mail (`appointment_doctor_id`, migration
+  **V20**, back-filled from the appointment; V19 was already applied to the dev database, so it was not edited). The
+  e-mail uses that recorded doctor and the recorded date, so its content is exactly what the resend check compares.
+* Notifications are administrative records, not medical data: no `audit_log` rows are written for them.
+* A reminder is sent at most one poll interval (30 s) after its due time.
+
+## Bug fix after Phase 5: deadlock between concurrent writes of the same slot (approved 19 nov. 2026)
+* **Defect (Phase 3)**: two requests writing overlapping appointments at the same moment (booking or reschedule into the
+  same slot) could each wait for the other inside PostgreSQL's exclusion-constraint check. PostgreSQL then aborts one
+  of them (SQLState `40P01`), which was answered 500 instead of the 409 required by the approved plan. Intermittent
+  (seen once in about seven runs of the concurrent-reschedule test).
+* **Fix (approved by the user, option 1)**:
+  * **Serialised writes** (`scheduling.service.SlotWriteLocks`): just before its INSERT/UPDATE, a booking or reschedule
+    takes PostgreSQL transaction-scoped advisory locks on the doctor(s) involved (booking: the doctor; reschedule: old
+    and new doctor, i.e. old and new slot) and on the patient, always in one global order (doctors, then patient, by
+    lock key), released at commit or rollback. Two writes that could conflict share a doctor or the patient, so they run
+    one after the other and the second meets the committed first: 409 `SLOT_CONFLICT` (or `PATIENT_OVERLAP` for the same
+    patient with another doctor). The exclusion constraints and triggers are unchanged and remain the final authority.
+    Writes that cannot conflict (other doctors, other patients) do not wait for each other. Cancellations, status
+    changes and unavailability saves are unchanged.
+  * **Safety net** (`common.persistence.DeadlockRetry`, called by `AppointmentController` outside the transaction):
+    if PostgreSQL still reports a deadlock (`40P01`, e.g. with a write made outside this service), booking and
+    reschedule are run once more as a whole new transaction (the first attempt is fully rolled back: appointment,
+    history, outbox rows). Only one retry; other errors are never retried; never retried inside an active transaction;
+    each retry is logged at WARN.
+* **Tests**: `SlotWriteLocksTest` (lock order), `DeadlockRetryTest` (retry rules), `SlotConcurrencyIT` (6 simultaneous
+  requests, 4 rounds per scenario: bookings of one slot, reschedules into one slot, reschedules from other doctors mixed
+  with bookings, one patient with several doctors, crossed reschedules; exactly one winner, every loser 409 with the
+  expected code, never a 500, and PostgreSQL's deadlock counter unchanged), `SlotDeadlockIT` (a real deadlock with a
+  write outside the service, for a booking and a reschedule: the retry ends with 409 `SLOT_CONFLICT`, nothing of the
+  aborted attempt remains). Measured without the locks (retry only): 55 deadlocks and up to 5 of 6 requests per race
+  answered 500; with the locks: no deadlock and no retry needed.
+* **Change to an approved Phase 3 design point** (approved): bookings of the same doctor or patient now wait for each
+  other for the duration of the write (milliseconds), where V13 only took a shared lock on the doctor row so that
+  bookings never blocked each other.
+* No API change: the documented outcomes of `POST /appointments` and `PATCH /appointments/{id}/reschedule` were already
+  201/200 or 409; they now hold under this race too.
+* **Unrelated test correction found during this work**: `JwtSecurityIT.tamperedSignatureGives401` (Phase 0/1) changed the
+  last character of the token to tamper with it. That character of a 32-byte HS256 signature carries 2 padding bits
+  that decoders ignore, so about once in 16 runs the "tampered" token was still valid and the test failed. The test now
+  changes the first character of the signature. Test-only change; the security code was already correct.
+
+## Phase 6 (approved plan: `project-reference/phase-6-approved-plan.md`, revision 8, approved 19 nov. 2026)
+* **Currency**:
+  * TND everywhere in the application, as integer millimes.
+  * Stripe charges the same number in USD cents (`NOMINAL_1_TO_1`: 120.000 TND → 120.00 USD); there is no exchange rate.
+  * Both amounts and currencies are stored with each online payment.
+  * Nothing is ever rounded: balances that are not cent-exact, or are under 0.500 TND, are paid at the desk.
+  * **Test-mode demonstration only.** Live keys and live events are refused. The production limitations of plan §20.2
+    are to be reviewed separately: Tunisia is not a Stripe country, USD presentment, foreign-exchange rules,
+    accounting, invoice mentions, and the residual case.
+* **Invoices**:
+  * One invoice per completed appointment, created by a secretary.
+  * `DRAFT → ISSUED → PAID`, or `CANCELLED` while nothing is paid.
+  * Gapless yearly numbers `F-<year>-<6 digits>`; a cancelled issued invoice keeps its number.
+  * Issue-time snapshot of names and practice details; price snapshot on the lines.
+  * No medical data, no taxes, no invented wording.
+* **Desk payments**: four methods; partial and multiple payments; no overpayment; idempotent; no card data.
+* **Corrections**: admin only, desk payments only, mandatory reason, append-only. A correction is not a refund.
+* **Access** (the "view billing" interpretation of plan §4, confirmed by approval):
+  * doctors and admins have no invoice access;
+  * admins get metadata-only billing administration.
+* **Online payment timing** (plan §9):
+  * `expires_at = T0 + 40 min`, the same in every request of an attempt (one idempotency key per attempt);
+  * creates are started only before `T0 + 5 min`;
+  * attempts are closed only on Stripe's confirmation, when every send was rejected, or by a complete list lookup once
+    Stripe's `Date` header shows `expires_at + 10 min`; the server clock is never used for that decision;
+  * accepted residual risk: a possible double charge (online and at the desk) if a payment made just before expiry is
+    invisible to Stripe's list and webhooks for 10 minutes. It is never credited twice and is always flagged
+    (`LATE_PAYMENT`).
+* **Uncredited Stripe payments** (mismatch, late payment, invalid event, missing webhook):
+  * they raise an alert that blocks desk payments, cancellation and new online attempts until an admin resolves it
+    with a note;
+  * resolution never credits;
+  * money questions are handled in the Stripe Dashboard (no refunds in the application).
+* **Practice settings extension** (explicit scope change, plan §13): `practice_tax_id` and `invoice_footer`, admin-only,
+  copied into each invoice at issue time.
+* **Open confirmations** for the practice and its accountant (plan §13): mandatory invoice mentions, VAT, stamp duty,
+  numbering, treatment of USD receipts and Stripe fees, retention period of accounting records.
+* **Libraries** (added after approval):
+  * `com.stripe:stripe-java` **34.2.0**, pinned Stripe API version **`2026-11-18.endive`**;
+  * `org.apache.pdfbox:pdfbox` **3.0.8** (Apache License 2.0).
+  * The SDK exposes the response `Date` header (`StripeResponse.date()`, also on list pages through `getLastResponse()`),
+    so the prerequisite of plan §9.10 is met.
+
+### Phase 6 implementation choices (not specified by the plan)
+* **Webhook idempotency without UPDATE**:
+  * `stripe_webhook_event` stays append-only (UPDATE revoked, as planned), so the event row is inserted once, at the end
+    of the transaction, with its final outcome.
+  * Concurrent deliveries of the same event are serialised by a transaction-scoped advisory lock on the event id, taken
+    first (lock order position 1); the second delivery then sees the row and answers 200.
+  * Same guarantees as "insert first, conflict waits" in plan §9.7.
+* **"Every answer was a definite rejection"** (plan §9.4) is tracked by an extra column `all_answers_rejected` on
+  `stripe_checkout_session`. It turns false at the first session, 409, 429 or 5xx answer, and a CHECK requires it for
+  `FAILED`.
+* **Completed event that is not `paid` or has no PaymentIntent**: not credited, alert `REJECTED_INVALID` (the plan lists
+  only amount, currency and invoice mismatches), outcome `NOT_CREDITED_MISMATCH`. It blocks the invoice like any other
+  uncredited payment.
+* **Payment method**: card only, with `allowed_payment_method_types=[card]`. In API version `2026-11-18.endive` this
+  replaces `payment_method_types`; same effect: no asynchronous methods.
+* **A session found `complete` by the list** before its webhook: its id is stored and the attempt stays `CREATING`
+  (non-final, 409). The sweep raises **one** `WEBHOOK_MISSING` alert per attempt (unique index) once
+  `expires_at + 10 min` has passed on the server clock. This only raises an alert; it never closes anything.
+* **`Retry-After` values**:
+
+  | Situation | Seconds |
+  |---|---|
+  | 409 or 429 from Stripe | 5 |
+  | Session complete, waiting for its webhook | 30 |
+  | Incomplete list operation, or no usable `Date` header | 60 |
+  | Otherwise | until `expires_at + 10 min`, by Stripe's clock |
+* **Return URLs**: `APP_FRONTEND_BASE_URL/patient/invoices/{invoiceId}?checkout=success|cancel`. They are derived from
+  existing configuration, so no new setting is needed.
+* **Online payments**:
+  * `paid_at` of an online payment is the creation time of the verified Stripe event;
+  * the line on Stripe's page is "Facture F-YYYY-NNNNNN" (no medical wording).
+* **Desk payments**: `paidAt` must not be after the server's current time, and its date (Africa/Tunis) must not be
+  before the issue date.
+* **Card-number guard**: any run of 13-19 digits (spaces or dashes allowed between them) passing the Luhn check, anywhere
+  in the reference, is refused.
+* **Invoices**:
+  * draft lines must reference an **active** price list item (`itemId` required, as in the plan's request body);
+  * a draft may be saved with no line, but issuing needs at least one;
+  * the secretary list filters `from`/`to` on the service date.
+* **PDFs**:
+  * standard PDF fonts (Helvetica, WinAnsi), with no font file added; a character they cannot draw (e.g. Arabic script
+    in a name) is printed as `?`;
+  * each document id is derived from the invoice or payment, so the invoice PDF is byte-identical before and after
+    payments (tested).
+* **Billing not configured**: an interceptor answers 503 `BILLING_NOT_CONFIGURED` on billing paths after authentication.
+* **CORS**: `Idempotency-Key` added to the allowed request headers, `Retry-After` to the exposed response headers.
+* **Practice settings**: `PUT /settings` keeps its "replace every value" behaviour, so a client that does not send the
+  two new fields clears them. This is documented for Member 2 in `api-phase6.md`.
+* **Database names that are not in the plan**:
+  * `invoice_line.position` keeps the line order;
+  * `invoice_event.related_id` links the payment, attempt or alert concerned.
+* **Tests**:
+  * the Stripe calls are exercised against a test double that models Stripe's documented rules (`FakeStripe`, test code
+    only, not a gateway in the product);
+  * **no real Stripe call was made** (no test key was provided);
+  * webhook signatures are generated with the test secret and verified by the real SDK.
+
+## Bug fix after Phase 6: working hours shifted by the JVM's time zone (approved 19 nov. 2026)
+* **Defect (Phase 3)**: `doctor_working_hours.start_time`/`end_time` (`TIME`, `LocalTime` in `WorkingHours`) were
+  written through Hibernate's `TimeJdbcType`.
+  * Because `hibernate.jdbc.time_zone=UTC` is set, it converts the `LocalTime` to a `java.sql.Time` in the **JVM's
+    default zone** and binds it with a UTC calendar. Each value was stored shifted by the JVM's UTC offset (−1 h on a
+    UTC+1 machine; no shift in the UTC Docker image).
+  * Reads applied the opposite shift, so normal hours looked right through the API.
+  * A day starting at 00:00 was stored as 23:00, broke the CHECK `start_time < end_time`, and was refused with a
+    generic 409 `CONFLICT`.
+  * The stored values also depended on which JVM wrote them, which would matter to a database shared between
+    environments and to Phase 7 reporting.
+  * Found during the Phase 6 Stripe Sandbox test.
+* **Fix (approved: the smallest one)**:
+  * `@JdbcTypeCode(SqlTypes.LOCAL_TIME)` on the two fields, so Hibernate binds and reads them as `java.time.LocalTime`
+    (`setObject`/`getObject`, no time-zone conversion), and the times are stored exactly as entered.
+  * `hibernate.jdbc.time_zone=UTC` is **unchanged**, so `TIMESTAMPTZ`/`Instant` handling is untouched.
+  * `LocalDate` and `Instant` columns were checked and were never affected.
+  * No API change.
+* **Data: no migration (approved)**.
+  * A migration cannot know which JVM wrote a row, so a fixed correction would corrupt databases written by a UTC JVM.
+  * Any database whose working hours were saved by a non-UTC JVM before this fix must have them re-saved once
+    (`PUT /doctors/{id}/working-hours`); after the fix they would read shifted by that offset.
+  * The development database had a single such row (the synthetic doctor of the Stripe test), re-saved through the API.
+  * Appointments, unavailability and every other table are `TIMESTAMPTZ`/`DATE` and needed nothing.
+* **Tests**: `WorkingHoursTimeIT` (6). It checks:
+  * midnight starts are accepted and stored as entered;
+  * ordinary hours are stored without shift;
+  * stored and returned values and the computed slots are identical under four JVM default zones (Asia/Tokyo,
+    America/Sao_Paulo, UTC, Africa/Tunis);
+  * the first slot is at 00:00 local and can be booked;
+  * an interval ending at 23:59 keeps every slot inside the day;
+  * invalid or overlapping intervals are still refused.
+
+  Before the fix, 5 of these 6 failed.

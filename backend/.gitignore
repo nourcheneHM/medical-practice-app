@@ -1,0 +1,17 @@
+target/
+.env
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store
+# Document storage (Phase 4) and any local key material must never be committed
+/storage/
+*.pem
+*.key
+
+application-local.yml
+/secrets/
+*-firebase-adminsdk-*.json
+# Local database dumps (may contain personal data)
+/backups/

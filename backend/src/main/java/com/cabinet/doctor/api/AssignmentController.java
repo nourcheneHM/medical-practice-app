@@ -1,0 +1,90 @@
+package com.cabinet.doctor.api;
+
+import com.cabinet.doctor.domain.DoctorPatientAssignment;
+import com.cabinet.doctor.service.AssignmentService;
+import com.cabinet.patient.api.PatientViews.AdminView;
+import com.cabinet.patient.domain.PatientRepository;
+import com.cabinet.user.api.UserDtos.PageResponse;
+import com.cabinet.user.domain.UserAccountRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import java.net.URI;
+import java.time.Instant;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Doctor-patient assignments (admin only). Creation and revocation are audited; history is kept. */
+@RestController
+@RequestMapping("/api/v1/assignments")
+@PreAuthorize("hasRole('ADMIN')")
+@Tag(name = "Assignments (admin)", description = "Explicit doctor access to a patient")
+public class AssignmentController {
+
+    @Autowired
+    private AssignmentService assignments;
+    @Autowired
+    private UserAccountRepository users;
+    @Autowired
+    private PatientRepository patients;
+
+    public record AssignRequest(@NotNull UUID doctorId, @NotNull UUID patientId) {
+    }
+
+    public record DoctorRef(UUID id, String firstName, String lastName) {
+    }
+
+    public record AssignmentView(UUID id, DoctorRef doctor, AdminView patient, boolean active, Instant assignedAt,
+                                 UUID assignedBy, Instant revokedAt, UUID revokedBy) {
+    }
+
+    private AssignmentView view(DoctorPatientAssignment a) {
+        DoctorRef doctor = users.findById(a.getDoctorId())
+                .map(u -> new DoctorRef(u.getId(), u.getFirstName(), u.getLastName())).orElse(null);
+        AdminView patient = patients.findById(a.getPatientId()).map(AdminView::of).orElse(null);
+        return new AssignmentView(a.getId(), doctor, patient, a.isActive(), a.getAssignedAt(), a.getAssignedBy(),
+                a.getRevokedAt(), a.getRevokedBy());
+    }
+
+    @PostMapping
+    @Transactional
+    @Operation(summary = "Assign a patient to a doctor",
+            description = "400 NOT_A_DOCTOR; 404 unknown patient; 409 ASSIGNMENT_EXISTS if already active.")
+    public ResponseEntity<AssignmentView> assign(@Valid @RequestBody AssignRequest request) {
+        AssignmentView created = view(assignments.assign(request.doctorId(), request.patientId()));
+        return ResponseEntity.created(URI.create("/api/v1/assignments/" + created.id())).body(created);
+    }
+
+    @PatchMapping("/{id}/revoke")
+    @Transactional
+    @Operation(summary = "Revoke an assignment (kept in history; idempotent)")
+    public AssignmentView revoke(@PathVariable UUID id) {
+        return view(assignments.revoke(id));
+    }
+
+    @GetMapping
+    @Transactional(readOnly = true)
+    @Operation(summary = "List assignments, newest first")
+    public PageResponse<AssignmentView> list(
+            @RequestParam(required = false) UUID doctorId,
+            @RequestParam(required = false) UUID patientId,
+            @RequestParam(required = false) Boolean active,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return PageResponse.from(assignments.search(doctorId, patientId, active, page, size).map(this::view));
+    }
+}

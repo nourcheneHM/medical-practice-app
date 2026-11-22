@@ -1,0 +1,50 @@
+# Test-only values. These are FAKE secrets used exclusively by the automated tests; never reuse them elsewhere.
+# The database URLs/users/passwords are injected by PostgresContainerSupport (Testcontainers).
+spring:
+  mail:
+    host: localhost               # never contacted: tests replace EmailSender with a recording fake
+    port: 2525
+
+app:
+  timezone: Africa/Tunis
+  frontend-base-url: http://frontend.test
+  jwt:
+    secret: test-only-jwt-secret-not-used-anywhere-else-0123456789
+    expiration-minutes: 60
+    issuer: "http://localhost:8080"
+  cors:
+    allowed-origins: http://localhost:5173
+  security:
+    max-failed-logins: 5
+    lockout-minutes: 15
+  mail:
+    from: no-reply@cabinet.test
+  tokens:
+    verification-hours: 24
+    password-reset-minutes: 60
+    resend-cooldown-seconds: 60
+  consent:
+    policy-version: "1.0"
+  encryption:
+    active-key-id: k1
+    keys:
+      # Base64 of 32 bytes, test-only.
+      k1: dGVzdC1vbmx5LWtleS0xLW5ldmVyLXVzZS1pdC0xMjM=
+  firebase:
+    credentials-file: ""          # not configured: the default provider answers 503; tests use a stub
+
+logging:
+  level:
+    org.testcontainers: INFO
+    com.cabinet: DEBUG
+
+# Documents written by the tests go to a throw-away folder under target/.
+app.documents.storage-dir: target/test-documents
+# Notifications: delivered right after commit (wake-up); no periodic poll, tests drive the dispatcher themselves.
+app.notifications.polling: false
+# Billing (Phase 6): TND; fake Stripe TEST keys (never valid at Stripe). Tests replace the gateway with a Stripe double
+# and run the sweep themselves.
+app.billing.currency: TND
+app.billing.stripe.secret-key: sk_test_fake_key_for_automated_tests_only
+app.billing.stripe.webhook-secret: whsec_test_fake_secret_for_automated_tests
+app.billing.sweep-enabled: false

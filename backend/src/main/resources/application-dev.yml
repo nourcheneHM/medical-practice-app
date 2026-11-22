@@ -1,0 +1,25 @@
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
+logging:
+  level:
+    com.cabinet: DEBUG
+
+# Development defaults (no secrets): Mailpit on localhost and the Vite dev server.
+spring:
+  mail:
+    host: localhost
+    port: 1025
+    properties:
+      "[mail.smtp.auth]": false
+      "[mail.smtp.starttls.enable]": false
+
+app:
+  frontend-base-url: http://localhost:5173
+  mail:
+    from: no-reply@cabinet.local
+  documents:
+    storage-dir: ./storage/documents

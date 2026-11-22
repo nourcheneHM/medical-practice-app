@@ -1,0 +1,107 @@
+spring:
+  application:
+    name: cabinet-backend
+  datasource:
+    url: ${DB_URL}                # no defaults: a missing value must fail startup, never fall back silently
+    username: ${DB_USER}          # cabinet_app (restricted runtime role)
+    password: ${DB_PASSWORD}
+  flyway:
+    url: ${FLYWAY_URL}
+    user: ${FLYWAY_USER}          # cabinet_owner (DDL)
+    password: ${FLYWAY_PASSWORD}
+    locations: classpath:db/migration
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # Flyway is the only thing that changes the schema
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  web:
+    error:
+      include-message: never
+      include-stacktrace: never
+      include-binding-errors: never
+  servlet:
+    multipart:
+      max-file-size: 11MB         # a bit above app.documents.max-size-bytes, so the API answers 413 itself
+      max-request-size: 12MB
+  mail:
+    host: ${MAIL_HOST}            # required, no default (Mailpit values are in application-dev.yml)
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      "[mail.smtp.auth]": ${MAIL_SMTP_AUTH:true}
+      "[mail.smtp.starttls.enable]": ${MAIL_SMTP_STARTTLS_ENABLE:true}
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  health:
+    mail:
+      enabled: false              # an SMTP outage must not mark the backend container unhealthy
+
+springdoc:
+  api-docs:
+    enabled: false                # enabled only in the dev profile
+  swagger-ui:
+    enabled: false
+
+app:
+  timezone: ${APP_TIMEZONE:Africa/Tunis}
+  frontend-base-url: ${APP_FRONTEND_BASE_URL}   # links in e-mails: <base>/verify-email?token=..., <base>/reset-password?token=...
+  jwt:
+    secret: ${APP_JWT_SECRET}     # no default, at least 32 bytes
+    expiration-minutes: ${APP_JWT_EXPIRATION_MINUTES:60}
+    issuer: "http://localhost:8080"
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  security:
+    max-failed-logins: ${APP_MAX_FAILED_LOGINS:5}
+    lockout-minutes: ${APP_LOCKOUT_MINUTES:15}
+  mail:
+    from: ${APP_MAIL_FROM}
+  tokens:
+    verification-hours: ${APP_VERIFICATION_TOKEN_HOURS:24}
+    password-reset-minutes: ${APP_PASSWORD_RESET_TOKEN_MINUTES:60}
+    resend-cooldown-seconds: 60
+  consent:
+    policy-version: ${APP_CONSENT_POLICY_VERSION:1.0}
+  encryption:
+    # Keyring: APP_ENCRYPTION_ACTIVE_KEY_ID=k1 plus one variable per key, APP_ENCRYPTION_KEYS_K1=<Base64 of 32 bytes>.
+    # The keys are bound from the environment (or config/application-local.yml); none is ever written here.
+    active-key-id: ${APP_ENCRYPTION_ACTIVE_KEY_ID}
+  firebase:
+    credentials-file: ${APP_FIREBASE_CREDENTIALS_FILE:}   # optional: empty = phone verification answers 503
+  bootstrap-admin:
+    # Optional, no defaults. Creates the first ADMIN only when no admin exists. Remove after the first start.
+    email: ${APP_BOOTSTRAP_ADMIN_EMAIL:}
+    password: ${APP_BOOTSTRAP_ADMIN_PASSWORD:}
+  documents:
+    # Encrypted medical documents (Phase 4). Required outside the dev and test profiles: a persistent, backed-up volume.
+    storage-dir: ${APP_DOCUMENTS_STORAGE_DIR}
+    max-size-bytes: 10485760    # 10 MB
+  notifications:
+    # Phase 5 outbox dispatcher. 3 attempts, 5 min / 30 min retry delays and the 24 h reminder are fixed by the plan.
+    enabled: ${APP_NOTIFICATIONS_ENABLED:true}
+    poll-interval: ${APP_NOTIFICATIONS_POLL_INTERVAL:PT30S}
+    batch-size: ${APP_NOTIFICATIONS_BATCH_SIZE:20}
+  billing:
+    # Phase 6. No default currency: empty = billing endpoints answer 503 BILLING_NOT_CONFIGURED; anything other
+    # than TND stops startup in this phase. Stripe: TEST keys only (sk_test_/rk_test_), live keys stop startup.
+    currency: ${APP_BILLING_CURRENCY:}
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    sweep-enabled: ${APP_BILLING_SWEEP_ENABLED:true}
+    sweep-interval: PT5M
