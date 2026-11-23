@@ -346,3 +346,71 @@ a test-mode demonstration only. See "Phase 6" below.
   * invalid or overlapping intervals are still refused.
 
   Before the fix, 5 of these 6 failed.
+
+## Phase 7 (approved plan: `project-reference/phase-7-approved-plan.md`, final version, approved 22 nov. 2026)
+* **Dashboards in Metabase only** (D1, D8): ADMIN (practice), DOCTOR (own), SECRETARY (own). No React analytics page;
+  patients have no Metabase access.
+* **Restriction in PostgreSQL** (D10–D11): one login role per doctor and secretary (`mb_doc_`/`mb_sec_` + 8 hex of the
+  account id), one Metabase connection per person, scoped views filtered on `current_user` through
+  `reporting_private.metabase_scope`. Provisioning and revocation by superuser scripts. `metabase_ro` reads the ADMIN
+  views; `cabinet_app` reads them for the CSV export.
+* **Metabase open-source v0.65.3, pinned** (D6, D16, D17): site-wide "Don't cache results"; public sharing, embedding,
+  model persistence and AI features off; "Create queries: No" for doctors and secretaries (D14); configuration check
+  C1–C10 with a dedicated Administrators API key (`METABASE_CHECK_API_KEY`); integration test in `-Pmetabase-it`.
+* **Other approved decisions**: doctors by name in ADMIN views (D2); k = 5 on age bands (D3); medical activity as counts
+  (D4); export of aggregates only (D5); demo data by SQL script (D7); no per-city statistics (D9); practice-wide
+  notification counts for secretaries (D12); secretary billing as counts only (D13); the two test-support changes
+  (D15).
+
+### Phase 7 implementation choices and deviations
+* **Deviation: cache invalidation is not available in the open-source edition.** `POST /api/cache/invalidate` answers
+  HTTP 402 ("paid feature") on v0.65.3 (verified; the test asserts it). Step 3 of the revocation procedure (plan §9.6)
+  is therefore replaced by the enforced default policy "Don't cache results" (check C9), and the integration test
+  verifies that a revoked person's dashboard returns no data at once.
+* **Metabase defaults found during implementation** (v0.65.3, verified on the real image):
+  * `enable-public-sharing` is **true** by default and the AI features / Metabot are on by default: the dev service
+    turns them off by environment variables, the set-up procedure through the settings, and C9 checks them.
+  * A newly added connection gives **All Users "query builder and native"**, and a new collection gives All Users
+    **Curate**: the set-up procedure sets both to "No"/none every time, and C4/C5 check them.
+  * "Create queries: No" is stored by Metabase as an absent `create-queries` key; the check treats absent as "No".
+  * Cards use the stage-based query format (`dataset_query.stages[].native`); the check reads both formats.
+* **Scoped views are `security_barrier` views** (not stated in the plan): a condition written by the caller (for
+  example a function in a `WHERE`) can never be evaluated before the scope filter.
+* **Membership `WITH INHERIT TRUE, SET FALSE, ADMIN FALSE`**: a personal role receives its group's privileges but cannot
+  `SET ROLE` to the group (tested).
+* **Base aggregates in `reporting_private`** (views without grants), shared by the ADMIN and the scoped views, so both
+  compute the same figures.
+* **Complementary suppression on `patient_age_bands`** (stronger than plan §6): when exactly one band is below k = 5,
+  the smallest other band is suppressed too, so the hidden count cannot be derived from the total number of files
+  (`patients_monthly`). Empty bands count as below k.
+* **Definitions** (plan §5 names the columns only): `no_show_rate` = no_show / (completed + no_show);
+  `cancellation_rate` = cancelled / booked (all statuses); lead time = start − booking time, never negative; working
+  minutes = weekly working hours (current template, no history: documented limit) minus unavailability (overlaps merged);
+  invoicing by month of issue, drafts excluded; receivables = `ISSUED` invoices only, buckets 0-30, 31-60, 61-90, 91+
+  days since issue.
+* **Remove script robustness**: it refuses names not matching `^mb_(doc|sec)_[0-9a-f]{8}$` and roles with special
+  attributes; checks ownership (`pg_shdepend` `deptype = 'o'`) **before** `DROP OWNED BY` (which would otherwise drop the
+  objects) and stops there; an e-mail with no account or a role name matching no account is "unknown" (exit 1); an
+  already revoked person is "nothing to remove" (exit 0).
+* **Export**: `reporting_export_log.period_from/to` are nullable for the three snapshot datasets (`doctors`,
+  `patient_age_bands`, `receivables_aging`), which take no period; a period given for them is a 400. Weeks and months
+  are included when they start in the period or contain its first day. Own CSV writer (`ReportingCsv`): numbers are
+  never formula-prefixed, so a negative number stays a number.
+* **Configuration check** ties each personal group to its person through the data (member e-mail ↔ mapping of the
+  connection its collection uses), not through group names. It also refuses query-builder cards in personal
+  collections (C10 needs SQL to review), content in a non-admin's own "personal collection", members of the "Data
+  Analysts" group, and any API key other than `configuration-check`. C10 applies the id-column and session-function
+  rule to personal cards only: ADMIN cards must read only `reporting.` and carry no identifier literal, and the approved
+  ADMIN SQL joins on `doctor_id` (fixed on 23 nov. 2026 after the first real set-up flagged it; `MetabaseIT` now uses
+  that approved SQL). It runs from the application jar
+  (`PropertiesLauncher`), with no Spring context.
+* **Dev compose**: the reporting scripts are mounted at `/reporting` (read-only), which recreates the `postgres`
+  container once (the data volume is kept); Metabase is behind the `metabase` profile, on `127.0.0.1:3000`.
+* **Demo data**: staff accounts without password (cannot log in), e-mails `@demo.cabinet.invalid`, no clinical text,
+  no prescriptions (a fake ciphertext would be undecryptable). `remove-demo.sql` disables triggers for its own
+  transaction (append-only tables), development only.
+* **Unchanged**: no Phase 0–6 code, endpoint, permission, table or migration changed. Additive test support only:
+  `FoundationIT` migration list (V25, V26) and `PostgresContainerSupport` (init script, scripts, superuser connection,
+  script execution); `ReportingTestSupport` is new.
+* **Tests**: `ReportingIsolationIT` (8), `ReportingRevocationIT` (7), `ReportingViewsIT` (7), `ReportingExportIT` (5),
+  `ReportingCsvTest` (3); `MetabaseIT` (6, `-Pmetabase-it`).

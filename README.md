@@ -1,7 +1,7 @@
 # Cabinet médical - backend
 
 Spring Boot backend of the medical practice management application (lives in `backend/` of the team repository).
-**Current state: Phase 6 (billing and payments) implemented and tested.**
+**Current state: Phase 7 (reporting and analytics) implemented and tested.**
 * Phase 0: database roles + Flyway, JWT/Argon2 security, error handling, OpenAPI.
 * Phase 1: registration with consent, e-mail verification, login with lockout, password reset/change, Firebase phone verification,
   profile, admin user management, bootstrap administrator, practice settings, session invalidation (`token_version`), encryption
@@ -20,6 +20,10 @@ Spring Boot backend of the medical practice management application (lives in `ba
   receipts, admin corrections, Stripe Checkout in **test mode** (TND invoices charged as the same number in USD, verified
   webhooks, safe recovery of interrupted attempts), payment alerts, metadata-only billing administration and CSV export.
   Stripe set-up: `docs/external-services.md` section 5.
+* Phase 7: aggregate reporting views for Metabase (open-source v0.65.3) with three dashboards: ADMIN (practice), DOCTOR and
+  SECRETARY (each person's own figures only, enforced in PostgreSQL by one role and one connection per person), immediate
+  revocation scripts, an automated Metabase configuration check (C1–C10), and an audited anonymised CSV export for admins.
+  Set-up and procedures: `docs/reporting.md`.
 
 All commands below run from the `backend/` folder.
 
@@ -60,11 +64,12 @@ deletion is explicitly approved. Database dumps go to the git-ignored `backups/`
 ## Tests
 ```bash
 mvn verify                    # unit tests (Surefire) then integration tests (Failsafe)
+mvn verify -Pmetabase-it      # only the integration test with a real Metabase container (slow; see docs/reporting.md §6)
 ```
-* **Unit tests (no Docker), 80:** `PasswordHashingTest` (2), `JwtTokenServiceTest` (4), `FieldEncryptorTest` (14), `KeyringTest` (3),
+* **Unit tests (no Docker), 83:** `PasswordHashingTest` (2), `JwtTokenServiceTest` (4), `FieldEncryptorTest` (14), `KeyringTest` (3),
   `ValidationRulesTest` (3), `MatchingRulesTest` (2), `AccountEmailComposerTest` (4), `PhoneVerificationConfigTest` (2),
-  `BootstrapAdminValidationTest` (4), `AppointmentEmailComposerTest` (4), `FieldEncryptorV2Test` (6), `DocumentTypesTest` (3), `DeadlockRetryTest` (5), `SlotWriteLocksTest` (2), `MoneyTest` (16), `BillingUnitTest` (6).
-* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role script), 278:**
+  `BootstrapAdminValidationTest` (4), `AppointmentEmailComposerTest` (4), `FieldEncryptorV2Test` (6), `DocumentTypesTest` (3), `DeadlockRetryTest` (5), `SlotWriteLocksTest` (2), `MoneyTest` (16), `BillingUnitTest` (6), `ReportingCsvTest` (3).
+* **Integration tests (Docker; PostgreSQL 18.6 container started with the project's own role scripts), 305:**
   `FoundationIT` (5), `DatabasePermissionsIT` (4), `MigrationIT` (5), `UserSchemaConstraintsIT` (4), `AuditLogIT` (3), `JwtSecurityIT` (17),
   `RegistrationIT` (6), `LoginIT` (6), `PasswordResetIT` (6), `SessionInvalidationIT` (4), `PhoneVerificationIT` (7), `AdminUsersIT` (10),
   `BootstrapAdminIT` (5), `PatientManagementIT` (7), `PatientAccessIT` (7), `PatientLinkingIT` (9), `DoctorProfileIT` (4), `AssignmentIT` (5),
@@ -72,22 +77,26 @@ mvn verify                    # unit tests (Surefire) then integration tests (Fa
   `MedicalAccessIT` (6), `PatientMedicalViewIT` (4), `MedicalEncryptionIT` (4), `MedicalLifecycleIT` (5), `MedicalDocumentIT` (4),
   `MedicalAuditIT` (5), `NotificationOutboxIT` (5), `ReminderIT` (6), `NotificationDispatcherIT` (5), `NotificationApiIT` (10),
   `InvoiceLifecycleIT` (9), `DeskPaymentIT` (5), `CheckoutIT` (21), `StripeWebhookIT` (9), `PaymentAlertIT` (3), `BillingPermissionsIT` (4),
-  `BillingDatabaseIT` (7), `BillingExportIT` (2), `BillingConcurrencyIT` (2), `BillingLoggingIT` (1).
+  `BillingDatabaseIT` (7), `BillingExportIT` (2), `BillingConcurrencyIT` (2), `BillingLoggingIT` (1),
+  `ReportingIsolationIT` (8), `ReportingRevocationIT` (7), `ReportingViewsIT` (7), `ReportingExportIT` (5).
+* **Metabase integration test (`-Pmetabase-it` only), 6:** `MetabaseIT` (Metabase v0.65.3 container, two doctors and two secretaries).
 * Tests never contact SMTP, Firebase or Stripe (recording e-mail sender, stub phone provider, Stripe test double) and use only fictitious data.
 
 ## Layout
 `common/` shared kernel (config, crypto, exception, mail, security, validation) · one package per module:
 `auth user settings consent audit patient doctor scheduling medical notification billing reporting`
-(each with `api/ service/ domain/` as it is implemented). Migrations: `src/main/resources/db/migration` (V1–V24). Medical documents: `APP_DOCUMENTS_STORAGE_DIR` (dev: `backend/storage/documents`, git-ignored).
-Role setup: `docker/postgres/init/01-roles.sh`.
+(each with `api/ service/ domain/` as it is implemented). Migrations: `src/main/resources/db/migration` (V1–V26). Medical documents: `APP_DOCUMENTS_STORAGE_DIR` (dev: `backend/storage/documents`, git-ignored).
+Role setup: `docker/postgres/init/01-roles.sh`, `02-reporting-roles.sh`; reporting provisioning scripts: `docker/postgres/reporting/`;
+synthetic demo data: `docker/demo/`.
 
 ## Docs (`backend/docs/`)
-* `api-phase1.md` … `api-phase6.md`: every endpoint per phase, for the frontend (Member 2)
+* `api-phase1.md` … `api-phase7.md`: every endpoint per phase, for the frontend (Member 2)
+* `reporting.md`: reporting views, Metabase set-up, dashboards, revocation, configuration check, demo data
 * `data-retention.md`: what is kept and for how long (to be confirmed by the practice)
 * `auth.md`: tokens, storage, logout, what ends a session
 * `api-conventions.md`: error format and all error codes
 * `security.md`: sessions, bootstrap, encryption and key rotation, audit-log limits, deployment notes (Member 4)
-* `external-services.md`: Mailpit, Firebase, encryption keyring, Stripe (test mode), configuration reference
+* `external-services.md`: Mailpit, Firebase, encryption keyring, Stripe (test mode), Metabase, configuration reference
 * `decisions.md`: approved decisions; `project-reference/`: the approved plans of each phase
 
 ## Docker image

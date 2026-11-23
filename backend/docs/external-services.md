@@ -219,10 +219,28 @@ https://docs.stripe.com/testing. Never use a real card, and never type card numb
 
 ---
 
+## 5b. Metabase (reporting dashboards, Phase 7)
+
+* **Development service**: `docker compose -f docker-compose.dev.yml --env-file .env --profile metabase up -d`, then
+  http://127.0.0.1:3000. Image `metabase/metabase:v0.65.3` (open-source edition, pinned: the configuration check and
+  its test are written for this version). Its own H2 application database lives in the `metabase-data` volume.
+  Production deployment belongs to Member 4, with the same settings.
+* **Database passwords**: the admin connection uses `metabase_ro` (`METABASE_RO_PASSWORD`, already in `.env`). Each
+  personal connection uses the password printed **once** by `add-metabase-user.sh`; type it into the connection form
+  and keep it nowhere else. A lost password: revoke and provision again.
+* **Configuration-check API key** (`METABASE_CHECK_API_KEY`): created in Metabase (Admin > Settings > Authentication >
+  API keys), name `configuration-check`, group **Administrators**. An environment variable of the machine that runs
+  the check only: never in `.env` committed files, `application-local.yml`, the repository, a command line or a log.
+  Rotate every 6 months and when an admin leaves. Procedure: `reporting.md` §5.
+* **Upgrades**: change the pinned tag in `docker-compose.dev.yml` and `MetabaseConfigCheck.METABASE_VERSION`, then run
+  `mvn -B verify -Pmetabase-it` before using the new version.
+
 ## 6. Your preparation checklist
 - [ ] Mailpit running; http://localhost:8025 opens.
 - [ ] Firebase project created, Phone sign-in enabled, at least one fictional test number with a code defined.
 - [ ] Service-account JSON saved in `secrets/` (git-ignored); web-app config handed to Member 2.
 - [ ] Encryption key generated, saved as `APP_ENCRYPTION_KEYS_K1` (`.env`) / `app.encryption.keys.k1` (`application-local.yml`), recorded in the key register and **backed up outside the repository**.
 - [ ] `.gitignore` entries in place; run `git status` and confirm none of these files is listed.
+- [ ] Phase 7: group roles created once on the existing database (`reporting.md` §2); Metabase dev service started;
+  settings and "Don't cache results" set; `configuration-check` key kept only in `METABASE_CHECK_API_KEY`.
 - [ ] Phase 6: `APP_BILLING_CURRENCY=TND`; Stripe account in test mode; `STRIPE_SECRET_KEY` (`sk_test_…`) and `STRIPE_WEBHOOK_SECRET` (from `stripe listen`) set locally; Stripe CLI forwarding to `localhost:8080/api/v1/payments/stripe/webhook`.

@@ -42,6 +42,12 @@ public abstract class PostgresContainerSupport {
             .withCopyFileToContainer(
                     MountableFile.forHostPath("docker/postgres/init/01-roles.sh", 0755),
                     "/docker-entrypoint-initdb.d/01-roles.sh")
+            // Phase 7: the reporting group roles, and the real provisioning / revocation scripts.
+            .withCopyFileToContainer(
+                    MountableFile.forHostPath("docker/postgres/init/02-reporting-roles.sh", 0755),
+                    "/docker-entrypoint-initdb.d/02-reporting-roles.sh")
+            .withCopyFileToContainer(
+                    MountableFile.forHostPath("docker/postgres/reporting", 0755), "/reporting")
             .withExposedPorts(5432)
             // The entrypoint starts a temporary server for init scripts, then the real one: wait for the 2nd.
             .waitingFor(Wait.forLogMessage(".*database system is ready to accept connections.*\\s", 2));
@@ -76,5 +82,34 @@ public abstract class PostgresContainerSupport {
     /** Opens a plain JDBC connection as one of the project roles (for privilege tests). */
     protected static Connection connectAs(String role) throws SQLException {
         return DriverManager.getConnection(jdbcUrl(), role, passwordOf(role));
+    }
+
+    // ------------------------------------------------------------------ Phase 7 (additive)
+
+    /** A connection with explicit credentials (the personal reporting roles get generated passwords). */
+    protected static Connection connect(String role, String password) throws SQLException {
+        return DriverManager.getConnection(jdbcUrl(), role, password);
+    }
+
+    /** A superuser connection, for the test set-up of the reporting tests only. */
+    protected static Connection superuser() throws SQLException {
+        return DriverManager.getConnection(jdbcUrl(), "postgres", SUPERUSER_PASSWORD);
+    }
+
+    /** Output of a script run inside the database container. */
+    public record ScriptResult(int exitCode, String stdout, String stderr) {
+    }
+
+    /**
+     * Runs one of the {@code docker/postgres/reporting} scripts inside the container, as the Postgres superuser,
+     * exactly as an operator would ({@code docker compose exec postgres bash /reporting/<script> <argument>}).
+     */
+    protected static ScriptResult runReportingScript(String script, String argument) {
+        try {
+            var result = POSTGRES.execInContainer("bash", "/reporting/" + script, argument);
+            return new ScriptResult(result.getExitCode(), result.getStdout(), result.getStderr());
+        } catch (Exception e) {
+            throw new IllegalStateException("could not run " + script, e);
+        }
     }
 }
