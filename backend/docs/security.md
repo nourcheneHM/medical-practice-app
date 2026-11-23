@@ -202,6 +202,49 @@ Admins create staff accounts (`POST /users`) with **no password** (`password_has
   data (tested).
 * **Metabase.** `metabase_ro` has no privilege on billing tables (tested).
 
+## 5g. Reporting and Metabase (Phase 7)
+
+Details: `reporting.md`; design: `project-reference/phase-7-approved-plan.md`.
+
+* **Roles.**
+  * `metabase_ro`: SELECT on the `reporting` views only (aggregates, no patient identifier). Still nothing on `public`.
+  * `cabinet_app`: SELECT on the `reporting` views (CSV export); nothing on the scoped schemas or the scope table.
+  * Group roles `reporting_doctor` / `reporting_secretary` (NOLOGIN) and one personal login role per doctor or
+    secretary (`mb_doc_…` / `mb_sec_…`), created by superuser scripts: no special attribute, connection limit 5,
+    member of its group only, without `SET` (no `SET ROLE` to the group or to another person's role).
+  * `PUBLIC` has nothing on the four reporting schemas. No default privileges were added.
+* **Scoping.** Scoped views keep the rows of the account mapped to `current_user` in `reporting_private.metabase_scope`,
+  only while that account is enabled and still has the mapped role. They are `security_barrier` views and run with the
+  owner's rights, so no reporting role has any privilege on a base table. A doctor's role cannot read another doctor's
+  rows, the ADMIN views, the secretary views, the mapping or any table, cannot write, create objects or temporary
+  tables (tested, `ReportingIsolationIT`).
+* **No identifiers.** Aggregates only; no name, file number, e-mail, phone, address, birth date, patient or account id,
+  free text or medical content. Doctors are named in ADMIN views (staff, decision D2). Age bands use k = 5 with
+  complementary suppression. Column whitelist test over every view.
+* **Revocation is immediate in the database** (`remove-metabase-user.sh`, tested with an already-open connection):
+  no new login, mapping deleted and committed before any session is terminated (the data is cut from that commit, even
+  on open sessions), sessions terminated and verified, membership revoked, dependencies checked, role dropped.
+* **Open-source Metabase limits and how they are handled.**
+  * No row-level security, no connection impersonation, no "Blocked" data level: hence one PostgreSQL role and one
+    connection per person; Metabase collections are a convenience, never the boundary.
+  * Caching can only be set site-wide, and cache invalidation is a paid feature (HTTP 402): the default policy is "Don't
+    cache results", checked by C9; every dashboard view is a fresh query with the person's current role.
+  * Existing Metabase sessions cannot be ended: revocation does not rely on it (role dropped, no cache, group and
+    collection access removed, account deactivated).
+  * Defaults that are unsafe here and are turned off: public sharing (on by default in v0.65.3), AI features/Metabot,
+    All Users' query rights on new connections and Curate on new collections.
+  * **Residual risk**: figures already displayed in an open browser tab stay visible until the tab is closed or
+    refreshed; no new data can be fetched.
+* **Configuration check** (C1–C10) verifies the person ↔ group ↔ collection ↔ connection mapping, permissions, settings
+  and saved SQL. Its API key belongs to the Metabase **Administrators** group: it is dedicated
+  (`configuration-check`), kept only in the `METABASE_CHECK_API_KEY` environment variable, sent only in the `X-API-Key`
+  header, redacted from errors, rotated every 6 months and when an admin leaves. **It is not a read-only key**: the
+  check only reads, but anyone holding the key has admin rights in Metabase.
+* **CSV export** (ADMIN only, service-level check too): ADMIN views only, period ≤ 366 days, formula-injection
+  protection, logged in `reporting_export_log` (append-only, same protections as `billing_export_log`) and audited.
+* **Superuser and owner.** As for `audit_log`, the superuser scripts and `cabinet_owner` can bypass all of this; the
+  demo removal script disables triggers for its own transaction (development only).
+
 ## 6. Encryption of sensitive data at rest
 
 Infrastructure built in Phase 1, used by the medical entities from Phase 4.
