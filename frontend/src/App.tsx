@@ -8,7 +8,7 @@ export function App() {
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <a href="#main" className="sr-only">Skip to content</a>
+          <a href="#main" className="sr-only">Aller au contenu</a>
           <AppRoutes />
         </ToastProvider>
       </AuthProvider>

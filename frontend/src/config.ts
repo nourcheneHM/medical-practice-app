@@ -1,30 +1,26 @@
-import type { Role } from "./types/domain";
+/** Build-time configuration (Vite: .env, .env.local). Every VITE_* value ends up in the JavaScript bundle: never a secret. */
+const env = import.meta.env;
 
-/** Runtime configuration from the Vite environment (.env, .env.local). */
+const apiUrl = (env.VITE_API_URL ?? "http://localhost:8080").replace(/\/$/, "");
+
 export const config = {
-  /** mock: synthetic data in the browser; live: the real backend. */
-  apiMode: (import.meta.env.VITE_API_MODE ?? "mock") === "live" ? "live" : "mock",
-  apiUrl: (import.meta.env.VITE_API_URL ?? "http://localhost:8081").replace(/\/$/, ""),
-  /** The help assistant (RAG) calls the real backend even in mock mode. */
-  assistantLive: (import.meta.env.VITE_ASSISTANT_LIVE ?? "true") === "true",
-  metabaseUrl: import.meta.env.VITE_METABASE_DASHBOARD_URL ?? "",
-  /** Firebase Web SDK settings (public client identifiers, not secrets), used for phone verification by OTP. */
+  /** Backend origin; every endpoint is under /api/v1. */
+  apiUrl,
+  apiBase: `${apiUrl}/api/v1`,
+  /** Metabase (statistics), opened in a new tab: each person logs in with their own Metabase account (decision D1). */
+  metabaseUrl: (env.VITE_METABASE_URL ?? "").trim(),
+  /** Practice phone shown to patients (decision B-03): public value, set per environment, never committed. */
+  practicePhone: (env.VITE_PRACTICE_PHONE ?? "").trim(),
+  /** Firebase Web SDK settings (public identifiers), used only for the account phone verification by OTP. */
   firebase: {
-    apiKey: import.meta.env.VITE_FIREBASE_API_KEY ?? "",
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ?? "",
-    projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID ?? "",
-    storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ?? "",
-    messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? "",
-    appId: import.meta.env.VITE_FIREBASE_APP_ID ?? "",
+    apiKey: env.VITE_FIREBASE_API_KEY ?? "",
+    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN ?? "",
+    projectId: env.VITE_FIREBASE_PROJECT_ID ?? "",
+    storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET ?? "",
+    messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? "",
+    appId: env.VITE_FIREBASE_APP_ID ?? "",
   },
   practiceName: "CabinetCare",
+  /** The practice's time zone: every date and time is shown in it, whatever the computer's zone. */
   timeZone: "Africa/Tunis",
 } as const;
-
-export const isMock = config.apiMode === "mock";
-
-/** DEV ONLY: tokens written by the launcher, so the live assistant knows the role played in mock mode. */
-export function devToken(role: Role): string | undefined {
-  const env = import.meta.env as Record<string, string | undefined>;
-  return env[`VITE_DEV_TOKEN_${role}`] || undefined;
-}

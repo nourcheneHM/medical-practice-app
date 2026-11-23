@@ -1,65 +1,68 @@
 import { Link } from "react-router-dom";
-import { CalendarPlus, FileText, Receipt, ShieldCheck } from "lucide-react";
-import { api } from "../../services/api";
+import { CalendarPlus, FileHeart, Receipt, UserRound } from "lucide-react";
+import { appointmentsApi } from "../../services/api/scheduling";
+import { myInvoicesApi } from "../../services/api/billing";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useAuth } from "../../contexts/AuthContext";
-import { AppointmentChip, ErrorBox, Loading, Empty } from "../../components/ui";
-import { fmtDay, fmtMoney, fmtTime } from "../../utils/format";
+import { AppointmentChip, Avatar, Empty, Loading, PracticePhone } from "../../components/ui";
+import { PatientError } from "../../components/PendingProfile";
+import { addDays, doctorName, fmtDateTime, fmtDay, fmtTime, isZeroAmount, toInstantParam, todayKey } from "../../utils/format";
 
 export function PatientHome() {
-  useDocumentTitle("My space");
+  useDocumentTitle("Mon espace");
   const { user } = useAuth();
-  const appts = useAsync(() => api.myAppointments(), []);
-  const invoices = useAsync(() => api.myInvoices(), []);
-  const upcoming = (appts.data ?? []).filter((a) => Date.parse(a.start) > Date.now() && (a.status === "CONFIRMED" || a.status === "SCHEDULED")).sort((a, b) => a.start.localeCompare(b.start));
-  const due = (invoices.data ?? []).filter((i) => ["SENT", "PARTIALLY_PAID", "OVERDUE"].includes(i.status));
+  const today = todayKey();
+  const appts = useAsync(() => appointmentsApi.list({ from: toInstantParam(today), to: toInstantParam(addDays(today, 62)), status: "CONFIRME" }), [today]);
+  const invoices = useAsync(() => myInvoicesApi.list(), []);
+  const upcoming = (appts.data ?? []).filter((a) => Date.parse(a.end) > Date.now()).sort((a, b) => a.start.localeCompare(b.start));
+  const next = upcoming[0];
+  const due = (invoices.data ?? []).filter((i) => i.status === "ISSUED" && !isZeroAmount(i.balance));
 
   return (
     <div className="pub-main">
       <div className="page-head">
         <div>
-          <h1>Hello {user?.firstName}</h1>
-          <div className="sub">Your appointments, health record and invoices in one place.</div>
+          <h1>Bonjour {user?.firstName}</h1>
+          <div className="sub">Vos rendez-vous, votre dossier médical et vos factures au même endroit.</div>
         </div>
         <div className="spacer" />
-        <Link to="/patient/book" className="btn"><CalendarPlus size={16} /> Book an appointment</Link>
+        <Link to="/patient/book" className="btn"><CalendarPlus size={16} /> Prendre rendez-vous</Link>
       </div>
-
-      <div className="grid cols-3">
-        <div className="card pad" style={{ gridColumn: "span 2" }}>
-          <h2 style={{ marginBottom: 12 }}>Next appointment</h2>
+      <div className="grid cols-2" style={{ alignItems: "start" }}>
+        <div className="card">
+          <div className="card-head"><h2>Prochain rendez-vous</h2></div>
           {appts.loading && <Loading />}
-          {appts.error && <ErrorBox error={appts.error} onRetry={appts.reload} />}
-          {!appts.loading && !upcoming.length && <Empty text="No upcoming appointment."><Link to="/patient/book">Book one now</Link></Empty>}
-          {upcoming[0] && (
-            <div className="row" style={{ alignItems: "flex-start", gap: 18 }}>
-              <div className="card pad" style={{ textAlign: "center", minWidth: 110, background: "var(--p50)", borderColor: "var(--p100)" }}>
-                <div className="small muted">{fmtDay(upcoming[0].start).split(" ")[0]}</div>
-                <div style={{ fontSize: 28, fontWeight: 700 }}>{fmtTime(upcoming[0].start)}</div>
+          {appts.error && <div className="pad"><PatientError error={appts.error} onRetry={appts.reload} /></div>}
+          {!appts.loading && !appts.error && !next && <Empty text="Aucun rendez-vous à venir."><Link to="/patient/book">Prendre rendez-vous</Link></Empty>}
+          {next && (
+            <div className="pad form" style={{ paddingTop: 0 }}>
+              <div className="person">
+                <Avatar first={next.doctor.firstName} last={next.doctor.lastName} large />
+                <div>
+                  <b>{doctorName(next.doctor)}</b>
+                  <div className="small muted">{next.doctor.specialty ?? ""}</div>
+                </div>
+                <div className="right"><AppointmentChip status={next.status} /></div>
               </div>
-              <div style={{ flex: 1 }}>
-                <b>{upcoming[0].typeName} with {upcoming[0].doctorName}</b>
-                <div className="muted">{fmtDay(upcoming[0].start)}</div>
-                <div style={{ marginTop: 8 }}><AppointmentChip status={upcoming[0].status} /></div>
-                <p className="small muted" style={{ marginTop: 10 }}>You can cancel or reschedule online until 24 hours before. A reminder arrives the day before.</p>
-                <Link to="/patient/appointments">Manage my appointments</Link>
-              </div>
+              <div style={{ fontSize: 18, fontWeight: 600 }}>{fmtDay(next.start)} à {fmtTime(next.start)}</div>
+              <p className="small muted" style={{ margin: 0 }}>Annulation en ligne possible jusqu'au {fmtDateTime(new Date(Date.parse(next.start) - 86_400_000))}. Pour déplacer un rendez-vous, appelez le cabinet<PracticePhone />.</p>
+              <Link to="/patient/appointments">Gérer mes rendez-vous</Link>
+              {upcoming.length > 1 && <span className="small muted">Et {upcoming.length - 1} autre{upcoming.length > 2 ? "s" : ""} à venir.</span>}
             </div>
           )}
-          {upcoming.length > 1 && <p className="small muted" style={{ marginTop: 12 }}>And {upcoming.length - 1} more upcoming.</p>}
         </div>
         <div className="stack">
-          <Link to="/patient/invoices" className="card pad" style={{ color: "inherit" }}>
-            <div className="row"><Receipt size={18} color="var(--p)" /><b>Invoices</b></div>
-            <p className="muted" style={{ marginTop: 8 }}>{due.length ? `${due.length} to pay · ${fmtMoney(due.reduce((s, i) => s + i.total - i.paid, 0))}` : "Nothing to pay."}</p>
+          <Link to="/patient/invoices" className="card pad tile">
+            <div className="row"><Receipt size={18} color="var(--p)" /><b>Mes factures</b></div>
+            <p className="muted" style={{ marginTop: 8 }}>{invoices.data ? (due.length ? `${due.length} facture${due.length > 1 ? "s" : ""} à régler.` : "Rien à régler.") : "Factures, reçus et paiement en ligne."}</p>
           </Link>
-          <Link to="/patient/health" className="card pad" style={{ color: "inherit" }}>
-            <div className="row"><FileText size={18} color="var(--p)" /><b>My health record</b></div>
-            <p className="muted" style={{ marginTop: 8 }}>Consultations, prescriptions and documents shared by your doctor.</p>
+          <Link to="/patient/health" className="card pad tile">
+            <div className="row"><FileHeart size={18} color="var(--p)" /><b>Mon dossier médical</b></div>
+            <p className="muted" style={{ marginTop: 8 }}>Consultations, ordonnances, documents, et qui a consulté votre dossier.</p>
           </Link>
-          <Link to="/patient/privacy" className="card pad" style={{ color: "inherit" }}>
-            <div className="row"><ShieldCheck size={18} color="var(--p)" /><b>Privacy & consent</b></div>
-            <p className="muted" style={{ marginTop: 8 }}>Reminders, data export and erasure.</p>
+          <Link to="/patient/profile" className="card pad tile">
+            <div className="row"><UserRound size={18} color="var(--p)" /><b>Mes coordonnées</b></div>
+            <p className="muted" style={{ marginTop: 8 }}>Le téléphone et l'adresse que le cabinet utilise pour vous contacter.</p>
           </Link>
         </div>
       </div>

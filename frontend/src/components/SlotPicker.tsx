@@ -1,51 +1,56 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { schedulingApi } from "../services/api/scheduling";
 import { useAsync } from "../hooks/useAsync";
-import { api } from "../services/api";
-import type { Slot } from "../types/domain";
-import { addDays, fmtShortDay, fmtTime, localDateKey, todayKey } from "../utils/format";
 import { ErrorBox, Loading } from "./ui";
+import type { Slot } from "../types/domain";
+import { addDays, fmtShortDay, fmtTime, localDateKey, mondayOf, toInstantParam, todayKey } from "../utils/format";
 
-/** Week view of the free slots of one doctor (only free slots are ever shown, FR-1.2). */
-export function SlotPicker({ doctorId, typeId, selected, onSelect, reloadKey = 0 }: { doctorId: string; typeId: string; selected?: string; onSelect: (s: Slot) => void; reloadKey?: number }) {
-  const [weekStart, setWeekStart] = useState(todayKey());
-  const days = 6;
-  const slots = useAsync(() => api.getSlots(doctorId, typeId, weekStart, days), [doctorId, typeId, weekStart, reloadKey]);
-  const byDay = useMemo(() => {
-    const map = new Map<string, Slot[]>();
-    for (let i = 0; i < days; i++) map.set(addDays(weekStart, i), []);
-    (slots.data ?? []).forEach((s) => map.get(localDateKey(s.start))?.push(s));
-    return [...map.entries()];
-  }, [slots.data, weekStart]);
+/**
+ * One week of free slots of a doctor (GET /doctors/{doctor}/slots, range ≤ 31 days), already limited by the backend to
+ * the caller's booking window. Days and times are Africa/Tunis. The value passed to onPick is the slot as received.
+ */
+export function SlotPicker({ doctor, picked, onPick, reloadKey = 0 }: { doctor: string; picked?: string; onPick: (slot: Slot) => void; reloadKey?: number }) {
+  const [week, setWeek] = useState(mondayOf(todayKey()));
+  const slots = useAsync(() => schedulingApi.slots(doctor, toInstantParam(week), toInstantParam(addDays(week, 7))), [doctor, week, reloadKey]);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+  const byDay = new Map<string, Slot[]>();
+  for (const s of slots.data ?? []) {
+    const k = localDateKey(s.start);
+    byDay.set(k, [...(byDay.get(k) ?? []), s]);
+  }
+  const thisWeek = mondayOf(todayKey());
 
   return (
     <div>
       <div className="row" style={{ padding: "12px 16px" }}>
-        <button className="iconbtn" aria-label="Previous days" disabled={weekStart <= todayKey()} onClick={() => setWeekStart(addDays(weekStart, -days))}><ChevronLeft size={16} /></button>
-        <button className="iconbtn" aria-label="Next days" onClick={() => setWeekStart(addDays(weekStart, days))}><ChevronRight size={16} /></button>
-        <b>{fmtShortDay(`${weekStart}T12:00:00Z`)} – {fmtShortDay(`${addDays(weekStart, days - 1)}T12:00:00Z`)}</b>
-        <span className="small muted right">Times in Tunis time</span>
+        <button className="iconbtn" onClick={() => setWeek(addDays(week, -7))} disabled={week <= thisWeek} aria-label="Semaine précédente"><ChevronLeft size={16} /></button>
+        <button className="iconbtn" onClick={() => setWeek(addDays(week, 7))} aria-label="Semaine suivante"><ChevronRight size={16} /></button>
+        <b>Semaine du {fmtShortDay(`${week}T12:00:00Z`)}</b>
+        <span className="small muted right">Heures du cabinet (Tunis)</span>
       </div>
-      {slots.loading && <Loading label="Loading free slots…" />}
+      {slots.loading && <Loading label="Recherche des créneaux libres…" />}
       {slots.error && <div className="pad"><ErrorBox error={slots.error} onRetry={slots.reload} /></div>}
-      {!slots.loading && !slots.error && (
+      {slots.data && (
         <div className="slot-grid">
-          {byDay.map(([day, list]) => (
-            <div className="slot-col" key={day}>
-              <div className="dh">
-                <div className="d">{fmtShortDay(`${day}T12:00:00Z`).split(" ")[0]}</div>
-                <div className="n">{day.slice(8)}</div>
-                <div className="small muted">{list.length ? `${list.length} free` : "No slot"}</div>
+          {days.map((d) => {
+            const list = byDay.get(d) ?? [];
+            return (
+              <div className="slot-col" key={d}>
+                <div className="dh">
+                  <div className="d">{fmtShortDay(`${d}T12:00:00Z`).split(" ")[0]}</div>
+                  <div className="n">{Number(d.slice(8))}</div>
+                  <div className="small muted">{list.length ? `${list.length} libre${list.length > 1 ? "s" : ""}` : "Aucun"}</div>
+                </div>
+                {list.map((s) => (
+                  <button key={s.start} type="button" className={`slot${picked === s.start ? " pick" : ""}`} onClick={() => onPick(s)}>{fmtTime(s.start)}</button>
+                ))}
               </div>
-              {list.map((s) => (
-                <button key={s.start} className={`slot${selected === s.start ? " pick" : ""}`} onClick={() => onSelect(s)} aria-pressed={selected === s.start}>
-                  {fmtTime(s.start)}
-                </button>
-              ))}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
+      {slots.data && slots.data.length === 0 && <p className="small muted pad" style={{ margin: 0 }}>Aucun créneau libre cette semaine : essayez la semaine suivante.</p>}
     </div>
   );
 }

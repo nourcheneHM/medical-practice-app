@@ -1,282 +1,380 @@
 import { useEffect, useState } from "react";
-import { KeyRound, Plus, ShieldAlert, Trash2, UserPlus } from "lucide-react";
-import { api, type StaffInput } from "../../services/api";
+import { CheckCircle2, Download, Plus, RotateCcw } from "lucide-react";
+import { settingsApi } from "../../services/api/account";
+import { auditApi, billingAdminApi, reportingApi } from "../../services/api/billing";
+import { download } from "../../services/download";
 import { ApiError } from "../../services/http";
-import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
-import { useAuth } from "../../contexts/AuthContext";
+import { messageFor } from "../../services/errors";
+import { useAsync, useDocumentTitle, usePaged } from "../../hooks/useAsync";
 import { useToast } from "../../contexts/ToastContext";
-import { Avatar, ConfirmDialog, Empty, ErrorBox, Loading, Modal, PageHeader } from "../../components/ui";
-import type { AuditAction, DataSubjectRequest, PracticeSettings, ReminderRule, Role, StaffAccount } from "../../types/domain";
-import { fmtDate, fmtDateTime } from "../../utils/format";
-import { t } from "../../i18n";
+import { ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pager } from "../../components/ui";
+import { BillingExport } from "../staff/Invoices";
+import { ALERT_TYPE, AUDIT_ACTION, AUDIT_TARGET, PAYMENT_METHOD, PAYMENT_STATUS, ROLE, label } from "../../i18n/labels";
+import type { Alert, BillingItem, Dataset, LedgerEntry, Settings } from "../../types/domain";
+import { addDays, fmtDateTime, fmtTnd, normalizeAmount, toInstantParam, todayKey } from "../../utils/format";
 
-// ------------------------------------------------------------------ users and roles (FR-5.1, FR-5.5)
-export function Users() {
-  useDocumentTitle("Users & roles");
+// ---------------------------------------------------------------- settings (G-10)
+
+const LIMITS: Record<keyof Settings, number> = { practiceName: 200, practiceAddress: 500, practicePhone: 30, practiceTaxId: 50, invoiceFooter: 500 };
+
+/** GET/PUT /settings: PUT replaces all five fields (empty clears). */
+export function SettingsPage() {
+  useDocumentTitle("Paramètres du cabinet");
   const toast = useToast();
-  const list = useAsync(() => api.listUsers(), []);
-  const [creating, setCreating] = useState(false);
-  const [confirm, setConfirm] = useState<{ user: StaffAccount; patch: { role?: Role; enabled?: boolean }; text: string } | null>(null);
+  const s = useAsync(() => settingsApi.get(), []);
+  const [f, setF] = useState<Record<keyof Settings, string> | null>(null);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (s.data) setF({ practiceName: s.data.practiceName ?? "", practiceAddress: s.data.practiceAddress ?? "", practicePhone: s.data.practicePhone ?? "", practiceTaxId: s.data.practiceTaxId ?? "", invoiceFooter: s.data.invoiceFooter ?? "" });
+  }, [s.data]);
 
-  async function apply() {
-    if (!confirm) return;
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!f) return;
     setBusy(true);
+    setErrors({});
+    const clean = (v: string) => (v.trim() ? v.trim() : null);
     try {
-      await api.updateUser(confirm.user.id, confirm.patch);
-      toast("Account updated. A role change takes effect within 15 minutes.");
-      setConfirm(null);
-      list.reload();
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Update failed.", true);
-      setConfirm(null);
+      await settingsApi.save({ practiceName: clean(f.practiceName), practiceAddress: clean(f.practiceAddress), practicePhone: clean(f.practicePhone), practiceTaxId: clean(f.practiceTaxId), invoiceFooter: clean(f.invoiceFooter) });
+      toast("Paramètres enregistrés.");
+      s.reload();
+    } catch (err) {
+      if (err instanceof ApiError) setErrors(err.fieldErrors);
+      toast(messageFor(err), true);
     } finally {
       setBusy(false);
     }
   }
 
+  const input = (k: keyof Settings, lbl: string, hint?: string) => (
+    <Field label={lbl} hint={hint ?? `${LIMITS[k]} caractères max.`} error={errors[k]}>
+      {k === "invoiceFooter" || k === "practiceAddress" ? <textarea maxLength={LIMITS[k]} value={f![k]} onChange={(e) => setF({ ...f!, [k]: e.target.value })} /> : <input maxLength={LIMITS[k]} value={f![k]} onChange={(e) => setF({ ...f!, [k]: e.target.value })} />}
+    </Field>
+  );
+
   return (
     <div>
-      <PageHeader title="Users & roles" sub="Staff accounts. Patients create their own account. The last administrator cannot be disabled or demoted."
-        actions={<button className="btn" onClick={() => setCreating(true)}><UserPlus size={16} /> New staff account</button>} />
-      <div className="card">
-        {list.loading && <Loading />}
-        {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
-        {list.data && (
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>State</th><th>Last login</th><th /></tr></thead>
-              <tbody>
-                {list.data.map((u) => {
-                  const locked = !!u.lockedUntil && Date.parse(u.lockedUntil) > Date.now();
-                  return (
-                    <tr key={u.id}>
-                      <td><div className="person"><Avatar first={u.firstName} last={u.lastName} /><b>{u.firstName} {u.lastName}</b></div></td>
-                      <td className="muted">{u.email}</td>
-                      <td>
-                        <select value={u.role} aria-label={`Role of ${u.firstName} ${u.lastName}`} onChange={(e) => setConfirm({ user: u, patch: { role: e.target.value as Role }, text: `Change the role of ${u.firstName} ${u.lastName} to ${t(`role.${e.target.value as Role}`)}? Only doctors can access medical content.` })}>
-                          {(["DOCTOR", "SECRETARY", "ADMIN"] as Role[]).map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}
-                        </select>
-                      </td>
-                      <td>{!u.enabled ? <span className="chip c-grey">Disabled</span> : locked ? <span className="chip c-bad">Locked</span> : !u.emailVerified ? <span className="chip c-blue">Unverified</span> : <span className="chip c-ok">Active</span>}</td>
-                      <td>{u.lastLoginAt ? fmtDateTime(u.lastLoginAt) : "-"}</td>
-                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                        {locked && <button className="btn ghost small" onClick={async () => { await api.unlockUser(u.id); toast("Account unlocked."); list.reload(); }}><KeyRound size={14} /> Unlock</button>}
-                        <button className="btn ghost small" style={u.enabled ? { color: "var(--bad)" } : undefined}
-                          onClick={() => setConfirm({ user: u, patch: { enabled: !u.enabled }, text: u.enabled ? `Disable the account of ${u.firstName} ${u.lastName}? They can no longer log in; their history stays complete.` : `Re-enable the account of ${u.firstName} ${u.lastName}?` })}>
-                          {u.enabled ? "Disable" : "Enable"}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      <PageHeader title="Paramètres du cabinet" sub="Informations reprises sur les factures et les reçus. Réservé à l'administrateur." />
+      {s.loading && !f && <Loading />}
+      {s.error && <ErrorBox error={s.error} onRetry={s.reload} />}
+      {f && (
+        <form className="card pad form" style={{ maxWidth: 720 }} onSubmit={save}>
+          {input("practiceName", "Nom du cabinet")}
+          {input("practiceAddress", "Adresse")}
+          <div className="form-grid">
+            {input("practicePhone", "Téléphone", "Chiffres, espaces, + ( ) . -")}
+            {input("practiceTaxId", "Matricule fiscal")}
           </div>
-        )}
-      </div>
-      {creating && <NewStaff onClose={() => setCreating(false)} onCreated={() => { setCreating(false); list.reload(); }} />}
-      {confirm && <ConfirmDialog title="Confirm the change" message={confirm.text} confirmLabel="Confirm" danger={confirm.patch.enabled === false} busy={busy} onConfirm={apply} onCancel={() => setConfirm(null)} />}
-    </div>
-  );
-}
-
-function NewStaff({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
-  const toast = useToast();
-  const [f, setF] = useState<StaffInput>({ firstName: "", lastName: "", email: "", phone: "", role: "SECRETARY", specialty: "" });
-  const [busy, setBusy] = useState(false);
-  async function save() {
-    setBusy(true);
-    try {
-      await api.createUser(f);
-      toast(`Account created. ${f.firstName} chooses their password with "Forgot your password".`);
-      onCreated();
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Creation failed.", true);
-    } finally {
-      setBusy(false);
-    }
-  }
-  const valid = f.firstName.trim() && f.lastName.trim() && /^\S+@\S+\.\S+$/.test(f.email);
-  return (
-    <Modal title="New staff account" onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Cancel</button><button className="btn" onClick={save} disabled={!valid || busy}>Create</button></>}>
-      <div className="form">
-        <div className="form-grid">
-          <label className="field">First name<input value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} /></label>
-          <label className="field">Last name<input value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} /></label>
-        </div>
-        <label className="field">Email<input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-        <div className="form-grid">
-          <label className="field">Phone<input type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
-          <label className="field">Role<select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as StaffInput["role"] })}><option value="DOCTOR">Doctor</option><option value="SECRETARY">Secretary</option><option value="ADMIN">Administrator</option></select></label>
-        </div>
-        {f.role === "DOCTOR" && <label className="field">Specialty<input value={f.specialty} onChange={(e) => setF({ ...f, specialty: e.target.value })} placeholder="General practitioner" /></label>}
-        <p className="small muted">No password is set here. Never send a password by email or chat.</p>
-      </div>
-    </Modal>
-  );
-}
-
-// ------------------------------------------------------------------ audit log (FR-5.4, NFR-5)
-const ACTIONS: AuditAction[] = ["READ", "CREATE", "UPDATE", "DELETE", "EXPORT", "LOGIN", "LOGIN_FAILED", "ACCESS_DENIED", "ANALYTICS_QUERY"];
-
-export function AuditLog() {
-  useDocumentTitle("Audit log");
-  const [action, setAction] = useState("");
-  const [actor, setActor] = useState("");
-  const [applied, setApplied] = useState({ action: "", actor: "" });
-  const list = useAsync(() => api.auditLog({ ...applied, limit: 300 }), [applied]);
-  return (
-    <div>
-      <PageHeader title="Audit log" sub="Append-only: nobody can edit or delete an entry. It records who did what and when, never medical content." />
-      <div className="card">
-        <form className="card-head" onSubmit={(e) => { e.preventDefault(); setApplied({ action, actor }); }}>
-          <label className="field" style={{ flexDirection: "row", alignItems: "center" }}>Action
-            <select value={action} onChange={(e) => setAction(e.target.value)}><option value="">All</option>{ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}</select>
-          </label>
-          <input placeholder="Person" value={actor} onChange={(e) => setActor(e.target.value)} aria-label="Filter by person" />
-          <button className="btn secondary">Filter</button>
-          <span className="small muted right">{list.data?.length ?? 0} entries</span>
+          {input("invoiceFooter", "Pied de page des factures", "Texte simple, 500 caractères max.")}
+          <p className="small muted" style={{ margin: 0 }}>Le numéro affiché aux patients sur le site est réglé séparément (variable VITE_PRACTICE_PHONE).</p>
+          <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy}>{busy && <span className="spinner" />}Enregistrer</button>
         </form>
-        {list.loading && <Loading />}
-        {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
-        {list.data && (list.data.length ? (
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Result</th><th>Context</th></tr></thead>
-              <tbody>
-                {list.data.map((e) => (
-                  <tr key={e.id}>
-                    <td className="num">{fmtDateTime(e.occurredAt)}</td>
-                    <td>{e.actorName ?? <span className="muted">anonymous</span>}<div className="small muted">{e.actorRole ? t(`role.${e.actorRole}`) : ""}</div></td>
-                    <td><span className={`chip ${e.action === "ACCESS_DENIED" || e.action === "LOGIN_FAILED" ? "c-bad" : e.action === "READ" ? "c-blue" : "c-grey"}`}>{e.action}</span></td>
-                    <td>{e.entityType}{e.patientId && <div className="small muted">patient {e.patientId}</div>}</td>
-                    <td>{e.success ? "ok" : <span style={{ color: "var(--bad)" }}>refused</span>}</td>
-                    <td className="small muted">{e.details ? Object.entries(e.details).map(([k, v]) => `${k}: ${v}`).join(" · ") : ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : <Empty />)}
-      </div>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------ privacy requests (FR-2.8)
-export function PrivacyRequests() {
-  useDocumentTitle("Privacy requests");
-  const toast = useToast();
-  const list = useAsync(() => api.listRequests(), []);
-  const [confirm, setConfirm] = useState<{ r: DataSubjectRequest; outcome: "COMPLETED" | "REJECTED" } | null>(null);
-  async function handle() {
-    if (!confirm) return;
-    try {
-      await api.handleRequest(confirm.r.id, confirm.outcome);
-      toast(confirm.outcome === "COMPLETED" ? "Request completed and recorded." : "Request rejected. Tell the patient why.");
-      setConfirm(null);
-      list.reload();
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Failed.", true);
-    }
-  }
-  return (
-    <div>
-      <PageHeader title="Privacy requests" sub="GDPR export and erasure requests. Check the identity of the person before processing." />
-      <div className="card">
-        {list.loading && <Loading />}
-        {list.error && <div className="pad"><ErrorBox error={list.error} /></div>}
-        {list.data && (list.data.length ? (
-          <div className="table-wrap"><table className="table"><thead><tr><th>Requested</th><th>Patient</th><th>Type</th><th>Status</th><th /></tr></thead><tbody>
-            {list.data.map((r) => (
-              <tr key={r.id}>
-                <td>{fmtDate(r.requestedAt)}</td><td>{r.patientName}</td><td>{r.type === "EXPORT" ? "Data export" : "Erasure"}</td>
-                <td><span className={`chip ${r.status === "PENDING" ? "c-blue" : r.status === "COMPLETED" ? "c-ok" : "c-grey"}`}>{r.status.toLowerCase()}</span>{r.completedAt && <div className="small muted">{fmtDate(r.completedAt)}</div>}</td>
-                <td style={{ textAlign: "right" }}>{r.status === "PENDING" && (<>
-                  <button className="btn ghost small" onClick={() => setConfirm({ r, outcome: "COMPLETED" })}>Complete</button>
-                  <button className="btn ghost small" style={{ color: "var(--bad)" }} onClick={() => setConfirm({ r, outcome: "REJECTED" })}>Reject</button></>)}
-                </td>
-              </tr>
-            ))}
-          </tbody></table></div>
-        ) : <Empty text="No request." />)}
-      </div>
-      {confirm && (
-        <ConfirmDialog title={confirm.outcome === "COMPLETED" ? `Complete the ${confirm.r.type === "EXPORT" ? "export" : "erasure"}?` : "Reject the request?"} confirmLabel={confirm.outcome === "COMPLETED" ? "Complete" : "Reject"}
-          danger={confirm.r.type === "ERASURE" && confirm.outcome === "COMPLETED"} onCancel={() => setConfirm(null)} onConfirm={handle}
-          message={confirm.r.type === "ERASURE" && confirm.outcome === "COMPLETED" ? "Identifying details are removed and medical data anonymised. Invoices are kept for the legal period. This cannot be undone." : "The outcome is recorded with the date and your name."} />
       )}
     </div>
   );
 }
 
-// ------------------------------------------------------------------ practice settings and reminder rules
-export function SettingsPage() {
-  useDocumentTitle("Practice settings");
-  const toast = useToast();
-  const { user } = useAuth();
-  const settings = useAsync(() => api.getSettings(), []);
-  const rules = useAsync(() => api.getReminderRules(), []);
-  const [s, setS] = useState<PracticeSettings | null>(null);
-  const [r, setR] = useState<Omit<ReminderRule, "id">[]>([]);
-  useEffect(() => { if (settings.data) setS(settings.data); }, [settings.data]);
-  useEffect(() => { if (rules.data) setR(rules.data.map(({ offsetMinutes, channel, active }) => ({ offsetMinutes, channel, active }))); }, [rules.data]);
+// ---------------------------------------------------------------- audit (G-12)
 
-  async function saveSettings() {
-    if (!s) return;
-    try {
-      await api.saveSettings(s);
-      toast("Settings saved. New values apply to new actions.");
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Save failed.", true);
-    }
-  }
-  async function saveRules() {
-    try {
-      await api.saveReminderRules(r);
-      toast("Reminder rules saved. They apply to reminders not created yet.");
-      rules.reload();
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Save failed.", true);
-    }
-  }
-  if (!s) return settings.error ? <ErrorBox error={settings.error} /> : <Loading />;
-  const num = (k: keyof PracticeSettings, label: string, hint: string, min: number) => (
-    <label className="field">{label}<span className="hint">{hint}</span><input type="number" min={min} value={s[k] as number} onChange={(e) => setS({ ...s, [k]: Number(e.target.value) })} /></label>
-  );
+const ACTIONS = ["READ", "CREATE", "UPDATE", "DELETE", "DOWNLOAD", "ASSIGN", "REVOKE", "LINK", "INTEGRITY_FAILURE", "ISSUE", "CANCEL", "RECORD_PAYMENT", "CORRECT_PAYMENT", "RESOLVE_ALERT", "EXPORT", "WEBHOOK"];
+
+/** GET /audit (metadata only, audit page without totalPages). Each consultation of the log is itself audited: no auto-refresh. */
+export function AuditLog() {
+  useDocumentTitle("Journal d'audit");
+  const today = todayKey();
+  const [from, setFrom] = useState(addDays(today, -7));
+  const [to, setTo] = useState(today);
+  const [action, setAction] = useState("");
+  const [targetType, setTargetType] = useState("");
+  const [patientId, setPatientId] = useState("");
+  const [actorId, setActorId] = useState("");
+  const [applied, setApplied] = useState({ from, to, action, targetType, patientId, actorId });
+  const list = usePaged((page) => auditApi.list({
+    from: toInstantParam(applied.from), to: toInstantParam(addDays(applied.to, 1)), action: applied.action || undefined, targetType: applied.targetType || undefined,
+    patientId: applied.patientId.trim() || undefined, actorId: applied.actorId.trim() || undefined, page, size: 50,
+  }), [applied]);
 
   return (
     <div>
-      <PageHeader title="Practice settings" sub={`Only the administrator can change them (${user?.firstName}). Every change is recorded in the audit log.`} />
-      <div className="grid cols-2" style={{ alignItems: "start" }}>
-        <div className="card pad form">
-          <h2>General</h2>
-          <label className="field">Practice name<span className="hint">Shown in the application and in every email and SMS.</span><input value={s.practiceName} onChange={(e) => setS({ ...s, practiceName: e.target.value })} /></label>
-          <label className="field">Time zone<input value={s.timezone} disabled /></label>
-          {num("cancellationDeadlineHours", "Cancellation deadline (hours)", "Patients can cancel or reschedule online until this many hours before. 0 = until the start.", 0)}
-          {num("retentionYears", "Data retention (years)", "Confirm the legal period before changing it.", 1)}
-          {num("sessionTimeoutMinutes", "Session timeout (minutes)", "Security setting for inactive sessions.", 1)}
-          <button className="btn" onClick={saveSettings} style={{ alignSelf: "flex-start" }}>Save settings</button>
-        </div>
-        <div className="card pad form">
-          <h2>Reminder rules</h2>
-          <p className="muted small">When reminders are sent before a confirmed appointment. One rule per delay and channel.</p>
-          {r.map((rule, i) => (
-            <div className="row" key={i} style={{ alignItems: "flex-end" }}>
-              <label className="field">Hours before<input type="number" min={1} value={rule.offsetMinutes / 60} onChange={(e) => setR(r.map((x, k) => (k === i ? { ...x, offsetMinutes: Math.round(Number(e.target.value) * 60) } : x)))} /></label>
-              <label className="field">Channel<select value={rule.channel} onChange={(e) => setR(r.map((x, k) => (k === i ? { ...x, channel: e.target.value as "EMAIL" | "SMS" } : x)))}><option value="EMAIL">Email</option><option value="SMS">SMS</option></select></label>
-              <label className="check" style={{ alignItems: "center" }}><input type="checkbox" checked={rule.active} onChange={(e) => setR(r.map((x, k) => (k === i ? { ...x, active: e.target.checked } : x)))} /> Active</label>
-              <button className="iconbtn" aria-label="Remove rule" onClick={() => setR(r.filter((_, k) => k !== i))}><Trash2 size={15} /></button>
-            </div>
-          ))}
-          <div className="row">
-            <button className="btn ghost small" onClick={() => setR([...r, { offsetMinutes: 2880, channel: "EMAIL", active: true }])}><Plus size={14} /> Add a rule</button>
-            <button className="btn" onClick={saveRules}>Save rules</button>
+      <PageHeader title="Journal d'audit" sub="Qui a consulté ou modifié quoi, sans aucun contenu. Consulter ce journal est aussi enregistré." />
+      <form className="card pad filters" onSubmit={(e) => { e.preventDefault(); setApplied({ from, to, action, targetType, patientId, actorId }); }}>
+        <Field label="Du"><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label="Au"><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+        <Field label="Action"><select value={action} onChange={(e) => setAction(e.target.value)}><option value="">Toutes</option>{ACTIONS.map((a) => <option key={a} value={a}>{label(AUDIT_ACTION, a)}</option>)}</select></Field>
+        <Field label="Élément"><select value={targetType} onChange={(e) => setTargetType(e.target.value)}><option value="">Tous</option>{Object.entries(AUDIT_TARGET).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+        <Field label="Patient (identifiant)"><input value={patientId} onChange={(e) => setPatientId(e.target.value)} placeholder="UUID" /></Field>
+        <Field label="Auteur (identifiant)"><input value={actorId} onChange={(e) => setActorId(e.target.value)} placeholder="UUID" /></Field>
+        <button className="btn">Rechercher</button>
+      </form>
+      <div className="card" style={{ marginTop: 14 }}>
+        {list.loading && !list.data && <Loading />}
+        {list.error && <div className="pad"><ErrorBox error={list.error} /></div>}
+        {list.data && (list.data.content.length ? (
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>Date</th><th>Rôle</th><th>Action</th><th>Élément</th><th>Auteur</th><th>Patient</th></tr></thead>
+              <tbody>
+                {list.data.content.map((e, i) => (
+                  <tr key={`${e.occurredAt}-${i}`}>
+                    <td className="num">{fmtDateTime(e.occurredAt)}</td>
+                    <td>{label(ROLE, e.actorRole)}</td>
+                    <td><span className={`chip ${e.action === "INTEGRITY_FAILURE" ? "c-bad" : e.action === "READ" ? "c-blue" : "c-grey"}`}>{label(AUDIT_ACTION, e.action)}</span></td>
+                    <td>{label(AUDIT_TARGET, e.targetType)}</td>
+                    <td className="mono small">{e.actorId ? e.actorId.slice(0, 8) : "-"}</td>
+                    <td className="mono small">{e.patientId ? <button className="link-btn" onClick={() => { setPatientId(e.patientId!); setApplied({ ...applied, patientId: e.patientId! }); }}>{e.patientId.slice(0, 8)}</button> : "-"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div className="alert info small"><ShieldAlert size={15} /><div>Messages are fixed templates without medical details.</div></div>
-        </div>
+        ) : <Empty text="Aucun événement sur cette période." />)}
+        {list.data && <Pager {...list.data} onPage={list.setPage} />}
       </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- billing administration (G-36)
+
+type BillingTab = "items" | "ledger" | "alerts" | "export";
+
+export function BillingAdmin() {
+  useDocumentTitle("Facturation");
+  const [tab, setTab] = useState<BillingTab>("items");
+  return (
+    <div>
+      <PageHeader title="Facturation" sub="Tarifs, registre des paiements, corrections et alertes. L'administrateur ne voit pas les factures des patients." />
+      <div className="underline-tabs">
+        {([["items", "Tarifs"], ["ledger", "Registre des paiements"], ["alerts", "Alertes"], ["export", "Export CSV"]] as [BillingTab, string][]).map(([k, v]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{v}</button>)}
+      </div>
+      {tab === "items" && <PriceList />}
+      {tab === "ledger" && <Ledger />}
+      {tab === "alerts" && <Alerts />}
+      {tab === "export" && <BillingExport />}
+    </div>
+  );
+}
+
+function PriceList() {
+  const list = useAsync(() => billingAdminApi.items(), []);
+  const [editing, setEditing] = useState<BillingItem | "new" | null>(null);
+  return (
+    <div className="card">
+      <div className="card-head"><h2>Prestations et tarifs</h2><div className="spacer" /><button className="btn small" onClick={() => setEditing("new")}><Plus size={14} /> Nouvelle prestation</button></div>
+      {list.loading && <Loading />}
+      {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
+      {list.data && (list.data.length ? (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Prestation</th><th className="num">Prix</th><th>État</th><th>Modifiée</th><th /></tr></thead>
+            <tbody>
+              {list.data.map((i) => (
+                <tr key={i.id}>
+                  <td className="strong">{i.label}</td><td className="num">{fmtTnd(i.unitPrice)}</td>
+                  <td>{i.active ? <span className="chip c-ok">Active</span> : <span className="chip c-grey">Inactive</span>}</td>
+                  <td>{fmtDateTime(i.updatedAt)}</td>
+                  <td style={{ textAlign: "right" }}><button className="btn ghost small" onClick={() => setEditing(i)}>Modifier</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <Empty text="Aucune prestation : ajoutez-en pour que le secrétariat puisse facturer." />)}
+      {editing && <ItemForm item={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); list.reload(); }} />}
+    </div>
+  );
+}
+
+function ItemForm({ item, onClose, onSaved }: { item?: BillingItem; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const [lbl, setLabel] = useState(item?.label ?? "");
+  const [price, setPrice] = useState(item?.unitPrice ?? "");
+  const [active, setActive] = useState(item?.active ?? true);
+  const [busy, setBusy] = useState(false);
+  const amount = normalizeAmount(price);
+  async function save() {
+    if (!amount || !lbl.trim()) return;
+    setBusy(true);
+    try {
+      if (item) await billingAdminApi.updateItem(item.id, { label: lbl.trim(), unitPrice: amount, active });
+      else await billingAdminApi.createItem({ label: lbl.trim(), unitPrice: amount, active });
+      toast("Tarif enregistré.");
+      onSaved();
+    } catch (e) {
+      toast(messageFor(e), true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal title={item ? "Modifier la prestation" : "Nouvelle prestation"} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" onClick={save} disabled={busy || !amount || !lbl.trim()}>{busy && <span className="spinner" />}Enregistrer</button></>}>
+      <div className="form">
+        <Field label="Libellé"><input value={lbl} onChange={(e) => setLabel(e.target.value)} placeholder="Consultation" /></Field>
+        <Field label="Prix (TND)" error={price && !amount ? "Montant invalide (3 décimales max.)." : undefined}><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="50.000" /></Field>
+        <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Active (proposée lors de la facturation). Une prestation n'est jamais supprimée.</label>
+      </div>
+    </Modal>
+  );
+}
+
+function Ledger() {
+  const toast = useToast();
+  const [invoiceNumber, setInvoiceNumber] = useState("");
+  const list = usePaged((page) => billingAdminApi.ledger({ invoiceNumber: invoiceNumber.trim() || undefined, page, size: 20 }), [invoiceNumber]);
+  const [correcting, setCorrecting] = useState<LedgerEntry | null>(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function correct() {
+    if (!correcting) return;
+    setBusy(true);
+    try {
+      await billingAdminApi.correct(correcting.paymentId, reason.trim());
+      toast("Paiement corrigé.");
+      list.reload();
+    } catch (e) {
+      toast(messageFor(e), true);
+    } finally {
+      setBusy(false);
+      setCorrecting(null);
+      setReason("");
+    }
+  }
+  return (
+    <div className="card">
+      <div className="card-head"><input value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} placeholder="N° de facture (F-2026-…)" style={{ maxWidth: 260 }} aria-label="Numéro de facture" /></div>
+      {list.loading && !list.data && <Loading />}
+      {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
+      {list.data && (list.data.content.length ? (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Date</th><th>Facture</th><th>Dossier</th><th>Moyen</th><th className="num">Montant</th><th>État</th><th /></tr></thead>
+            <tbody>
+              {list.data.content.map((p) => (
+                <tr key={p.paymentId}>
+                  <td className="num">{fmtDateTime(p.paidAt)}</td><td className="num">{p.invoiceNumber}</td><td className="num">{p.patientFileNumber}</td><td>{PAYMENT_METHOD[p.method]}</td>
+                  <td className="num">{fmtTnd(p.amount, p.currency)}{p.providerAmount && <div className="small muted">{p.providerAmount} {p.providerCurrency}</div>}</td>
+                  <td><span className={`chip ${p.status === "VALID" ? "c-ok" : "c-grey"}`}>{PAYMENT_STATUS[p.status]}</span>{p.correction && <div className="small muted">{p.correction.reason}</div>}</td>
+                  <td style={{ textAlign: "right" }}>{p.status === "VALID" && p.method !== "STRIPE_CHECKOUT" && <button className="btn ghost small" onClick={() => setCorrecting(p)}><RotateCcw size={14} /> Corriger</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <Empty text="Aucun paiement." />)}
+      {list.data && <Pager {...list.data} onPage={list.setPage} />}
+      {correcting && (
+        <ConfirmDialog title="Corriger ce paiement ?" danger busy={busy} confirmDisabled={!reason.trim()} confirmLabel="Corriger" onCancel={() => setCorrecting(null)} onConfirm={correct}
+          message={`Le paiement de ${fmtTnd(correcting.amount)} sur ${correcting.invoiceNumber} ne comptera plus ; le solde de la facture augmente d'autant. Rien n'est supprimé.`}>
+          <Field label="Motif (obligatoire)"><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></Field>
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+
+function Alerts() {
+  const toast = useToast();
+  const [resolved, setResolved] = useState(false);
+  const list = useAsync(() => billingAdminApi.alerts(resolved), [resolved]);
+  const [resolving, setResolving] = useState<Alert | null>(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function resolve() {
+    if (!resolving) return;
+    setBusy(true);
+    try {
+      await billingAdminApi.resolveAlert(resolving.id, note.trim());
+      toast("Alerte traitée : la facture est débloquée.");
+      list.reload();
+    } catch (e) {
+      toast(messageFor(e), true);
+    } finally {
+      setBusy(false);
+      setResolving(null);
+      setNote("");
+    }
+  }
+  return (
+    <div className="card">
+      <div className="card-head"><div className="tabs"><button className={!resolved ? "on" : ""} onClick={() => setResolved(false)}>À traiter</button><button className={resolved ? "on" : ""} onClick={() => setResolved(true)}>Traitées</button></div></div>
+      {list.loading && <Loading />}
+      {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
+      {list.data && (list.data.length ? (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Date</th><th>Type</th><th>Facture</th><th>Dossier</th><th className="num">Montant attendu</th><th /></tr></thead>
+            <tbody>
+              {list.data.map((a) => (
+                <tr key={a.id}>
+                  <td className="num">{fmtDateTime(a.createdAt)}</td><td>{ALERT_TYPE[a.type]}</td><td className="num">{a.invoiceNumber ?? "-"}</td><td className="num">{a.patientFileNumber ?? "-"}</td>
+                  <td className="num">{a.expectedAmount ? fmtTnd(a.expectedAmount) : "-"}</td>
+                  <td style={{ textAlign: "right" }}>{a.resolvedAt ? <span className="small muted">{a.resolutionNote}</span> : <button className="btn secondary small" onClick={() => setResolving(a)}><CheckCircle2 size={14} /> Traiter</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <Empty text={resolved ? "Aucune alerte traitée." : "Aucune alerte à traiter."} />)}
+      {resolving && (
+        <ConfirmDialog title="Traiter cette alerte ?" busy={busy} confirmDisabled={!note.trim()} confirmLabel="Marquer comme traitée" onCancel={() => setResolving(null)} onConfirm={resolve}
+          message="Vérifiez le paiement dans le tableau de bord Stripe (mode test) avant de débloquer la facture.">
+          <Field label="Note (obligatoire)"><textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} /></Field>
+        </ConfirmDialog>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- reporting CSV (G-32, optional)
+
+/** GET /reporting/datasets + /reporting/export (ADMIN): aggregates only; period required for DAY/WEEK/MONTH, forbidden for NONE, ≤ 366 days. */
+export function ReportingExport() {
+  useDocumentTitle("Export statistiques");
+  const toast = useToast();
+  const datasets = useAsync(() => reportingApi.datasets(), []);
+  const today = todayKey();
+  const [name, setName] = useState("");
+  const [from, setFrom] = useState(`${today.slice(0, 4)}-01-01`);
+  const [to, setTo] = useState(today);
+  const [busy, setBusy] = useState(false);
+  const ds: Dataset | undefined = datasets.data?.find((d) => d.name === name) ?? datasets.data?.[0];
+  const periodic = ds && ds.period !== "NONE";
+  const tooLong = periodic && (Date.parse(to) - Date.parse(from)) / 86_400_000 > 365;
+
+  async function run() {
+    if (!ds) return;
+    setBusy(true);
+    try {
+      await download("/reporting/export", periodic ? { dataset: ds.name, from, to } : { dataset: ds.name }, `statistiques-${ds.name.replace(/_/g, "-")}.csv`);
+    } catch (e) {
+      toast(messageFor(e), true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div>
+      <PageHeader title="Export statistiques" sub="Données agrégées et anonymes du cabinet, au format CSV. Les tableaux de bord sont dans Metabase." />
+      {datasets.loading && <Loading />}
+      {datasets.error && <ErrorBox error={datasets.error} onRetry={datasets.reload} />}
+      {datasets.data && ds && (
+        <div className="card pad form" style={{ maxWidth: 720 }}>
+          <Field label="Jeu de données">
+            <select value={ds.name} onChange={(e) => setName(e.target.value)}>{datasets.data.map((d) => <option key={d.name} value={d.name}>{d.name}</option>)}</select>
+          </Field>
+          <p className="muted" style={{ margin: 0 }}>{ds.description}</p>
+          {periodic ? (
+            <div className="form-grid">
+              <Field label="Du"><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
+              <Field label="Au" error={tooLong ? "366 jours au maximum." : undefined}><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+            </div>
+          ) : <p className="small muted" style={{ margin: 0 }}>Instantané à la date du jour (pas de période).</p>}
+          <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !!tooLong} onClick={run}><Download size={15} /> Télécharger le CSV</button>
+          <p className="small muted" style={{ margin: 0 }}>Aucun nom, contact ni contenu médical. Chaque export est enregistré dans le journal.</p>
+        </div>
+      )}
     </div>
   );
 }

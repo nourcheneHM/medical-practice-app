@@ -1,123 +1,105 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MailCheck, Smartphone } from "lucide-react";
-import { api, type RegisterInput } from "../../services/api";
+import { MailCheck } from "lucide-react";
+import { authApi, type RegisterInput } from "../../services/api/account";
 import { ApiError } from "../../services/http";
-import { isMock } from "../../config";
-import { getDb } from "../../services/mock/db";
+import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
+import { Field } from "../../components/ui";
+import { isValidE164, nameProblem, passwordProblem, toE164, todayKey } from "../../utils/format";
 
-const COMMON = ["password", "password1", "12345678", "123456789", "azerty123", "qwerty123", "motdepasse", "admin123"];
+type Form = { firstName: string; lastName: string; email: string; birthDate: string; phone: string; password: string; consent: boolean };
 
-/** Same rules as the backend PasswordPolicy, checked early to help the user (the backend checks again). */
-export function passwordProblem(password: string, email: string): string | null {
-  if (password.length < 8) return "The password must have at least 8 characters.";
-  if (password.length > 128) return "The password must have at most 128 characters.";
-  if (COMMON.includes(password.toLowerCase())) return "This password is too common. Choose another one.";
-  if (email && password.toLowerCase() === email.trim().toLowerCase()) return "The password must not be your email address.";
-  return null;
+/** Client-side checks mirror the backend rules (api-phase1.md); the backend checks again. */
+export function validateRegistration(f: Form): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const fn = nameProblem(f.firstName);
+  if (fn) errors.firstName = fn;
+  const ln = nameProblem(f.lastName);
+  if (ln) errors.lastName = ln;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) || f.email.length > 254) errors.email = "Adresse e-mail invalide.";
+  if (!f.birthDate || f.birthDate < "1900-01-01" || f.birthDate >= todayKey()) errors.birthDate = "Date de naissance invalide.";
+  if (f.phone.trim() && !isValidE164(toE164(f.phone))) errors.phone = "Numéro invalide (format international, ex. +216 20 123 456).";
+  const pw = passwordProblem(f.password);
+  if (pw) errors.password = pw;
+  if (!f.consent) errors.consent = "Vous devez accepter la politique de confidentialité.";
+  return errors;
 }
 
 export function Register() {
-  useDocumentTitle("Create an account");
-  const [form, setForm] = useState<RegisterInput>({ firstName: "", lastName: "", email: "", password: "", phone: "", dateOfBirth: "", consentAccepted: false });
+  useDocumentTitle("Créer un compte");
+  const [form, setForm] = useState<Form>({ firstName: "", lastName: "", email: "", birthDate: "", phone: "", password: "", consent: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<"form" | "email">("form");
-  const set = (k: keyof RegisterInput, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }));
+  const [done, setDone] = useState(false);
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const errs: Record<string, string> = {};
-    if (!form.firstName.trim()) errs.firstName = "Required.";
-    if (!form.lastName.trim()) errs.lastName = "Required.";
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) errs.email = "Enter a valid email address.";
-    if (!form.dateOfBirth || form.dateOfBirth >= new Date().toISOString().slice(0, 10)) errs.dateOfBirth = "Enter your date of birth.";
-    const pw = passwordProblem(form.password, form.email);
-    if (pw) errs.password = pw;
-    if (!form.consentAccepted) errs.consentAccepted = "You must accept the privacy notice.";
-    setErrors(errs);
-    if (Object.keys(errs).length) return;
+    const found = validateRegistration(form);
+    setErrors(found);
+    if (Object.keys(found).length) return;
     setBusy(true);
     setError(null);
+    const input: RegisterInput = {
+      email: form.email.trim(), password: form.password, firstName: form.firstName.trim(), lastName: form.lastName.trim(),
+      birthDate: form.birthDate, phone: form.phone.trim() ? toE164(form.phone) : undefined, consent: true,
+    };
     try {
-      await api.register({ ...form, phone: form.phone || undefined });
-      setStep("email");
+      await authApi.register(input);
+      setDone(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrors(err.fieldErrors ?? {});
-        setError(err.message);
-      } else setError("Registration failed.");
+      if (err instanceof ApiError && Object.keys(err.fieldErrors).length) setErrors(err.fieldErrors);
+      setError(messageFor(err));
     } finally {
       setBusy(false);
     }
   }
 
-  // Demo mode: the confirmation "email" is shown in the page instead of being sent.
-  const demoLink = isMock && step === "email" ? getDb().pendingRegistrations.find((r) => r.email === form.email.toLowerCase())?.token : undefined;
-
-  if (step !== "form") {
+  if (done) {
     return (
       <div className="auth-wrap">
         <div className="card pad auth-card form">
-          <div className="stepper" aria-label="Registration steps">
-            <div className="step done"><b>✓</b>Account</div>
-            <div className="step on"><b>2</b>Email</div>
-            <div className="step"><b>3</b>Phone</div>
-          </div>
-          {step === "email" && (
-            <>
-              <MailCheck size={34} color="var(--p)" />
-              <h1>Check your inbox</h1>
-              <p>If the address can be used, a confirmation email has been sent to <b>{form.email}</b>. Click the link to activate your account. It is valid for 24 hours.</p>
-              {demoLink && (
-                <div className="alert info"><div><b>Demo mode</b>: no email is sent. <Link to={`/verify-email?token=${demoLink}`}>Open the confirmation link</Link>.</div></div>
-              )}
-              {form.phone && (
-                <div className="alert info"><Smartphone size={16} /><div>Once logged in, verify your phone number from <b>My profile</b>: a code is sent by SMS (Firebase). It is needed for SMS reminders.</div></div>
-              )}
-              <Link to="/login" className="btn secondary">Go to the login page</Link>
-            </>
-          )}
+          <MailCheck size={34} color="var(--p)" />
+          <h1>Vérifiez votre boîte mail</h1>
+          <p>Si l'adresse <b>{form.email}</b> peut être utilisée, un e-mail de confirmation vient d'être envoyé. Cliquez sur le lien qu'il contient pour activer votre compte (valable 24 heures).</p>
+          <p className="muted small">Le cabinet rattache ensuite votre compte à votre dossier patient. Vous pourrez vérifier votre numéro de téléphone depuis « Mon compte ».</p>
+          <Link to="/login" className="btn secondary">Aller à la connexion</Link>
         </div>
       </div>
     );
   }
 
-  const field = (k: keyof RegisterInput, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}, hint?: string) => (
-    <label className="field">{label}
-      {hint && <span className="hint">{hint}</span>}
-      <input value={String(form[k] ?? "")} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errors[k]} {...props} />
-      {errors[k] && <span className="error-text">{errors[k]}</span>}
-    </label>
+  const input = (k: "firstName" | "lastName" | "email" | "birthDate" | "phone" | "password", props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <input value={form[k]} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errors[k]} {...props} />
   );
 
   return (
     <div className="auth-wrap">
-      <form className="card pad auth-card form" onSubmit={submit} noValidate style={{ maxWidth: 560 }}>
+      <form className="card pad auth-card form" onSubmit={submit} noValidate style={{ maxWidth: 580 }}>
         <div>
-          <h1>Create a patient account</h1>
-          <p className="muted">Staff accounts are created by the administrator.</p>
+          <h1>Créer un compte patient</h1>
+          <p className="muted">Les comptes du personnel sont créés par l'administrateur.</p>
         </div>
         {error && <div className="alert bad" role="alert">{error}</div>}
         <div className="form-grid">
-          {field("firstName", "First name", { autoComplete: "given-name" })}
-          {field("lastName", "Last name", { autoComplete: "family-name" })}
+          <Field label="Prénom" error={errors.firstName}>{input("firstName", { autoComplete: "given-name" })}</Field>
+          <Field label="Nom" error={errors.lastName}>{input("lastName", { autoComplete: "family-name" })}</Field>
         </div>
-        {field("email", "Email address", { type: "email", autoComplete: "email" })}
+        <Field label="Adresse e-mail" error={errors.email}>{input("email", { type: "email", autoComplete: "email" })}</Field>
         <div className="form-grid">
-          {field("dateOfBirth", "Date of birth", { type: "date" })}
-          {field("phone", "Phone (optional)", { type: "tel", autoComplete: "tel", placeholder: "+216 20 123 456" })}
+          <Field label="Date de naissance" error={errors.birthDate}>{input("birthDate", { type: "date", min: "1900-01-01", max: todayKey() })}</Field>
+          <Field label="Téléphone (facultatif)" error={errors.phone}>{input("phone", { type: "tel", autoComplete: "tel", placeholder: "+216 20 123 456" })}</Field>
         </div>
-        {field("password", "Password", { type: "password", autoComplete: "new-password" }, "At least 8 characters, not a common password, not your email.")}
+        <Field label="Mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={errors.password}>{input("password", { type: "password", autoComplete: "new-password" })}</Field>
         <label className="check">
-          <input type="checkbox" checked={form.consentAccepted} onChange={(e) => set("consentAccepted", e.target.checked)} aria-invalid={!!errors.consentAccepted} />
-          <span>I have read and I accept the <a href="#privacy" onClick={(e) => e.preventDefault()}>privacy notice</a>: the practice processes my personal and health data to provide care (GDPR, art. 9).</span>
+          <input type="checkbox" checked={form.consent} onChange={(e) => set("consent", e.target.checked)} aria-invalid={!!errors.consent} />
+          <span>J'ai lu et j'accepte la <Link to="/privacy" target="_blank">politique de confidentialité</Link> : le cabinet traite mes données personnelles et de santé pour assurer mes soins.</span>
         </label>
-        {errors.consentAccepted && <span className="error-text">{errors.consentAccepted}</span>}
-        <button className="btn block" disabled={busy}>{busy && <span className="spinner" />}Create my account</button>
-        <p className="small muted">Already registered? <Link to="/login">Log in</Link></p>
+        {errors.consent && <span className="error-text">{errors.consent}</span>}
+        <button className="btn block" disabled={busy}>{busy && <span className="spinner" />}Créer mon compte</button>
+        <p className="small muted">Déjà inscrit ? <Link to="/login">Se connecter</Link></p>
       </form>
     </div>
   );

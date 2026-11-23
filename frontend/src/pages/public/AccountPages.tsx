@@ -1,119 +1,182 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, KeyRound, MailQuestion } from "lucide-react";
-import { api } from "../../services/api";
+import { authApi } from "../../services/api/account";
 import { ApiError } from "../../services/http";
+import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
-import { passwordProblem } from "./Register";
+import { Field } from "../../components/ui";
+import { passwordProblem } from "../../utils/format";
 
-/** Landing page of the confirmation link sent by email (/verify-email?token=...). */
+/** Landing page of the confirmation link (/verify-email?token=…). The token is sent once (a used token is refused). */
 export function VerifyEmail() {
-  useDocumentTitle("Confirm your email");
+  useDocumentTitle("Confirmation de l'adresse e-mail");
   const [params] = useSearchParams();
   const [state, setState] = useState<"busy" | "ok" | "bad">("busy");
-  const [message, setMessage] = useState("");
+  const [email, setEmail] = useState("");
+  const [resent, setResent] = useState(false);
+  const sent = useRef(false);
   useEffect(() => {
-    api.verifyEmail(params.get("token") ?? "")
-      .then(() => setState("ok"))
-      .catch((e) => { setState("bad"); setMessage(e instanceof ApiError ? e.message : "Verification failed."); });
+    if (sent.current) return;
+    sent.current = true;
+    authApi.verifyEmail(params.get("token") ?? "").then(() => setState("ok")).catch(() => setState("bad"));
   }, [params]);
+
+  async function resend(e: React.FormEvent) {
+    e.preventDefault();
+    await authApi.resendVerification(email.trim()).catch(() => undefined);
+    setResent(true);
+  }
+
   return (
     <div className="auth-wrap">
       <div className="card pad auth-card form">
-        {state === "busy" && <p><span className="spinner" /> Confirming your address…</p>}
-        {state === "ok" && (<><CheckCircle2 size={34} color="var(--ok)" /><h1>Email confirmed</h1><p>Your account is active.</p><Link className="btn" to="/login">Log in</Link></>)}
-        {state === "bad" && (<><h1>Link not valid</h1><div className="alert bad">{message}</div><p className="muted">Resetting your password also confirms your address.</p><Link className="btn secondary" to="/forgot-password">Reset my password</Link></>)}
+        {state === "busy" && <p><span className="spinner" /> Confirmation de votre adresse…</p>}
+        {state === "ok" && (
+          <>
+            <CheckCircle2 size={34} color="var(--ok)" />
+            <h1>Adresse confirmée</h1>
+            <p>Votre compte est actif. Le cabinet rattache votre compte à votre dossier patient ; tant que ce n'est pas fait, la prise de rendez-vous n'est pas disponible.</p>
+            <Link className="btn" to="/login">Se connecter</Link>
+          </>
+        )}
+        {state === "bad" && (
+          <form className="form" onSubmit={resend}>
+            <h1>Lien non valide</h1>
+            <div className="alert bad">{messageFor(new ApiError(400, "INVALID_TOKEN", ""))}</div>
+            {resent ? (
+              <div className="alert ok">Si l'adresse correspond à un compte non confirmé, un nouvel e-mail vient d'être envoyé.</div>
+            ) : (
+              <>
+                <Field label="Recevoir un nouveau lien"><input type="email" placeholder="Votre adresse e-mail" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+                <button className="btn secondary" disabled={!email}>Renvoyer l'e-mail</button>
+              </>
+            )}
+            <Link to="/login">Retour à la connexion</Link>
+          </form>
+        )}
       </div>
     </div>
   );
 }
 
 export function ForgotPassword() {
-  useDocumentTitle("Forgot your password");
+  useDocumentTitle("Mot de passe oublié");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    try {
-      await api.forgotPassword(email);
-    } finally {
-      setBusy(false);
-      setSent(true); // same answer whether the account exists or not
-    }
+    await authApi.forgotPassword(email.trim()).catch(() => undefined);
+    setBusy(false);
+    setSent(true); // 202 in every case: never reveal whether the account exists
   }
   return (
     <div className="auth-wrap">
       <form className="card pad auth-card form" onSubmit={submit}>
         <MailQuestion size={32} color="var(--p)" />
-        <h1>Forgot your password?</h1>
+        <h1>Mot de passe oublié ?</h1>
         {sent ? (
-          <div className="alert ok">If an account exists, an email has been sent. The link is valid for 1 hour and also unlocks a locked account.</div>
+          <div className="alert ok">Si un compte existe pour cette adresse, un e-mail vient d'être envoyé. Le lien est valable 60 minutes.</div>
         ) : (
           <>
-            <p className="muted">Enter your email address. We will send you a link to choose a new password.</p>
-            <label className="field">Email address<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-            <button className="btn block" disabled={busy || !email}>{busy && <span className="spinner" />}Send the link</button>
+            <p className="muted">Indiquez votre adresse e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+            <Field label="Adresse e-mail"><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+            <button className="btn block" disabled={busy || !email}>{busy && <span className="spinner" />}Envoyer le lien</button>
           </>
         )}
-        <Link to="/login">Back to login</Link>
+        <Link to="/login">Retour à la connexion</Link>
       </form>
     </div>
   );
 }
 
+/** /reset-password?token=…[&setup=1]: setup=1 is a new staff member choosing a first password. */
 export function ResetPassword() {
-  useDocumentTitle("Choose a new password");
   const [params] = useSearchParams();
+  const setup = params.get("setup") === "1";
+  useDocumentTitle(setup ? "Définissez votre mot de passe" : "Nouveau mot de passe");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const problem = password ? passwordProblem(password) : null;
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const problem = passwordProblem(password, "");
-    if (problem) return setError(problem);
+    if (passwordProblem(password)) return setError(passwordProblem(password));
+    if (password !== confirm) return setError("Les deux mots de passe sont différents.");
     setBusy(true);
     setError(null);
     try {
-      await api.resetPassword(params.get("token") ?? "", password);
+      await authApi.resetPassword(params.get("token") ?? "", password);
       setDone(true);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Reset failed.");
+      setError(err instanceof ApiError && err.fieldErrors.newPassword ? err.fieldErrors.newPassword : messageFor(err));
     } finally {
       setBusy(false);
     }
   }
+
   return (
     <div className="auth-wrap">
       <form className="card pad auth-card form" onSubmit={submit}>
         <KeyRound size={32} color="var(--p)" />
-        <h1>Choose a new password</h1>
+        <h1>{setup ? "Définissez votre mot de passe" : "Choisissez un nouveau mot de passe"}</h1>
         {done ? (
-          <><div className="alert ok">Your password has been changed. You have been signed out on every device.</div><Link className="btn" to="/login">Log in</Link></>
+          <>
+            <div className="alert ok">{setup ? "Votre mot de passe est enregistré. Votre compte est prêt." : "Votre mot de passe a été changé. Vous avez été déconnecté de tous vos appareils."}</div>
+            <Link className="btn" to="/login">Se connecter</Link>
+          </>
         ) : (
           <>
+            {setup && <p className="muted">Bienvenue ! Choisissez le mot de passe de votre compte professionnel.</p>}
             {error && <div className="alert bad" role="alert">{error}</div>}
-            <label className="field">New password<span className="hint">At least 8 characters, not a common password.</span>
+            <Field label="Nouveau mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={problem ?? undefined}>
               <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-            </label>
-            <button className="btn block" disabled={busy || !password}>{busy && <span className="spinner" />}Change my password</button>
+            </Field>
+            <Field label="Confirmez le mot de passe"><input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></Field>
+            <button className="btn block" disabled={busy || !password || !confirm}>{busy && <span className="spinner" />}Enregistrer</button>
           </>
         )}
       </form>
+    </div>
+  );
+}
+
+/** Static privacy notice (G-34: consent is recorded at registration; no consent-management screen). */
+export function PrivacyNotice() {
+  useDocumentTitle("Confidentialité");
+  return (
+    <div className="pub-main" style={{ maxWidth: 820 }}>
+      <div className="card pad form">
+        <h1>Politique de confidentialité</h1>
+        <p>Le cabinet traite vos données personnelles et de santé dans le seul but d'organiser et d'assurer vos soins : prise de rendez-vous, dossier médical, facturation et envoi des e-mails liés à vos rendez-vous.</p>
+        <h3>Qui voit quoi</h3>
+        <ul className="list">
+          <li>Vos données médicales sont réservées aux médecins qui vous suivent, et à vous-même. Elles sont chiffrées.</li>
+          <li>Le secrétariat gère vos coordonnées, vos rendez-vous et vos factures, sans accès au contenu médical.</li>
+          <li>L'administration gère les comptes et les paramètres, sans accès à votre dossier.</li>
+          <li>Chaque consultation de votre dossier est enregistrée : vous voyez qui l'a consulté depuis « Mon dossier médical ».</li>
+        </ul>
+        <h3>Vos droits</h3>
+        <p>Vous pouvez demander l'accès, la rectification ou l'effacement de vos données en vous adressant au cabinet. Vos coordonnées de contact se modifient aussi depuis « Mes coordonnées ».</p>
+        <p className="muted small">Le consentement donné à l'inscription est enregistré avec la version de cette politique.</p>
+      </div>
     </div>
   );
 }
 
 export function NotFound() {
-  useDocumentTitle("Page not found");
+  useDocumentTitle("Page introuvable");
   return (
     <div className="auth-wrap">
       <div className="card pad auth-card form" style={{ textAlign: "center" }}>
-        <h1>Page not found</h1>
-        <p className="muted">The page you asked for does not exist.</p>
-        <Link className="btn" to="/">Go to the home page</Link>
+        <h1>Page introuvable</h1>
+        <p className="muted">La page demandée n'existe pas.</p>
+        <Link className="btn" to="/">Retour à l'accueil</Link>
       </div>
     </div>
   );

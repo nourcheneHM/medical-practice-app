@@ -5,15 +5,16 @@ import { Loading } from "../components/ui";
 import type { Role } from "../types/domain";
 
 /**
- * Hides pages from the wrong roles. This is for navigation only: the backend (and the mock) checks the role and the
- * ownership again on every request, so hiding a page is never the security barrier.
+ * Navigation only: the backend checks the role and the scope on every request, so hiding a page is never the protection.
+ * A pending forced password change sends every page to /account/password.
  */
-export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
+export function RequireRole({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   const { user, ready } = useAuth();
   const location = useLocation();
-  if (!ready) return <Loading label="Restoring your session…" />;
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  if (!roles.includes(user.role)) return <Navigate to={homeFor(user.role)} replace />;
+  if (!ready) return <Loading label="Vérification de la session…" />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  if (user.mustChangePassword && location.pathname !== "/account/password") return <Navigate to="/account/password" replace />;
+  if (roles && !roles.includes(user.role)) return <Navigate to={homeFor(user.role)} replace />;
   return <>{children}</>;
 }
 
@@ -21,6 +22,6 @@ export function RequireRole({ roles, children }: { roles: Role[]; children: Reac
 export function GuestOnly({ children }: { children: ReactNode }) {
   const { user, ready } = useAuth();
   if (!ready) return <Loading />;
-  if (user) return <Navigate to={homeFor(user.role)} replace />;
+  if (user) return <Navigate to={user.mustChangePassword ? "/account/password" : homeFor(user.role)} replace />;
   return <>{children}</>;
 }

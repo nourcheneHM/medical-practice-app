@@ -1,116 +1,152 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Search, UserPlus } from "lucide-react";
-import { api, type PatientInput } from "../../services/api";
+import { doctorsApi, patientsApi } from "../../services/api/people";
 import { ApiError } from "../../services/http";
-import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
+import { messageFor } from "../../services/errors";
+import { useDocumentTitle, usePaged } from "../../hooks/useAsync";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
-import { Avatar, Empty, ErrorBox, Loading, Modal, PageHeader } from "../../components/ui";
-import { age } from "../../utils/format";
+import { Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pager } from "../../components/ui";
+import type { PatientInput, PatientSecretaryView } from "../../types/domain";
+import { age, fmtLocalDate, isValidE164, nameProblem, toE164, todayKey } from "../../utils/format";
 
 export function Patients() {
   useDocumentTitle("Patients");
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [params, setParams] = useSearchParams();
-  const [q, setQ] = useState(params.get("q") ?? "");
+  const location = useLocation();
+  const isSecretary = user?.role === "SECRETARY";
+  const [q, setQ] = useState(((location.state as { q?: string } | null)?.q ?? "").trim());
+  const [archived, setArchived] = useState(false);
   const [creating, setCreating] = useState(false);
-  const list = useAsync(() => api.searchPatients(params.get("q") ?? ""), [params]);
+  const list = usePaged(
+    (page) => (isSecretary ? patientsApi.list({ q: q.trim() || undefined, active: !archived, page, size: 20 }) : doctorsApi.myPatients({ q: q.trim() || undefined, page, size: 20 })),
+    [q, archived, isSecretary],
+  );
 
   return (
     <div>
-      <PageHeader title="Patients" sub={user?.role === "DOCTOR" ? "Your patients: those with at least one appointment with you." : "All patient files. Medical content is reserved to doctors."}
-        actions={<button className="btn" onClick={() => setCreating(true)}><UserPlus size={16} /> New patient</button>} />
+      <PageHeader title="Patients" sub={isSecretary ? "Dossiers administratifs du cabinet. Aucun contenu médical ici." : "Les patients que vous suivez (attribution ou rendez-vous)."}
+        actions={isSecretary && <button className="btn" onClick={() => setCreating(true)}><UserPlus size={16} /> Nouveau patient</button>} />
       <div className="card">
-        <form className="card-head" role="search" onSubmit={(e) => { e.preventDefault(); setParams(q ? { q } : {}); }}>
-          <div className="search" style={{ position: "relative", flex: 1, maxWidth: 420 }}>
-            <Search size={16} style={{ position: "absolute", left: 11, top: 11, color: "var(--faint)" }} />
-            <label className="sr-only" htmlFor="patient-q">Search by name or phone</label>
-            <input id="patient-q" style={{ width: "100%", paddingLeft: 34 }} placeholder="Name or phone number" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
-          <button className="btn secondary">Search</button>
-          <span className="small muted right">{list.data ? `${list.data.length} patients` : ""}</span>
-        </form>
-        {list.loading && <Loading />}
+        <div className="card-head">
+          <div className="input-icon" style={{ flex: 1, maxWidth: 420 }}><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={isSecretary ? "Nom, n° de dossier, téléphone, e-mail…" : "Nom ou n° de dossier…"} aria-label="Rechercher" /></div>
+          {isSecretary && (
+            <div className="tabs">
+              <button className={!archived ? "on" : ""} onClick={() => setArchived(false)}>Actifs</button>
+              <button className={archived ? "on" : ""} onClick={() => setArchived(true)}>Archivés</button>
+            </div>
+          )}
+        </div>
+        {list.loading && !list.data && <Loading />}
         {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
-        {list.data && (list.data.length ? (
+        {list.data && (list.data.content.length ? (
           <div className="table-wrap">
             <table className="table">
-              <thead><tr><th>Patient</th><th>Age</th><th>Phone</th><th>Email</th><th>Account</th></tr></thead>
+              <thead><tr><th>Patient</th><th>Dossier</th><th>Naissance</th>{isSecretary && <><th>Téléphone</th><th>Compte en ligne</th></>}</tr></thead>
               <tbody>
-                {list.data.map((p) => (
+                {list.data.content.map((p) => (
                   <tr key={p.id} className="clickable" onClick={() => navigate(`/app/patients/${p.id}`)}>
-                    <td><div className="person"><Avatar first={p.firstName} last={p.lastName} /><b>{p.lastName.toUpperCase()} {p.firstName}</b></div></td>
-                    <td>{age(p.dateOfBirth)}</td>
-                    <td className="num">{p.phone}</td>
-                    <td className="muted">{p.email}</td>
-                    <td>{p.userId ? <span className="chip c-ok">Online</span> : <span className="chip c-grey">Desk only</span>}</td>
+                    <td className="strong">{p.lastName.toUpperCase()} {p.firstName}</td>
+                    <td className="num">{p.fileNumber}</td>
+                    <td>{fmtLocalDate(p.birthDate)} <span className="small muted">({age(p.birthDate)} ans)</span></td>
+                    {isSecretary && <><td className="muted">{(p as PatientSecretaryView).phone ?? "-"}</td><td>{(p as PatientSecretaryView).linked ? <span className="chip c-ok">Oui</span> : <span className="chip c-grey">Non</span>}</td></>}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        ) : <Empty text="No patient matches this search." />)}
+        ) : <Empty text={q ? "Aucun patient ne correspond." : "Aucun patient."} />)}
+        {list.data && <Pager {...list.data} onPage={list.setPage} />}
       </div>
-      {creating && <PatientForm onClose={() => setCreating(false)} onSaved={(id) => navigate(`/app/patients/${id}`)} />}
+      {creating && <PatientForm onClose={() => setCreating(false)} onSaved={(p) => { setCreating(false); navigate(`/app/patients/${p.id}`); }} />}
     </div>
   );
 }
 
-/** Create or edit the administrative file of a patient (identity and contact, no medical content). */
-export function PatientForm({ initial, id, onClose, onSaved }: { initial?: PatientInput; id?: string; onClose: () => void; onSaved: (id: string) => void }) {
-  const toast = useToast();
-  const [f, setF] = useState<PatientInput>(initial ?? { firstName: "", lastName: "", dateOfBirth: "", gender: undefined, phone: "", email: "", address: "", emergencyContact: "" });
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const set = (k: keyof PatientInput, v: string) => setF((x) => ({ ...x, [k]: v || undefined }));
+type FormState = { firstName: string; lastName: string; birthDate: string; phone: string; email: string; addressLine: string; city: string; postalCode: string };
 
-  async function save() {
-    const e: Record<string, string> = {};
-    if (!f.firstName?.trim()) e.firstName = "Required.";
-    if (!f.lastName?.trim()) e.lastName = "Required.";
-    if (!f.dateOfBirth) e.dateOfBirth = "Required.";
-    if (f.email && !/^\S+@\S+\.\S+$/.test(f.email)) e.email = "Invalid email.";
-    setErrors(e);
-    if (Object.keys(e).length) return;
+/** Create (with the mandatory consent box) or edit a patient file (SECRETARY). 409 DUPLICATE_PATIENT asks before resending with confirmDuplicate. */
+export function PatientForm({ patient, onClose, onSaved }: { patient?: PatientSecretaryView; onClose: () => void; onSaved: (p: PatientSecretaryView) => void }) {
+  const toast = useToast();
+  const [f, setF] = useState<FormState>({
+    firstName: patient?.firstName ?? "", lastName: patient?.lastName ?? "", birthDate: patient?.birthDate ?? "", phone: patient?.phone ?? "",
+    email: patient?.email ?? "", addressLine: patient?.addressLine ?? "", city: patient?.city ?? "", postalCode: patient?.postalCode ?? "",
+  });
+  const [consent, setConsent] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [duplicates, setDuplicates] = useState<string[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+
+  async function save(confirmDuplicate = false) {
+    const found: Record<string, string> = {};
+    const fn = nameProblem(f.firstName), ln = nameProblem(f.lastName);
+    if (fn) found.firstName = fn;
+    if (ln) found.lastName = ln;
+    if (!f.birthDate || f.birthDate < "1900-01-01" || f.birthDate >= todayKey()) found.birthDate = "Date de naissance invalide.";
+    if (f.phone.trim() && !isValidE164(toE164(f.phone))) found.phone = "Numéro invalide (format international).";
+    if (!patient && !consent) found.consentRecorded = "Le consentement du patient est obligatoire.";
+    setErrors(found);
+    if (Object.keys(found).length) return;
+    const clean = (s: string) => (s.trim() ? s.trim() : null);
+    const input: PatientInput = {
+      firstName: f.firstName.trim(), lastName: f.lastName.trim(), birthDate: f.birthDate, phone: f.phone.trim() ? toE164(f.phone) : null,
+      email: clean(f.email), addressLine: clean(f.addressLine), city: clean(f.city), postalCode: clean(f.postalCode), confirmDuplicate: confirmDuplicate || undefined,
+    };
     setBusy(true);
+    setError(null);
     try {
-      const p = id ? await api.updatePatient(id, f) : await api.createPatient(f);
-      toast(id ? "Patient file updated." : "Patient file created.");
-      onSaved(p.id);
+      const saved = patient ? await patientsApi.update(patient.id, input) : await patientsApi.create({ ...input, consentRecorded: true });
+      toast(patient ? "Dossier mis à jour." : `Dossier ${saved.fileNumber} créé.`);
+      onSaved(saved);
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "Save failed.", true);
+      if (err instanceof ApiError && err.code === "DUPLICATE_PATIENT") setDuplicates((err.extra.duplicateFileNumbers as string[] | undefined) ?? []);
+      else {
+        if (err instanceof ApiError) setErrors(err.fieldErrors);
+        setError(messageFor(err));
+      }
     } finally {
       setBusy(false);
     }
   }
 
-  const input = (k: keyof PatientInput, label: string, type = "text") => (
-    <label className="field">{label}
-      <input type={type} value={(f[k] as string) ?? ""} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errors[k]} />
-      {errors[k] && <span className="error-text">{errors[k]}</span>}
-    </label>
-  );
-
   return (
-    <Modal title={id ? "Edit patient file" : "New patient"} onClose={onClose} footer={
-      <><button className="btn secondary" onClick={onClose}>Cancel</button><button className="btn" onClick={save} disabled={busy}>{busy && <span className="spinner" />}Save</button></>
+    <Modal title={patient ? `Modifier le dossier ${patient.fileNumber}` : "Nouveau dossier patient"} wide onClose={onClose} footer={
+      <><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" onClick={() => save()} disabled={busy}>{busy && <span className="spinner" />}{patient ? "Enregistrer" : "Créer le dossier"}</button></>
     }>
       <div className="form">
-        <div className="form-grid">{input("firstName", "First name")}{input("lastName", "Last name")}</div>
+        {error && <div className="alert bad" role="alert">{error}</div>}
+        {duplicates && (
+          <div className="alert warn" role="alert">
+            <div>
+              <b>Un dossier existe déjà avec les mêmes nom, prénom et date de naissance{duplicates.length ? ` : ${duplicates.join(", ")}` : ""}.</b>
+              <div>Est-ce bien une autre personne ?</div>
+              <div className="row" style={{ marginTop: 8 }}>
+                <button className="btn small" onClick={() => { setDuplicates(null); save(true); }} disabled={busy}>Oui, c'est une autre personne</button>
+                <button className="btn secondary small" onClick={() => setDuplicates(null)}>Non, vérifier</button>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="form-grid">
-          {input("dateOfBirth", "Date of birth", "date")}
-          <label className="field">Gender
-            <select value={f.gender ?? ""} onChange={(e) => set("gender", e.target.value)}>
-              <option value="">Not given</option><option value="FEMALE">Female</option><option value="MALE">Male</option><option value="OTHER">Other</option>
-            </select>
-          </label>
+          <Field label="Prénom" error={errors.firstName}><input value={f.firstName} onChange={set("firstName")} /></Field>
+          <Field label="Nom" error={errors.lastName}><input value={f.lastName} onChange={set("lastName")} /></Field>
+          <Field label="Date de naissance" error={errors.birthDate}><input type="date" min="1900-01-01" max={todayKey()} value={f.birthDate} onChange={set("birthDate")} /></Field>
+          <Field label="Téléphone de contact" error={errors.phone}><input type="tel" value={f.phone} onChange={set("phone")} placeholder="+216 20 123 456" /></Field>
+          <Field label="E-mail" error={errors.email}><input type="email" maxLength={254} value={f.email} onChange={set("email")} /></Field>
+          <Field label="Adresse" error={errors.addressLine}><input maxLength={200} value={f.addressLine} onChange={set("addressLine")} /></Field>
+          <Field label="Code postal" error={errors.postalCode}><input maxLength={20} value={f.postalCode} onChange={set("postalCode")} /></Field>
+          <Field label="Ville" error={errors.city}><input maxLength={100} value={f.city} onChange={set("city")} /></Field>
         </div>
-        <div className="form-grid">{input("phone", "Phone", "tel")}{input("email", "Email", "email")}</div>
-        {input("address", "Address")}
-        {input("emergencyContact", "Emergency contact")}
-        <p className="small muted">Data minimisation: collect only what the practice needs. The national ID is entered at the desk and stored encrypted.</p>
+        {!patient && (
+          <>
+            <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> <span><b>Le patient a donné son consentement</b> au traitement de ses données personnelles et de santé.</span></label>
+            {errors.consentRecorded && <span className="error-text">{errors.consentRecorded}</span>}
+          </>
+        )}
       </div>
     </Modal>
   );

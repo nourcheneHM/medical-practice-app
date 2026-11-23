@@ -1,140 +1,113 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { AlertTriangle, BellRing, CheckCircle2, FileWarning, ShieldCheck } from "lucide-react";
-import { api } from "../../services/api";
-import { ApiError } from "../../services/http";
+import { Link } from "react-router-dom";
+import { AlertTriangle, BarChart3, ClipboardList, ExternalLink, Link2, MailWarning, Receipt, Settings, UserCog, UsersRound } from "lucide-react";
+import { appointmentsApi } from "../../services/api/scheduling";
+import { billingAdminApi, notificationsApi } from "../../services/api/billing";
+import { adminPeopleApi } from "../../services/api/people";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useAuth } from "../../contexts/AuthContext";
-import { useToast } from "../../contexts/ToastContext";
-import { AnalyticsAssistant } from "../../components/ai/AnalyticsAssistant";
-import { AppointmentChip, Avatar, Empty, ErrorBox, Kpi, Loading } from "../../components/ui";
+import { AppointmentChip, Empty, ErrorBox, Loading } from "../../components/ui";
+import { AppointmentModal } from "../../components/staff/AppointmentModal";
 import type { Appointment } from "../../types/domain";
-import { fmtPercent, fmtTime, todayKey } from "../../utils/format";
+import { addDays, fmtTime, toInstantParam, todayKey } from "../../utils/format";
+import { config } from "../../config";
 
-const pts = (a: number, b: number) => `${Math.abs((a - b) * 100).toFixed(1)} pts`;
-
+/** Operational home (G-32: no statistics in the application; dashboards live in Metabase). */
 export function Dashboard() {
-  useDocumentTitle("Dashboard");
+  useDocumentTitle("Accueil");
   const { user } = useAuth();
-  const toast = useToast();
-  const navigate = useNavigate();
-  const today = todayKey();
-  const kpis = useAsync(() => api.kpis(), []);
-  const agenda = useAsync(() => api.agenda({ from: today, to: today }), [today]);
-  const [view, setView] = useState<"all" | "upcoming">("all");
-  const isSecretary = user?.role === "SECRETARY";
-  const isAdmin = user?.role === "ADMIN";
-  const now = Date.now();
-
-  const rows = (agenda.data ?? []).filter((a) => a.status !== "CANCELLED" && (view === "all" || Date.parse(a.end) > now));
-
-  async function setStatus(a: Appointment, status: Appointment["status"]) {
-    try {
-      await api.setAppointmentStatus(a.id, status);
-      toast(`Appointment of ${a.patientName} marked as ${status.toLowerCase().replace("_", "-")}.`);
-      agenda.reload();
-      kpis.reload();
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Change failed.", true);
-    }
-  }
-
-  const k = kpis.data;
+  if (user?.role === "ADMIN") return <AdminHome />;
   return (
     <div className="dash">
-      <div className="stack" style={{ minWidth: 0 }}>
-        {kpis.error && <ErrorBox error={kpis.error} onRetry={kpis.reload} />}
-        <div className="grid cols-4">
-          <Kpi label="Appointments today" value={k?.appointmentsToday ?? "…"} unit={k ? `/ ${k.slotsToday} slots` : undefined} progress={k ? k.appointmentsToday / Math.max(1, k.slotsToday) : 0} />
-          <Kpi label="No-show rate · 30 days" value={k ? fmtPercent(k.noShowRate30) : "…"}
-            trend={k ? `${k.noShowRate30 <= k.noShowRatePrev30 ? "▼" : "▲"} ${pts(k.noShowRate30, k.noShowRatePrev30)} vs previous 30 days` : undefined}
-            trendTone={k && k.noShowRate30 > k.noShowRatePrev30 ? "bad" : "good"} />
-          <Kpi label="Occupancy this week" value={k ? fmtPercent(k.occupancyWeek, 0) : "…"}
-            trend={k ? `${k.occupancyWeek >= k.occupancyPrevWeek ? "▲" : "▼"} ${pts(k.occupancyWeek, k.occupancyPrevWeek)} vs last week` : undefined} />
-          <Kpi label={user?.role === "DOCTOR" ? "My revenue · this month" : "Revenue · this month"} value={k ? Math.round(k.revenueMonth).toLocaleString("en-GB") : "…"} unit="TND"
-            trend={k ? (k.overdueInvoices ? `${k.overdueInvoices} invoices overdue` : "No overdue invoice") : undefined} trendTone={k?.overdueInvoices ? "warn" : "good"} />
-        </div>
-
-        <section className="card">
-          <div className="card-head">
-            <h2>Today's agenda</h2>
-            <div className="tabs" role="tablist">
-              <button className={view === "all" ? "on" : ""} onClick={() => setView("all")}>All day</button>
-              <button className={view === "upcoming" ? "on" : ""} onClick={() => setView("upcoming")}>Upcoming</button>
-            </div>
-            <div className="spacer" />
-            <Link to="/app/agenda">Open agenda →</Link>
-          </div>
-          {agenda.loading && <Loading />}
-          {agenda.error && <div className="pad"><ErrorBox error={agenda.error} onRetry={agenda.reload} /></div>}
-          {agenda.data && (rows.length ? (
-            <div className="table-wrap">
-              <table className="table">
-                <thead><tr><th>Time</th><th>Patient</th><th>Type</th>{user?.role !== "DOCTOR" && <th>Doctor</th>}<th>Status</th><th /></tr></thead>
-                <tbody>
-                  {rows.map((a) => {
-                    const inProgress = a.status === "CONFIRMED" && Date.parse(a.start) <= now && Date.parse(a.end) > now;
-                    const [first, ...rest] = a.patientName.split(" ");
-                    return (
-                      <tr key={a.id} className={inProgress ? "hl" : undefined}>
-                        <td className="strong num">{fmtTime(a.start)}</td>
-                        <td>
-                          <div className="person">
-                            <Avatar first={first} last={rest.join(" ")} />
-                            <span>{isAdmin ? "Patient" : a.patientName}</span>
-                            {!isAdmin && a.tags?.map((t) => <span className="tag" key={t}>{t}</span>)}
-                          </div>
-                        </td>
-                        <td>{a.typeName}</td>
-                        {user?.role !== "DOCTOR" && <td className="muted">{a.doctorName}</td>}
-                        <td><AppointmentChip status={a.status} inProgress={inProgress} /></td>
-                        <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                          {user?.role === "DOCTOR" && a.status !== "NO_SHOW" && (
-                            <button className="btn ghost small" onClick={() => navigate(`/app/patients/${a.patientId}${a.status === "COMPLETED" ? "" : `?consult=${a.id}`}`)}>
-                              {inProgress ? "Open record" : a.status === "COMPLETED" ? "Record" : "Brief"}
-                            </button>
-                          )}
-                          {isSecretary && a.status === "SCHEDULED" && <button className="btn ghost small" onClick={() => setStatus(a, "CONFIRMED")}>Confirm</button>}
-                          {isSecretary && a.status === "CONFIRMED" && Date.parse(a.start) < now && <button className="btn ghost small" style={{ color: "var(--bad)" }} onClick={() => setStatus(a, "NO_SHOW")}>No-show</button>}
-                          {isSecretary && a.status === "COMPLETED" && <Link className="btn ghost small" to={`/app/invoices?patient=${a.patientId}`}>Invoice</Link>}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          ) : <Empty text="No appointment today." />)}
-          {isAdmin && <p className="small muted pad" style={{ paddingTop: 0 }}>The administrator sees the agenda without patient names.</p>}
-        </section>
+      <TodayAgenda />
+      <div className="stack">
+        {user?.role === "SECRETARY" && <SecretaryTasks />}
+        {config.metabaseUrl && (
+          <a className="card pad tile" href={config.metabaseUrl} target="_blank" rel="noopener noreferrer">
+            <div className="row"><BarChart3 size={18} color="var(--p)" /><b>Statistiques</b><ExternalLink size={14} className="right" /></div>
+            <p className="muted" style={{ marginTop: 8 }}>Vos tableaux de bord dans Metabase (connexion avec votre compte Metabase).</p>
+          </a>
+        )}
       </div>
-
-      {isSecretary ? <SecretaryTodo /> : <AnalyticsAssistant />}
     </div>
   );
 }
 
-function SecretaryTodo() {
+function TodayAgenda() {
+  const { user } = useAuth();
   const today = todayKey();
-  const upcoming = useAsync(() => api.agenda({ from: today, to: today.slice(0, 8) + "31" }), [today]);
-  const failed = useAsync(() => api.listNotifications("FAILED"), []);
-  const overdue = useAsync(() => api.listInvoices({ status: "OVERDUE" }), []);
-  const requests = useAsync(() => api.listRequests(), []);
-  const toConfirm = (upcoming.data ?? []).filter((a) => a.status === "SCHEDULED").length;
-  const item = (icon: React.ReactNode, label: string, count: number | undefined, to: string) => (
-    <Link to={to} className="row" style={{ padding: "12px 0", borderBottom: "1px solid var(--bd)", color: "inherit", fontWeight: 500 }}>
-      {icon}<span style={{ flex: 1 }}>{label}</span>
-      {count === undefined ? <span className="spinner" /> : <span className={`chip ${count ? "c-warn" : "c-ok"}`}>{count}</span>}
-    </Link>
-  );
+  const list = useAsync(() => appointmentsApi.list({ from: toInstantParam(today), to: toInstantParam(addDays(today, 1)) }), [today]);
+  const [open, setOpen] = useState<Appointment | null>(null);
+  const items = (list.data ?? []).filter((a) => a.status !== "ANNULE").sort((a, b) => a.start.localeCompare(b.start));
   return (
-    <section className="card pad">
-      <h2 style={{ marginBottom: 6 }}>To do</h2>
-      {item(<CheckCircle2 size={18} color="var(--blue)" />, "Bookings to confirm", upcoming.data ? toConfirm : undefined, "/app/agenda")}
-      {item(<BellRing size={18} color="var(--bad)" />, "Failed reminders", failed.data?.length, "/app/notifications")}
-      {item(<FileWarning size={18} color="var(--warn)" />, "Overdue invoices", overdue.data?.length, "/app/invoices?status=OVERDUE")}
-      {item(<ShieldCheck size={18} color="var(--p)" />, "Pending privacy requests", requests.data?.filter((r) => r.status === "PENDING").length, "/app/requests")}
-      <div className="alert info small" style={{ marginTop: 14 }}><AlertTriangle size={15} /><div>As a secretary you manage files, the agenda and billing. Medical content is reserved to doctors.</div></div>
-    </section>
+    <div className="card">
+      <div className="card-head"><h2>Rendez-vous du jour</h2><span className="chip c-grey">{items.length}</span><div className="spacer" /><Link to="/app/agenda">Ouvrir l'agenda →</Link></div>
+      {list.loading && <Loading />}
+      {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
+      {list.data && (items.length ? (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>Heure</th><th>Patient</th>{user?.role === "SECRETARY" && <th>Médecin</th>}<th>Statut</th></tr></thead>
+            <tbody>
+              {items.map((a) => (
+                <tr key={a.id} className="clickable" onClick={() => setOpen(a)}>
+                  <td className="strong num">{fmtTime(a.start)}</td>
+                  <td>{a.patient ? `${a.patient.lastName.toUpperCase()} ${a.patient.firstName}` : "-"}<div className="small muted">{a.patient?.fileNumber}</div></td>
+                  {user?.role === "SECRETARY" && <td className="muted">Dr {a.doctor.lastName}</td>}
+                  <td><AppointmentChip status={a.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <Empty text="Aucun rendez-vous aujourd'hui." />)}
+      {open && <AppointmentModal a={open} onClose={() => setOpen(null)} onChanged={list.reload} />}
+    </div>
+  );
+}
+
+function SecretaryTasks() {
+  const failed = useAsync(() => notificationsApi.list({ status: "FAILED", size: 1 }), []);
+  const alerts = useAsync(() => billingAdminApi.alerts(false), []);
+  return (
+    <div className="card">
+      <div className="card-head"><h2>À traiter</h2></div>
+      <div className="task-list">
+        <Link to="/app/notifications" state={{ status: "FAILED" }}><MailWarning size={18} color="var(--bad)" /><span>E-mails en échec</span><b>{failed.data?.totalElements ?? "…"}</b></Link>
+        <Link to="/app/invoices" state={{ tab: "alerts" }}><AlertTriangle size={18} color="var(--warn)" /><span>Alertes de paiement non traitées</span><b>{alerts.data ? alerts.data.length : alerts.error ? "-" : "…"}</b></Link>
+      </div>
+    </div>
+  );
+}
+
+function AdminHome() {
+  const links = useAsync(() => adminPeopleApi.pendingLinks({ size: 1 }), []);
+  const alerts = useAsync(() => billingAdminApi.alerts(false), []);
+  const tiles: [string, string, React.ReactNode, string, React.ReactNode?][] = [
+    ["/app/users", "Utilisateurs", <UserCog key="i" size={18} color="var(--p)" />, "Comptes du personnel, rôles, médecins."],
+    ["/app/patient-links", "Comptes à rattacher", <Link2 key="i" size={18} color="var(--p)" />, "Comptes patients en attente de leur dossier.", links.data ? <span className="chip c-warn">{links.data.totalElements}</span> : null],
+    ["/app/assignments", "Attributions", <UsersRound key="i" size={18} color="var(--p)" />, "Quel médecin suit quel patient."],
+    ["/app/billing", "Facturation", <Receipt key="i" size={18} color="var(--p)" />, "Tarifs, paiements, corrections et alertes.", alerts.data?.length ? <span className="chip c-bad">{alerts.data.length} alerte{alerts.data.length > 1 ? "s" : ""}</span> : null],
+    ["/app/audit", "Journal d'audit", <ClipboardList key="i" size={18} color="var(--p)" />, "Qui a consulté ou modifié quoi (métadonnées)."],
+    ["/app/settings", "Paramètres du cabinet", <Settings key="i" size={18} color="var(--p)" />, "Nom, adresse, téléphone, mentions des factures."],
+  ];
+  return (
+    <div>
+      <div className="page-head"><div><h1>Administration</h1><div className="sub">L'administrateur n'a accès ni aux rendez-vous, ni aux dossiers médicaux, ni aux factures des patients.</div></div></div>
+      <div className="grid cols-3">
+        {tiles.map(([to, title, icon, text, badge]) => (
+          <Link key={to} to={to} className="card pad tile">
+            <div className="row">{icon}<b>{title}</b><span className="right">{badge}</span></div>
+            <p className="muted" style={{ marginTop: 8 }}>{text}</p>
+          </Link>
+        ))}
+        {config.metabaseUrl && (
+          <a className="card pad tile" href={config.metabaseUrl} target="_blank" rel="noopener noreferrer">
+            <div className="row"><BarChart3 size={18} color="var(--p)" /><b>Statistiques</b><ExternalLink size={14} className="right" /></div>
+            <p className="muted" style={{ marginTop: 8 }}>Tableau de bord du cabinet dans Metabase.</p>
+          </a>
+        )}
+      </div>
+    </div>
   );
 }
