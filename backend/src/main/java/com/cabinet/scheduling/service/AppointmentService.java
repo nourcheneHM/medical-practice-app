@@ -150,7 +150,10 @@ public class AppointmentService {
 
     /**
      * CONFIRME → TERMINE | ABSENT (after the start) | ANNULE (before the start); PLANIFIE → CONFIRME | ANNULE (before
-     * the start). Terminal states never change. Secretary: all appointments; doctor: own.
+     * the start). Terminal states never change. Secretary: all appointments; doctor: own. Patient: cancellation
+     * (ANNULE) of their own PLANIFIE/CONFIRME appointment only, at least 24 hours before the start
+     * ({@link PatientCancellationPolicy}); other targets 403, other patients' appointments 404, terminal statuses 409
+     * INVALID_STATUS_TRANSITION, later than 24 hours before the start 409 CANCELLATION_TOO_LATE.
      */
     @Transactional
     public Appointment changeStatus(UUID id, AppointmentStatus target) {
@@ -159,6 +162,9 @@ public class AppointmentService {
         Instant now = clock.instant();
         boolean started = !now.isBefore(appointment.getStartAt());
         AppointmentStatus from = appointment.getStatus();
+        if (caller.role() == Role.PATIENT) {
+            requirePatientCancellation(appointment, from, target, now);
+        }
         boolean allowed = switch (from) {
             case PLANIFIE -> (target == AppointmentStatus.CONFIRME || target == AppointmentStatus.ANNULE) && !started;
             case CONFIRME -> (target == AppointmentStatus.ANNULE && !started)
@@ -226,6 +232,25 @@ public class AppointmentService {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /** Checked on the locked row, so a concurrent change by staff is seen before deciding. */
+    private static void requirePatientCancellation(Appointment appointment, AppointmentStatus from,
+                                                   AppointmentStatus target, Instant now) {
+        if (target != AppointmentStatus.ANNULE) {
+            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.ACCESS_DENIED,
+                    "Patients can only cancel their own appointments.");
+        }
+        if (from != AppointmentStatus.CONFIRME && from != AppointmentStatus.PLANIFIE) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.INVALID_STATUS_TRANSITION,
+                    "Cannot change this appointment from " + from + " to " + target + " now.");
+        }
+        if (!PatientCancellationPolicy.allows(appointment.getStartAt(), now)) {
+            throw ApiException.conflict(ErrorCode.CANCELLATION_TOO_LATE,
+                            "Online cancellation is possible until 24 hours before the appointment. "
+                                    + "Please call the practice.")
+                    .with("cancellableUntil", PatientCancellationPolicy.cancellableUntil(appointment.getStartAt()));
+        }
+    }
 
     private Appointment lockInScope(UUID id, AuthenticatedUser caller) {
         Appointment appointment = appointments.findByIdForUpdate(id)

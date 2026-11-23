@@ -20,13 +20,17 @@ class AppointmentLifecycleIT extends SchedulingTestSupport {
         clock.advance(Duration.between(clock.instant(), instant));
     }
 
+    /**
+     * Staff cancel before the start. Since 23 nov. 2026 patients may cancel their own appointments 24 hours ahead
+     * (PatientCancellationIT); another patient still cannot touch this appointment.
+     */
     @Test
-    void cancellationOnlyBeforeTheStartByStaffNeverByThePatient() throws Exception {
+    void cancellationOnlyBeforeTheStartByStaffAndNeverByAnotherPatient() throws Exception {
         UserAccount doctor = workingDoctor();
         UserAccount patient = linkedPatient();
         String id = bookAsSecretary(doctor, profileOf(patient), at(3, "09:00"));
 
-        setStatus(bearer(patient), id, "ANNULE").andExpect(status().isForbidden());
+        setStatus(bearer(linkedPatient()), id, "ANNULE").andExpect(status().isNotFound());
         setStatus(bearer(activeUser(Role.ADMIN)), id, "ANNULE").andExpect(status().isForbidden());
         setStatus(bearer(doctor), id, "ANNULE")
                 .andExpect(status().isOk())

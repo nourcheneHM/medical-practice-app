@@ -12,8 +12,16 @@ Audience: Member 2 (frontend), Member 3 (API review). Live contract: Swagger UI 
 3. **Someone else may have just taken the slot**: on `409 SLOT_CONFLICT`, refresh the slots and let the user pick again.
    `409 PATIENT_OVERLAP` means the patient already has an appointment at that time (with any doctor).
 4. **Pending accounts** (`409 PATIENT_PROFILE_PENDING`): same message as in Phase 2; the patient cannot book yet.
-5. **Patients cannot cancel or move** their appointments: show the practice's phone number instead (from the
-   confirmation e-mail or the settings known to staff).
+5. **Patients may cancel their own appointment until 24 hours before its start** (rule of 23 nov. 2026, replacing
+   "patients cannot cancel"), whoever booked it: `PATCH /appointments/{id}/status` with `{"status": "ANNULE"}`.
+   * Exactly 24 hours before the start is still allowed; later answers **409 `CANCELLATION_TOO_LATE`** with
+     `cancellableUntil` (the last allowed instant, ISO UTC). The limit is computed on instants: show it converted to
+     Africa/Tunis time, never compute it from local dates.
+   * Show the "Annuler" button only while `now ≤ start − 24 h` and the status is `CONFIRME` (hide it otherwise), ask for
+     confirmation, and still handle 409 `CANCELLATION_TOO_LATE` (the backend decides, e.g. when the page was left open).
+     After the limit, tell the patient to call the practice, using the frontend setting `VITE_PRACTICE_PHONE`
+     (decision B-03: no backend endpoint provides the practice phone to patients).
+   * Patients **cannot move** an appointment, nor set any other status (403).
 6. **Unavailability workflow** (doctor or secretary): call `.../unavailabilities/preview` (or try to save); if
    `conflictingAppointments` is not empty, display them, let staff cancel or reschedule each one, then save again. The
    server never cancels or moves an appointment by itself, and refuses the save while one conflict remains.
@@ -66,6 +74,7 @@ Changing the working hours never cancels or moves existing appointments.
 | `GET /appointments` | PATIENT (own), DOCTOR (own agenda), SECRETARY (all) | `from`, `to` (≤ 62 days), `doctorId?`, `patientId?`, `status?` | 200 list (FullCalendar events source) | 400 |
 | `GET /appointments/{id}` | same scope | – | 200 | 404 outside the scope |
 | `PATCH /appointments/{id}/status` | SECRETARY, DOCTOR (own) | `status`: `ANNULE` (before the start), `TERMINE` or `ABSENT` (after the start) | 200 | **409 `INVALID_STATUS_TRANSITION`**; 404 |
+| | PATIENT (own) | `status`: `ANNULE` only, at least 24 hours before the start | 200 (patient view) | **409 `CANCELLATION_TOO_LATE`** (+ `cancellableUntil`); 409 `INVALID_STATUS_TRANSITION` (already cancelled, done or absent); 403 (any other status); 404 (not the patient's appointment) |
 | `PATCH /appointments/{id}/reschedule` | SECRETARY (time and doctor), DOCTOR (own, time only) | `startAt`, `doctorId?` (secretary only) | 200 (same `id`) | 409 `SLOT_UNAVAILABLE`, `SLOT_CONFLICT`, `PATIENT_OVERLAP`, `INVALID_STATUS_TRANSITION` (not `CONFIRME` or already started); 403 (doctor changing the doctor) |
 | `GET /appointments/{id}/history` | SECRETARY, DOCTOR (own) | – | 200 `[{changeType, changedAt, changedBy, previous, next}]` | 404 |
 

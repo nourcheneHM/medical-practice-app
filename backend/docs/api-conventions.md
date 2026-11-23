@@ -7,11 +7,67 @@ Audience: Member 2 (frontend), Member 3 (API review and backend testing).
 * Instants are ISO-8601 UTC (`2026-11-18T09:30:00Z`); dates are `YYYY-MM-DD`. The practice timezone is `Africa/Tunis`.
 * Phone numbers are E.164 (`+21612345678`).
 * Authentication: see `auth.md`. Authorization is always enforced by the backend.
-* Lists are paged: `{ content, page, size, totalElements, totalPages }`, query `page` (from 0) and `size` (max 100).
+* Lists are either **paged** or **plain JSON arrays**, depending on the endpoint: see "Lists" below. Never assume one
+  or the other.
 * `POST` that creates a resource answers 201 with a `Location` header; actions without a body answer 204; requests whose
   outcome is deliberately not revealed (registration, resend, forgot password) answer 202.
 * The live contract is the OpenAPI document: `http://localhost:8080/swagger-ui.html` (dev profile). Endpoints per phase:
-  `api-phase1.md` … `api-phase6.md`.
+  `api-phase1.md` … `api-phase7.md`.
+
+## Lists: paged vs plain arrays
+Verified on 23 nov. 2026 against the controllers and the generated OpenAPI document (`/v3/api-docs`).
+
+**Paged responses** come in two shapes. The query parameters are `page` (from 0, default 0) and `size` (default and
+maximum per endpoint below); a value outside the limits answers 400 `VALIDATION_FAILED`.
+
+* **Page**: `{ "content": [...], "page": 0, "size": 20, "totalElements": 42, "totalPages": 3 }`
+* **Audit page** (no `totalPages`; compute it as `ceil(totalElements / size)`): `{ "content": [...], "page": 0,
+  "size": 50, "totalElements": 42 }`
+
+| Endpoint | Role | Shape | `size` default / max |
+|---|---|---|---|
+| `GET /users` | ADMIN | Page | 20 / 100 |
+| `GET /patients` | SECRETARY | Page | 20 / 100 |
+| `GET /doctors/me/patients` | DOCTOR | Page | 20 / 100 |
+| `GET /admin/patients` | ADMIN | Page | 20 / 100 |
+| `GET /patient-links` | ADMIN | Page | 20 / 100 |
+| `GET /assignments` | ADMIN | Page | 20 / 100 |
+| `GET /patients/{patientId}/consultations` | DOCTOR | Page | 20 / 100 |
+| `GET /patients/{patientId}/prescriptions` | DOCTOR | Page | 20 / 100 |
+| `GET /patients/{patientId}/documents` | DOCTOR | Page | 20 / 100 |
+| `GET /patients/me/consultations` | PATIENT | Page | 20 / 100 |
+| `GET /patients/me/prescriptions` | PATIENT | Page | 20 / 100 |
+| `GET /patients/me/documents` | PATIENT | Page | 20 / 100 |
+| `GET /notifications` | SECRETARY | Page | 20 / 100 |
+| `GET /invoices` | SECRETARY | Page | 20 / 100 |
+| `GET /billing/payments` (ledger) | ADMIN | Page | 20 / 100 |
+| `GET /audit` | ADMIN | **Audit page** | 50 / 200 |
+| `GET /patients/me/access-log` | PATIENT | **Audit page** | 50 / 200 |
+
+**Plain JSON arrays** (no `page`/`size` parameters, the whole list at once):
+
+| Endpoint | Role | Element | Notes |
+|---|---|---|---|
+| `GET /doctors` | any authenticated | doctor | active doctors |
+| `GET /doctors/{doctor}/slots` | PATIENT, DOCTOR, SECRETARY | `{start, end}` | `from`/`to` range ≤ 31 days |
+| `GET /doctors/{doctor}/working-hours`, `PUT` (same) | DOCTOR (own), SECRETARY | `{dayOfWeek, startTime, endTime}` | the whole week |
+| `GET /doctors/{doctor}/unavailabilities` | DOCTOR (own), SECRETARY | `{id, doctorId, startAt, endAt}` | `from`/`to` |
+| `GET /appointments` | PATIENT (own), DOCTOR (own), SECRETARY | appointment (view by role) | `from`/`to` range ≤ 62 days |
+| `GET /appointments/{id}/history` | DOCTOR (own), SECRETARY | change | oldest first |
+| `GET /appointments/{id}/notifications` | DOCTOR (own), SECRETARY | notification | oldest first |
+| `GET /patients/{patientId}/history-entries` | DOCTOR | history entry | |
+| `GET /patients/me/history-entries` | PATIENT | history entry (patient view) | |
+| `GET /history-entries/{id}/revisions` | DOCTOR | revision | |
+| `GET /consultations/{id}/revisions` | DOCTOR | revision | |
+| `GET /billing/items` | SECRETARY, ADMIN | price list item | `active` filter |
+| `GET /billing/alerts` | SECRETARY, ADMIN | alert | newest first |
+| `GET /patients/me/invoices` | PATIENT | invoice list item | |
+| `GET /reporting/datasets` | ADMIN | `{name, period, description}` | |
+
+**Objects that contain arrays** (not lists themselves): `POST /doctors/{doctor}/unavailabilities/preview` →
+`{ "conflictingAppointments": [...] }`; `GET /patients/{patientId}/medical-record` and `GET /patients/me/medical-record`
+→ an object with `historyEntries`, `consultations`, `prescriptions`, `documents` arrays (latest items only; use the
+list endpoints above for more); `GET /invoices/{id}` → `lines`, `payments`, `attempts`, `alerts` arrays.
 
 ## Errors: RFC 7807 problem+json
 Every error, whether raised by a controller or by the security layer, has `Content-Type: application/problem+json`:
@@ -71,6 +127,7 @@ Phase 3 (appointments):
 | 409 | `PATIENT_OVERLAP` | The patient already has an appointment at that time, with any doctor |
 | 409 | `INVALID_STATUS_TRANSITION` | Status change not allowed (or not at that time), or reschedule of an appointment that is not confirmed or already started |
 | 409 | `UNAVAILABILITY_CONFLICT` | Upcoming appointments overlap the requested unavailability; body has `conflictingAppointments` |
+| 409 | `CANCELLATION_TOO_LATE` | A patient cancels their own appointment less than 24 hours before its start (or after it); body has `cancellableUntil` (ISO instant) |
 
 Phase 4 (medical records):
 

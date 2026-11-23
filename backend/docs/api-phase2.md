@@ -17,6 +17,11 @@ Audience: Member 2 (frontend), Member 3 (API review). Live contract: Swagger UI 
    `"consentRecorded": true` (the request is refused otherwise).
 6. **No delete button**: profiles are archived/restored (`PATCH /patients/{id}/active`).
 7. Phones are E.164 (`+21612345678`), as in Phase 1.
+8. **The patient-file `phone` is not the account phone** (decision of 23 nov. 2026). It is the number the practice uses
+   to contact the patient, edited by the secretary (`PUT /patients/{id}`) and by the patient in their own contact details
+   (`PUT /patients/me`). It is never verified and never changes the account phone (`User.phone`, verified by Firebase
+   OTP, `api-phase1.md` "Two phone numbers"), nor is it changed by it. Exception: a file created automatically at the
+   patient's e-mail verification starts with the account phone given at registration (one-time copy).
 
 ## Patient views (exact fields)
 

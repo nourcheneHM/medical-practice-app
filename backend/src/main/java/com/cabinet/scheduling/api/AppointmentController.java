@@ -117,9 +117,11 @@ public class AppointmentController {
     }
 
     @PatchMapping("/{id}/status")
-    @PreAuthorize("hasAnyRole('SECRETARY', 'DOCTOR')")
+    @PreAuthorize("hasAnyRole('SECRETARY', 'DOCTOR', 'PATIENT')")
     @Operation(summary = "Cancel (before the start) or mark TERMINE/ABSENT (after the start)",
-            description = "409 INVALID_STATUS_TRANSITION otherwise. Doctors: own appointments.")
+            description = "409 INVALID_STATUS_TRANSITION otherwise. Doctors: own appointments. Patients: ANNULE only, "
+                    + "own appointments, at least 24 hours before the start (409 CANCELLATION_TOO_LATE with "
+                    + "cancellableUntil; 403 for another status; 404 for another patient's appointment).")
     public Object changeStatus(@PathVariable UUID id, @Valid @RequestBody StatusRequest request) {
         return view(appointments.changeStatus(id, request.status()));
     }

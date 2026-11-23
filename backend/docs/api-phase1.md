@@ -67,6 +67,24 @@ Audience: Member 2 (frontend), Member 3 (API review). Live, always-current contr
 
 The frontend and the backend must use the **same Firebase project**. For development use Firebase's fictional test numbers (no SMS sent).
 
+### Two phone numbers for a patient (decision of 23 nov. 2026)
+A patient has two **independent** phone numbers:
+
+| | Account phone | Patient-file phone |
+|---|---|---|
+| Field | `User.phone` (`GET/PUT /users/me`; admin `PATCH /users/{id}`) | `phone` of the patient file (`api-phase2.md`) |
+| Purpose | The person's account; the only number verified by Firebase OTP (`phoneVerified`) | Used by the practice to contact the patient |
+| Edited by | The account holder (`PUT /users/me`) and an admin (`PATCH /users/{id}`) | The secretary (`PUT /patients/{id}`); the patient for their own contact details (`PUT /patients/me`) |
+| Verified | Yes, `POST /auth/phone/verify`; a change or a clear resets `phoneVerified` | Never (no verification flag) |
+
+* Changing one **never** changes the other, in either direction. There is no synchronisation.
+* Only once, when the e-mail verification of a new patient account **creates** a new patient file (no matching file
+  existed), the file's phone is initialised with the account phone given at registration. From then on they are
+  independent. Linking an account to an existing file never copies anything.
+* Frontend: show and edit the account phone (with its verification status and the OTP flow) on the **account** screen;
+  show and edit the patient-file phone in the **patient file** (secretary) and in the patient's **contact details**
+  (`/patients/me`), without any verification badge.
+
 ## My account (`/api/v1/users/me`, any authenticated role)
 
 | Endpoint | Body | Success | Errors |
