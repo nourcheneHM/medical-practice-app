@@ -10,18 +10,26 @@ import java.time.ZoneOffset;
 public class MutableClock extends Clock {
 
     private volatile Duration offset = Duration.ZERO;
+    private volatile Instant frozen;
 
     public void advance(Duration amount) {
         offset = offset.plus(amount);
     }
 
+    /** Stops the clock at {@code instant} (exact boundary tests) until {@link #reset()}. */
+    public void freezeAt(Instant instant) {
+        frozen = instant;
+    }
+
     public void reset() {
         offset = Duration.ZERO;
+        frozen = null;
     }
 
     @Override
     public Instant instant() {
-        return Instant.now().plus(offset);
+        Instant f = frozen;
+        return f != null ? f : Instant.now().plus(offset);
     }
 
     @Override

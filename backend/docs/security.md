@@ -81,6 +81,9 @@ Admins create staff accounts (`POST /users`) with **no password** (`password_has
   requests for the same slot therefore run one after the other: one wins, the others get 409, never a 500. If
   PostgreSQL still aborts one as a deadlock victim (e.g. against a write made outside the service), it is retried once
   as a new transaction. The locks only order writers; the constraints above remain the final authority.
+* **Patient cancellation** (rule of 23 nov. 2026): a patient may cancel only their own appointment (others: 404), only
+  with `ANNULE` (other statuses: 403), and only until 24 hours before the start (409 `CANCELLATION_TOO_LATE`). The check
+  runs in the backend on the locked appointment row; a frontend that hides the button is only a convenience.
 * Appointments cannot be deleted and their history (`appointment_change`) cannot be modified by `cabinet_app`.
 * Appointment data is administrative (no reason for visit, no health information) and is not written to `audit_log`;
   its own history records who changed what. Admins have no access to appointments.

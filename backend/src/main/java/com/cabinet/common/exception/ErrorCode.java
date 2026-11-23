@@ -47,6 +47,8 @@ public enum ErrorCode {
     INVALID_STATUS_TRANSITION,
     SLOT_UNAVAILABLE,
     UNAVAILABILITY_CONFLICT,
+    /** A patient's own cancellation less than 24 hours before the start (rule of 23 nov. 2026). */
+    CANCELLATION_TOO_LATE,
 
     // Phase 4: medical records
     CONSULTATION_FINALIZED,

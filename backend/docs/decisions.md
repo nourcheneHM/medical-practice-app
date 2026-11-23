@@ -20,7 +20,7 @@ Backend files live in the `backend/` folder of the team repository (not connecte
 
 ## Business rules
 * New appointments are CONFIRME. Transitions: PLANIFIE→CONFIRME|ANNULE · CONFIRME→TERMINE|ABSENT|ANNULE · TERMINE/ABSENT/ANNULE are terminal. PLANIFIE stays in the enum (listed in the cahier) but no flow creates it.
-* No overlapping appointments for the same doctor **or** the same patient. No patient self-cancel/reschedule yet. Per-doctor appointment duration.
+* No overlapping appointments for the same doctor **or** the same patient. No patient self-cancel/reschedule yet (cancellation superseded on 23 nov. 2026: see "Rule change: patient cancellation"). Per-doctor appointment duration.
 * Lockout after 5 failed logins for 15 minutes (configurable).
 * One email reminder 24 h before; bookings made <24 h ahead get a confirmation only. **Three attempts in total** (initial + 2 retries, after 5 and 30 min; clarified 19 nov. 2026, Phase 5). A rare duplicate email after a server failure is acceptable.
 * Patient-account linking: automatic only with verified email and a reliable match; otherwise manual link by Admin (sees only id, name, date of birth, masked email).
@@ -96,7 +96,8 @@ a test-mode demonstration only. See "Phase 6" below.
 * The old volume `backend_pgdata` is kept unmounted and is deleted only on explicit approval. Dumps are in the git-ignored `backend/backups/`.
 
 ## Phase 3 (approved plan: `project-reference/phase-3-approved-plan.md`)
-* Appointments start `CONFIRME`; transitions and timing as in the plan §6; patients never cancel or reschedule; admins have no
+* Appointments start `CONFIRME`; transitions and timing as in the plan §6; patients never cancel or reschedule (cancellation
+  superseded on 23 nov. 2026, see "Rule change: patient cancellation"; rescheduling unchanged); admins have no
   access to appointments or schedules. Doctors book only in their own agenda, for patients they can access (confirmed 18 nov. 2026).
 * Double booking prevented by PostgreSQL exclusion constraints (`btree_gist`) per doctor and per patient; cancelled slots are freed.
 * Unavailability: conflicts are listed (`409 UNAVAILABILITY_CONFLICT` / preview), resolved explicitly by staff, never automatically;
@@ -414,3 +415,41 @@ a test-mode demonstration only. See "Phase 6" below.
   script execution); `ReportingTestSupport` is new.
 * **Tests**: `ReportingIsolationIT` (8), `ReportingRevocationIT` (7), `ReportingViewsIT` (7), `ReportingExportIT` (5),
   `ReportingCsvTest` (3); `MetabaseIT` (6, `-Pmetabase-it`).
+
+## Rule change: patient cancellation (decided 23 nov. 2026)
+* **Rule**: a patient may cancel their own appointment, whoever booked it, until **24 hours before its start**. More than
+  24 hours and exactly 24 hours: allowed; less: refused. This supersedes the Phase 3 rule "patients cannot cancel".
+  Rescheduling by patients stays forbidden; doctor and secretary permissions are unchanged.
+* **Contract**: the existing `PATCH /api/v1/appointments/{id}/status` now also accepts PATIENT, with `ANNULE` only (other
+  targets 403 `ACCESS_DENIED`); another patient's appointment 404 (same scope rule as every patient read); a cancelled,
+  done or absent appointment 409 `INVALID_STATUS_TRANSITION`; less than 24 hours before the start, or after it, 409
+  **`CANCELLATION_TOO_LATE`** (new code) with `cancellableUntil`.
+* **Time**: compared on instants (`now ≤ start − 24 h`, 86 400 seconds); no local calendar day is involved, so the
+  practice time zone (Africa/Tunis, no daylight saving time) and the caller's zone do not affect the result.
+* **Unchanged mechanics**: the row is locked (`SELECT … FOR UPDATE`) before the rule is checked, so a simultaneous staff
+  change is seen first; the cancellation writes the usual `STATUS_CHANGED` history row (`changed_by` = the patient's
+  account), queues the cancellation e-mail and cancels the pending reminder, and frees the slot. No migration: no
+  database rule depended on the role that cancels.
+* **Implementation**: `PatientCancellationPolicy` (the 24-hour limit), `AppointmentService.changeStatus` (patient checks
+  on the locked row), controller role `PATIENT` added. The reminder e-mail ("appelez le cabinet pour annuler ou
+  déplacer") stays true: it is sent 24 hours before, when online cancellation has just closed.
+* **Tests**: `PatientCancellationPolicyTest` (3), `PatientCancellationIT` (11: own appointment booked by staff or by the
+  patient, exact 24-hour boundary, 1 ms later, inside 24 h and after the start, time-zone independence, another
+  patient, other targets and rescheduling, terminal statuses, staff inside 24 h, simultaneous patient/secretary
+  cancellation). `AppointmentLifecycleIT`: the assertion "the patient's own cancellation is refused" became "another
+  patient's cancellation is refused (404)". Test support: `MutableClock.freezeAt` for exact boundaries.
+
+## Integration decisions B-01, B-02, B-03 (decided 23 nov. 2026)
+* **B-01 Lists**: the API keeps its two list formats. `api-conventions.md` "Lists: paged vs plain arrays" lists every
+  list endpoint with its shape (Page, Audit page without `totalPages`, or plain array) and its `size` default/maximum,
+  verified against the controllers and `/v3/api-docs`. No API change.
+* **B-02 Two phone numbers**: the account phone (`User.phone`) and the patient-file phone stay separate and independent.
+  The account phone belongs to the account and is the only number verified by Firebase OTP; the patient-file phone is
+  managed by the secretary and used by the practice to contact the patient (the patient can also update it in their
+  own contact details, `PUT /patients/me`, as since Phase 2; **confirmed on 23 nov. 2026: this patient edit is kept**,
+  no backend change). Changing one never changes the other. Existing behaviour
+  kept and documented: a file created automatically at a patient's e-mail verification starts with the account phone
+  given at registration (one-time copy, no later synchronisation). No code change.
+* **B-03 Practice phone for patients**: no backend endpoint. The frontend reads the public build-time variable
+  `VITE_PRACTICE_PHONE` (set by whoever builds the frontend; no value is stored in the repository) and shows it
+  whenever a patient must contact the practice: to move an appointment, and to cancel one after the 24-hour limit.
