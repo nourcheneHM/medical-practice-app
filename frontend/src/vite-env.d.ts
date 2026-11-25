@@ -1,10 +1,9 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  readonly VITE_API_MODE?: "mock" | "live";
   readonly VITE_API_URL?: string;
-  readonly VITE_ASSISTANT_LIVE?: string;
-  readonly VITE_METABASE_DASHBOARD_URL?: string;
+  readonly VITE_METABASE_URL?: string;
+  readonly VITE_PRACTICE_PHONE?: string;
   readonly VITE_FIREBASE_API_KEY?: string;
   readonly VITE_FIREBASE_AUTH_DOMAIN?: string;
   readonly VITE_FIREBASE_PROJECT_ID?: string;

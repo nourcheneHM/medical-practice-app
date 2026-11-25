@@ -1,144 +1,176 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams, useSearchParams, Link } from "react-router-dom";
-import { CreditCard, Download, Eye, Lock, ShieldCheck, XCircle } from "lucide-react";
-import { api } from "../../services/api";
-import { ApiError } from "../../services/http";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, CreditCard, Download, Hourglass, Lock } from "lucide-react";
+import { myInvoicesApi } from "../../services/api/billing";
+import { download } from "../../services/download";
+import { messageFor } from "../../services/errors";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useToast } from "../../contexts/ToastContext";
-import { Empty, ErrorBox, InvoiceChip, Loading } from "../../components/ui";
-import { InvoiceDetails } from "../../components/InvoiceDetails";
-import type { Invoice } from "../../types/domain";
-import { openInvoicePdf } from "../../utils/invoicePrint";
-import { fmtDate, fmtMoney } from "../../utils/format";
-import { isMock } from "../../config";
+import { Empty, InvoiceChip, KeyValue, Loading, PaymentStateChip } from "../../components/ui";
+import { PatientError } from "../../components/PendingProfile";
+import { PAYMENT_METHOD, PAYMENT_STATUS } from "../../i18n/labels";
+import type { PatientInvoice } from "../../types/domain";
+import { fmtDate, fmtDateTime, fmtLocalDate, fmtTnd, isZeroAmount } from "../../utils/format";
 
 export function MyInvoices() {
-  useDocumentTitle("My invoices");
-  const toast = useToast();
-  const navigate = useNavigate();
-  const list = useAsync(() => api.myInvoices(), []);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [open, setOpen] = useState<Invoice | null>(null);
-  const [params, setParams] = useSearchParams();
-  const announced = useRef<string | null>(null);
-
-  // Back from Stripe Checkout (success_url / cancel_url). The status itself comes from Stripe's webhook to the backend.
-  useEffect(() => {
-    const r = params.get("payment");
-    if (!r || announced.current === r) return;
-    announced.current = r;
-    if (r === "success") toast("Payment sent. Its status updates as soon as Stripe confirms it.");
-    else if (r === "failed") toast("The payment was declined. Nothing was charged; you can try again.", true);
-    else toast("Payment cancelled. Nothing was charged.");
-    setParams({}, { replace: true });
-  }, [params, setParams, toast]);
-
-  async function pay(id: string) {
-    setBusy(id);
-    try {
-      const { checkoutUrl } = await api.startOnlinePayment(id);
-      // Live: Stripe Checkout (hosted page). Demo: the in-app test checkout.
-      if (checkoutUrl.startsWith("/")) navigate(checkoutUrl);
-      else window.location.assign(checkoutUrl);
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Payment could not start.", true);
-      setBusy(null);
-    }
-  }
-
+  useDocumentTitle("Mes factures");
+  const list = useAsync(() => myInvoicesApi.list(), []);
   return (
     <div className="pub-main">
-      <div className="page-head"><div><h1>My invoices</h1><div className="sub">Download your invoices and pay online. Card details go only to the payment provider.</div></div></div>
+      <div className="page-head"><div><h1>Mes factures</h1><div className="sub">Vos factures émises, vos reçus et le paiement en ligne. Les montants sont en dinars (TND).</div></div></div>
       {list.loading && <Loading />}
-      {list.error && <ErrorBox error={list.error} onRetry={list.reload} />}
+      {list.error && <PatientError error={list.error} onRetry={list.reload} />}
       {list.data && (
         <div className="card">
           {list.data.length ? (
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>Number</th><th>Date</th><th>Doctor</th><th>Total</th><th>Balance</th><th>Status</th><th /></tr></thead>
+                <thead><tr><th>Numéro</th><th>Date des soins</th><th>Total</th><th>Reste à payer</th><th>État</th><th /></tr></thead>
                 <tbody>
                   {list.data.map((i) => (
                     <tr key={i.id}>
-                      <td className="strong num">{i.number}</td>
-                      <td>{i.issueDate ? fmtDate(`${i.issueDate}T12:00:00Z`) : "-"}</td>
-                      <td>{i.doctorName}</td>
-                      <td className="num">{fmtMoney(i.total)}</td>
-                      <td className="num">{fmtMoney(i.total - i.paid)}</td>
-                      <td><InvoiceChip status={i.status} />{lastFailed(i) && <div className="small t-bad" style={{ marginTop: 3 }}>Last payment failed</div>}{i.payments.some((p) => p.status === "PENDING") && <div className="small muted" style={{ marginTop: 3 }}>Payment pending</div>}</td>
-                      <td style={{ textAlign: "right" }}>
-                        <div className="row" style={{ justifyContent: "flex-end" }}>
-                          <button className="btn ghost small" onClick={() => setOpen(i)}><Eye size={14} /> Details</button>
-                          <button className="btn ghost small" onClick={() => openInvoicePdf(i)}><Download size={14} /> PDF</button>
-                          {["SENT", "PARTIALLY_PAID", "OVERDUE"].includes(i.status) && (
-                            <button className="btn small" disabled={busy === i.id} onClick={() => pay(i.id)}><CreditCard size={14} /> Pay {fmtMoney(i.total - i.paid)}</button>
-                          )}
-                        </div>
-                      </td>
+                      <td className="strong num"><Link to={`/patient/invoices/${i.id}`}>{i.number}</Link></td>
+                      <td>{fmtLocalDate(i.serviceDate)}</td>
+                      <td className="num">{fmtTnd(i.total)}</td>
+                      <td className="num">{i.status === "CANCELLED" ? "-" : fmtTnd(i.balance)}</td>
+                      <td>{i.status === "ISSUED" ? <PaymentStateChip state={i.paymentState} /> : <InvoiceChip status={i.status} />}{i.paymentInProgress && <div className="small muted" style={{ marginTop: 3 }}>Paiement en cours de vérification</div>}</td>
+                      <td style={{ textAlign: "right" }}><Link className="btn ghost small" to={`/patient/invoices/${i.id}`}>Voir</Link></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          ) : <Empty text="No invoice yet." />}
+          ) : <Empty text="Aucune facture." />}
         </div>
       )}
-      {open && <InvoiceDetails inv={open} onClose={() => setOpen(null)} />}
-      <p className="small muted" style={{ marginTop: 12 }}><Lock size={12} /> Payments are processed by Stripe{isMock ? " (test mode in this demo)" : ""}. The practice never stores card numbers.</p>
+      <p className="small muted" style={{ marginTop: 12 }}><Lock size={12} /> Le paiement en ligne est traité par Stripe (mode test). Le cabinet ne voit et ne conserve jamais votre numéro de carte.</p>
     </div>
   );
 }
 
-function lastFailed(i: Invoice) {
-  const last = [...i.payments].sort((a, b) => (b.paidAt ?? "").localeCompare(a.paidAt ?? ""))[0];
-  return last?.status === "FAILED" && i.status !== "PAID";
-}
+const UNAVAILABLE: Record<string, string> = {
+  BELOW_MINIMUM: "Ce solde est à régler au cabinet.",
+  NOT_CENT_EXACT: "Ce solde est à régler au cabinet.",
+  PAYMENT_UNDER_REVIEW: "Un paiement est en cours de vérification par le cabinet.",
+};
 
-/** Demo of the hosted checkout. In live mode the patient is on Stripe's own page instead, never on ours. */
-export function CheckoutDemo() {
-  useDocumentTitle("Test payment");
+/** /patient/invoices/:id[?checkout=success|cancel]: Stripe's return route. The redirect proves nothing: reload and poll while the payment is verified. */
+export function MyInvoice() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
   const toast = useToast();
-  const list = useAsync(() => api.myInvoices(), []);
-  const inv = list.data?.find((i) => i.id === id);
+  const checkout = params.get("checkout");
+  const inv = useAsync(() => myInvoicesApi.get(id), [id]);
+  useDocumentTitle(inv.data ? `Facture ${inv.data.number}` : "Facture");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const balanceAtReturn = useRef<string | null>(null);
+  const polls = useRef(0);
 
-  async function pay(outcome: "SUCCEEDED" | "FAILED") {
+  // Back from Stripe: remember the balance, then poll while the webhook has not credited the payment.
+  const d = inv.data;
+  if (d && checkout === "success" && balanceAtReturn.current === null) balanceAtReturn.current = d.balance;
+  const waiting = !!d && (d.paymentInProgress || (checkout === "success" && d.balance === balanceAtReturn.current && !isZeroAmount(d.balance) && polls.current < 20));
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => { polls.current += 1; inv.reload(); }, 3000);
+    return () => clearTimeout(t);
+  }, [waiting, inv]);
+  const cancelShown = useRef(false);
+  useEffect(() => {
+    if (checkout !== "cancel" || cancelShown.current) return;
+    cancelShown.current = true;
+    toast("Paiement abandonné : rien n'a été débité.");
+    setParams({}, { replace: true });
+  }, [checkout, toast, setParams]);
+  useEffect(() => {
+    if (d && checkout === "success" && !d.paymentInProgress && d.balance !== balanceAtReturn.current) {
+      toast("Paiement reçu. Merci !");
+      setParams({}, { replace: true });
+    }
+  }, [d, checkout, toast, setParams]);
+
+  async function pay(invoice: PatientInvoice) {
     setBusy(true);
+    setError(null);
     try {
-      await api.confirmDemoPayment(id, outcome);
-      if (outcome === "FAILED") {
-        navigate("/patient/invoices?payment=failed");
-        return;
-      }
-      toast("Payment received. A receipt has been sent by email.");
-      navigate("/patient/invoices");
+      const { checkoutUrl } = await myInvoicesApi.checkout(invoice.id);
+      window.location.assign(checkoutUrl);
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Payment failed.", true);
+      setError(messageFor(e));
       setBusy(false);
+      inv.reload();
+    }
+  }
+  async function get(path: string, name: string) {
+    try {
+      await download(path, undefined, name);
+    } catch (e) {
+      toast(messageFor(e), true);
     }
   }
 
   return (
-    <div className="pub-main">
-      <div className="card pad form" style={{ maxWidth: 480, margin: "30px auto" }}>
-        <div className="row"><ShieldCheck color="var(--ok)" /><h1 style={{ fontSize: 20 }}>Test payment page</h1><span className="chip c-warn right">TEST MODE</span></div>
-        <p className="muted small">This page stands in for the payment provider's hosted checkout. In production you are redirected to Stripe and enter your card there; nothing is typed into the practice's application.</p>
-        {list.loading && <Loading />}
-        {inv && (
-          <>
-            <dl className="kv" style={{ gridTemplateColumns: "110px 1fr" }}>
-              <dt>Invoice</dt><dd>{inv.number}</dd>
-              <dt>Doctor</dt><dd>{inv.doctorName}</dd>
-              <dt>Amount</dt><dd style={{ fontSize: 20 }}>{fmtMoney(inv.total - inv.paid)}</dd>
-            </dl>
-            <button className="btn block" onClick={() => pay("SUCCEEDED")} disabled={busy}>{busy && <span className="spinner" />}Simulate a successful payment</button>
-            <button className="btn secondary block" onClick={() => pay("FAILED")} disabled={busy}><XCircle size={16} color="var(--bad)" /> Simulate a declined card</button>
-            <Link to="/patient/invoices" className="btn secondary block">Cancel and go back</Link>
-          </>
-        )}
-      </div>
+    <div className="pub-main" style={{ maxWidth: 900 }}>
+      <Link to="/patient/invoices" className="small"><ArrowLeft size={14} /> Mes factures</Link>
+      {inv.loading && !d && <Loading />}
+      {inv.error && <div style={{ marginTop: 12 }}><PatientError error={inv.error} onRetry={inv.reload} /></div>}
+      {d && (
+        <div className="card" style={{ marginTop: 12 }}>
+          <div className="card-head">
+            <h2>Facture {d.number}</h2>
+            {d.status === "ISSUED" ? <PaymentStateChip state={d.paymentState} /> : <InvoiceChip status={d.status} />}
+            <div className="spacer" />
+            <button className="btn secondary small" onClick={() => get(`/patients/me/invoices/${d.id}/pdf`, `${d.number}.pdf`)}><Download size={14} /> PDF</button>
+          </div>
+          <div className="pad form" style={{ paddingTop: 0 }}>
+            {waiting && <div className="alert info"><Hourglass size={16} />Paiement en cours de vérification… Cette page se met à jour automatiquement.</div>}
+            {error && <div className="alert bad" role="alert">{error}</div>}
+            <KeyValue items={[
+              ["Médecin", d.doctorName],
+              ["Date des soins", fmtLocalDate(d.serviceDate)],
+              ["Émise le", fmtDate(d.issuedAt)],
+              ["Total", fmtTnd(d.total)],
+              ["Déjà payé", fmtTnd(d.paidTotal)],
+              ["Reste à payer", <b key="b">{fmtTnd(d.balance)}</b>],
+            ]} />
+            {d.status === "CANCELLED" && <div className="alert warn">Cette facture a été annulée{d.cancelledAt ? ` le ${fmtDate(d.cancelledAt)}` : ""}.</div>}
+            {d.status === "ISSUED" && !isZeroAmount(d.balance) && (
+              d.onlinePaymentAvailable && !d.paymentInProgress ? (
+                <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => pay(d)} disabled={busy}>{busy ? <span className="spinner" /> : <CreditCard size={16} />} Payer en ligne {fmtTnd(d.balance)}</button>
+              ) : !d.paymentInProgress && d.onlinePaymentUnavailableReason ? (
+                <div className="alert info">{UNAVAILABLE[d.onlinePaymentUnavailableReason]}</div>
+              ) : null
+            )}
+            <div className="table-wrap" style={{ padding: 0 }}>
+              <table className="table">
+                <thead><tr><th>Prestation</th><th className="num">Qté</th><th className="num">Prix unitaire</th><th className="num">Montant</th></tr></thead>
+                <tbody>{d.lines.map((l) => <tr key={l.id}><td>{l.label}</td><td className="num">{l.quantity}</td><td className="num">{fmtTnd(l.unitPrice)}</td><td className="num">{fmtTnd(l.lineTotal)}</td></tr>)}</tbody>
+              </table>
+            </div>
+            <h3>Paiements</h3>
+            {d.payments.length ? (
+              <div className="table-wrap" style={{ padding: 0 }}>
+                <table className="table">
+                  <thead><tr><th>Date</th><th>Moyen</th><th className="num">Montant</th><th>État</th><th /></tr></thead>
+                  <tbody>
+                    {d.payments.map((p) => (
+                      <tr key={p.id}>
+                        <td className="num">{fmtDateTime(p.paidAt)}</td>
+                        <td>{PAYMENT_METHOD[p.method]}</td>
+                        <td className="num">{fmtTnd(p.amount, p.currency)}</td>
+                        <td><span className={`chip ${p.status === "VALID" ? "c-ok" : "c-grey"}`}>{PAYMENT_STATUS[p.status]}</span></td>
+                        <td style={{ textAlign: "right" }}>{p.status === "VALID" && <button className="btn ghost small" onClick={() => get(`/patients/me/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <p className="muted small" style={{ margin: 0 }}>Aucun paiement pour le moment.</p>}
+            <p className="small muted" style={{ margin: 0 }}>La page de paiement Stripe affiche le même nombre en dollars (USD) : c'est une démonstration en mode test.</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

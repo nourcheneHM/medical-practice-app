@@ -1,63 +1,84 @@
 # Frontend: medical practice management application
 
-React 19 + Vite + TypeScript, FullCalendar for the agenda, no UI framework (one stylesheet with design tokens, style of the dashboard mockup: dark teal sidebar, teal and ocean blue).
+React 19 + Vite + TypeScript, FullCalendar (Africa/Tunis time zone through the Luxon plugin), no UI framework (one
+stylesheet with design tokens). The interface is in French. It talks only to the backend of this repository
+(`/api/v1`); there is no mock mode.
 
 ## Start
 
-The easiest way is `launch/Start app.bat` from the project folder: it starts the backend (with the AI assistant), Ollama and this frontend, then opens http://localhost:5173.
-
-By hand:
+Prerequisites: Node.js 22+ and the backend running (see `backend/README.md`:
+`mvn spring-boot:run -Dspring-boot.run.profiles=dev,local`, port 8080, CORS allowing `http://localhost:5173`).
 
 ```powershell
 cd frontend
+copy .env.example .env.local   # then fill in the values (never committed)
 npm install
-npm run dev          # http://localhost:5173 (the backend CORS allows exactly this origin)
-npm test             # 38 automated tests (Vitest + Testing Library)
+npm run dev          # http://localhost:5173
+npm test             # unit and component tests (Vitest + Testing Library)
 npm run typecheck
-npm run build
+npm run build        # production bundle in dist/
 ```
 
-## Two modes (`VITE_API_MODE`, see `.env.example`)
+## Configuration (`.env.local`, see `.env.example`)
 
-| Mode | What it does |
+Every `VITE_*` value is compiled into the JavaScript bundle: never put a secret there.
+
+| Variable | Use |
 |---|---|
-| `mock` (default) | Every screen works with synthetic data stored in the browser. The mock applies the backend's rules: roles, ownership, 403 + audit on medical content, conflict on double booking, cancellation deadline, last administrator protected. Log in with the demo account buttons. |
-| `live` | Everything goes to the Spring Boot backend. Today authentication (on `main`, with the same demo accounts as mock mode) and the help assistant exist there; the other modules are still to build. The endpoints are listed in `docs/API-CONTRACT.md`. |
+| `VITE_API_URL` | Backend origin, default `http://localhost:8080`. Every call goes to `${VITE_API_URL}/api/v1`. |
+| `VITE_PRACTICE_PHONE` | Practice phone shown to patients when they must call (after the 24-hour cancellation limit, to move an appointment). Decision B-03. Empty = the sentences are shown without a number. |
+| `VITE_METABASE_URL` | Metabase address: the "Statistiques" menu opens it in a new tab (decision D1). Empty = no menu entry. |
+| `VITE_FIREBASE_*` | Firebase Web SDK settings (public identifiers) for the verification of the account phone by SMS. Same Firebase project as the backend. |
 
-In both modes the **help assistant** calls the real backend (`/api/assistant/help`, RAG over the guide with Ollama). In mock mode it sends a DEV test token for the role you are playing, written by the launcher into `.env.development.local` (ignored by Git), so the role filtering of the guide is real.
+## How it works
 
-## External services (as required by the CDC)
+* **Session** (`services/session.ts`): `{accessToken, expiresAt, user}` in `sessionStorage`; no refresh token, no
+  cookie. On page load `GET /users/me` checks it. Any 401 ends the session and opens the login page; a
+  403 `PASSWORD_CHANGE_REQUIRED` (or `user.mustChangePassword`) opens `/account/password`.
+* **HTTP** (`services/http.ts`): Bearer token, JSON, problem+json errors turned into `ApiError` (`code`, field messages
+  from the `errors` array, the raw body for special fields, `Retry-After`). Only the headers allowed by the backend
+  CORS are sent (`Authorization`, `Content-Type`, `Accept`, `Idempotency-Key`).
+* **Messages** (`services/errors.ts`): one mapping from the stable `code` to a French message for every screen.
+* **API modules** (`services/api/*.ts`): one function per backend endpoint, grouped by area (account, people,
+  scheduling, medical, billing).
+* **Downloads** (`services/download.ts`): PDFs, receipts, documents and CSV are fetched with the Authorization header and
+  saved from a blob; the token never appears in a URL.
+* **Money**: decimal strings as received (`"120.500"`), formatted without converting to a number; inputs accept at
+  most 3 decimals.
+* **Times**: instants are sent with their `+01:00` offset (`toInstantParam`) and always displayed in Africa/Tunis,
+  whatever the computer's time zone.
 
-- **Firebase Authentication** for the phone OTP: put the Firebase Web SDK settings in `frontend/.env.local` (see `.env.example`). They are public client identifiers. Test without SMS with the Firebase test number **+216 93 939 393**, code **123456** (the demo patient Amine Gharbi has this number). Without these settings, mock mode uses a local demo code.
-- **Stripe Checkout** (test mode) for online payment, **Metabase** for the statistics and CSV exports, invoice **PDF** generated by the backend, **FullCalendar** for the agenda.
+## Screens by role
 
-## AI in the interface
+| Role | Screens |
+|---|---|
+| Patient | Home, booking (slots of a doctor), my appointments (cancellation until 24 h before, after a confirmation), my health record (history, finalized consultations without clinical notes, prescriptions, documents with upload, who accessed my record), my invoices (online payment with Stripe, PDF, receipts), my contact details, my account |
+| Doctor | Home (today), agenda, my patients, patient file (appointments, history entries, consultations draft → finalize → addenda, prescriptions, documents), working hours and absences, my account |
+| Secretary | Home (today, failed e-mails, payment alerts), agenda (all doctors), patient files (create with consent, duplicates, archive), working hours and absences of any doctor, e-mail follow-up (resend), invoices (from a completed appointment, issue, desk payments, PDF, receipts, alerts, CSV), my account |
+| Administrator | Staff accounts and roles, doctor settings, assignments, account-link queue, audit log, practice settings, price list, payments ledger and corrections, payment alerts, billing CSV, statistics CSV, my account |
 
-- **Help assistant** (every page, visitors included): button at the bottom right. Answers from the application guide, shows the guide pages used, marks features that are not built yet, refuses medical questions and handles emergencies.
-- **Analytics assistant** (doctor and administrator dashboards, and the AI assistant page): plain-language questions about no-shows, cancellations, appointments, occupancy and revenue, answered with aggregated figures, a chart and the data table. In mock mode a rule-based engine answers (labelled "Rule-based preview"); the backend endpoint `/api/assistant/ask` is proposed in the contract.
+Hiding a menu is never the protection: the backend checks every request.
 
 ## Folder structure
 
 ```
 src/
-  components/      shared UI (ui.tsx), BarChart, SlotPicker, PhoneVerification, ai/ (HelpAssistant, AnalyticsAssistant)
-  contexts/        AuthContext (session), ToastContext
-  hooks/           useAsync (loading, error, reload)
-  i18n/            texts (English now; French and Arabic later)
-  layouts/         AppLayout (back-office), PortalLayout (public site and patient portal)
-  pages/           public/, patient/, staff/, admin/
-  routes/          AppRoutes (every URL), guards (role checks for navigation only)
-  services/        api.ts (interface), live.ts (REST), mock/ (seed, db, mockApi, analyticsAssistant),
-                   http.ts (errors, token refresh), session.ts, scheduling.ts, analytics.ts, assistant.ts
-  styles/          app.css (design tokens and components)
-  types/           domain.ts (matches the Flyway schema enums)
-  test/            logic, mock API rules (acceptance criteria), components
+  components/   shared UI (ui.tsx), SlotPicker, PhoneVerification, DocumentUpload, PendingProfile, staff/ (appointment, booking, patient picker)
+  contexts/     AuthContext (session), ToastContext
+  hooks/        useAsync, usePaged, useNow
+  i18n/         labels.ts (French labels of the backend enums)
+  layouts/      AppLayout (staff), PortalLayout (public site and patient portal)
+  pages/        public/, account/, patient/, staff/, admin/
+  routes/       AppRoutes, guards (navigation only)
+  services/     http, session, errors, download, phoneAuth, api/ (one module per backend area)
+  styles/       app.css (design tokens and components)
+  types/        domain.ts (shapes of the backend API)
+  utils/        format.ts (dates in Africa/Tunis, money strings, phone and password rules, 24-hour rule)
+  test/         unit and component tests
 ```
 
-## Security notes
+## References
 
-- The access token is kept in memory only; the refresh token is an httpOnly cookie the frontend never reads.
-- Hiding a page is never the protection: every request is checked again by the backend (and by the mock).
-- Answers of the assistants are rendered without `innerHTML`, so model output cannot inject markup.
-- No card number is ever typed into the application: online payment redirects to the provider (a test page in mock mode).
-- Synthetic data only. Demo accounts and test tokens are for this laptop.
+* Backend contract: `backend/docs/api-conventions.md`, `auth.md`, `api-phase1.md` … `api-phase7.md`, and the Swagger UI
+  of the backend (`http://localhost:8080/swagger-ui.html`, `dev` profile). See `docs/API-CONTRACT.md`.
+* Remediation plan and status: `docs/integration/member-2-frontend-remediation.md`, `frontend/docs/REMEDIATION-STATUS.md`.

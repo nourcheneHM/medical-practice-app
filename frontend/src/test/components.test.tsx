@@ -2,76 +2,83 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { AuthProvider } from "../contexts/AuthContext";
-import { HelpAssistant } from "../components/ai/HelpAssistant";
-import { RichText } from "../components/ui";
+import { ToastProvider } from "../contexts/ToastContext";
+import { MyAppointments } from "../pages/patient/MyAppointments";
+import { Pager } from "../components/ui";
 import { setSession } from "../services/session";
+import type { Appointment, User } from "../types/domain";
 
-function answer(body: unknown, status = 200) {
-  return Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+const patient: User = {
+  id: "u1", email: "a@b.tn", firstName: "Amine", lastName: "Gharbi", role: "PATIENT", phone: null, phoneVerified: false, emailVerified: true,
+  enabled: true, mustChangePassword: false, passwordSet: true, createdAt: "2026-11-01T00:00:00Z",
+};
+const HOUR = 3_600_000;
+const appt = (id: string, startsIn: number): Appointment => ({
+  id, start: new Date(Date.now() + startsIn).toISOString(), end: new Date(Date.now() + startsIn + HOUR / 2).toISOString(), status: "CONFIRME",
+  doctor: { id: "d1", firstName: "Salma", lastName: "Ben Ali", specialty: "Médecine générale" },
+});
+const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
+
+function mountAppointments(list: Appointment[], onPatch: () => Promise<Response>) {
+  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+    if (init?.method === "PATCH") return onPatch();
+    // The "upcoming" window ends 62 days ahead and gets the list; the "recent" window ends today and gets nothing.
+    const to = Date.parse(new URL(url).searchParams.get("to")!);
+    return json(to > Date.now() + 10 * 24 * HOUR ? list : []);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(<MemoryRouter><ToastProvider><MyAppointments /></ToastProvider></MemoryRouter>);
+  return fetchMock;
 }
 
-const ui = () => render(<MemoryRouter><AuthProvider><HelpAssistant /></AuthProvider></MemoryRouter>);
+beforeEach(() => setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user: patient }));
+afterEach(() => vi.unstubAllGlobals());
 
-describe("help assistant (RAG) in the interface", () => {
-  beforeEach(() => setSession(null));
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("asks the backend and shows the answer with its guide sources and the planned marker", async () => {
-    const fetchMock = vi.fn(() => answer({
-      kind: "ANSWER", answer: "Use **Forgot your password** [1].", aiGenerated: true,
-      sources: [{ id: "account.reset-your-password", title: "Reset your password", section: "Steps", status: "implemented", score: 0.71 },
-        { id: "booking.waiting-list", title: "Waiting list", section: "Join", status: "planned", score: 0.55 }],
-    }));
-    vi.stubGlobal("fetch", fetchMock);
-    ui();
-    await userEvent.click(screen.getByRole("button", { name: /open the help assistant/i }));
-    await userEvent.type(screen.getByLabelText("Your question"), "How do I reset my password?{enter}");
-
-    expect(await screen.findByText("Forgot your password")).toBeTruthy();
-    expect(screen.getByText("From the guide")).toBeTruthy();
-    expect(screen.getByText("AI-generated")).toBeTruthy();
-    expect(screen.getByText("Reset your password")).toBeTruthy();
-    expect(screen.getByText(/not built yet/)).toBeTruthy();
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toMatch(/\/api\/assistant\/help$/);
-    expect(JSON.parse(init.body as string)).toEqual({ question: "How do I reset my password?" });
-    // A visitor (nobody logged in) sends no token.
-    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+describe("patient appointments (G-18)", () => {
+  it("shows Annuler at 25 h and at exactly 24 h, hides it at 23 h 59; no reschedule action", async () => {
+    mountAppointments([appt("a25", 25 * HOUR), appt("a24", 24 * HOUR + 30_000), appt("a23", 24 * HOUR - 60_000)], () => json({}));
+    const rows = await screen.findAllByTestId("upcoming-appointment");
+    expect(rows).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: "Annuler" })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /déplacer|reporter/i })).toBeNull();
+    // Sorted by start: the 23 h 59 one is first, without the button and with the call-the-practice text.
+    expect(rows[0].querySelector("button")).toBeNull();
+    expect(rows[0].textContent).toContain("appelez le cabinet");
   });
 
-  it("uses the dev test token of the role being played in mock mode", async () => {
-    vi.stubEnv("VITE_DEV_TOKEN_DOCTOR", "doctor-test-token");
-    setSession({ accessToken: "mock-u-doc-1", expiresIn: 900, user: { id: "u-doc-1", email: "d@x", firstName: "Salma", lastName: "Ben Ali", role: "DOCTOR" } });
-    const fetchMock = vi.fn(() => answer({ kind: "NOT_COVERED", answer: "I could not find this in the application guide.", aiGenerated: false, sources: [] }));
-    vi.stubGlobal("fetch", fetchMock);
-    ui();
-    await userEvent.click(screen.getByRole("button", { name: /open the help assistant/i }));
-    await userEvent.type(screen.getByLabelText("Your question"), "What is the admin password?{enter}");
-    expect(await screen.findByText("Not in the guide")).toBeTruthy();
-    const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
-    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer doctor-test-token");
-    vi.unstubAllEnvs();
+  it("asks for confirmation, sends PATCH status ANNULE once, and shows the 409 CANCELLATION_TOO_LATE message", async () => {
+    const patch = vi.fn(() => json({ status: 409, code: "CANCELLATION_TOO_LATE", cancellableUntil: "2026-12-09T08:00:00Z" }, 409));
+    const fetchMock = mountAppointments([appt("a1", 72 * HOUR)], patch);
+    await userEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+    expect(screen.getByRole("dialog", { name: "Annuler ce rendez-vous ?" })).toBeTruthy();
+    expect(patch).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId("confirm-action"));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    const call = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH")!;
+    expect(call[0]).toMatch(/\/api\/v1\/appointments\/a1\/status$/);
+    expect(JSON.parse(String(call[1]!.body))).toEqual({ status: "ANNULE" });
+    expect(await screen.findByText(/L'annulation en ligne n'est plus possible \(limite : 9 déc\. 2026 à 09:00\)/)).toBeTruthy();
   });
 
-  it("shows the emergency answer and a readable error when the backend is down", async () => {
-    vi.stubGlobal("fetch", vi.fn()
-      .mockImplementationOnce(() => answer({ kind: "EMERGENCY", answer: "Call the emergency services now (SAMU: 190 in Tunisia).", aiGenerated: false, sources: [] }))
-      .mockImplementationOnce(() => Promise.reject(new TypeError("Failed to fetch"))));
-    ui();
-    await userEvent.click(screen.getByRole("button", { name: /open the help assistant/i }));
-    await userEvent.type(screen.getByLabelText("Your question"), "I have chest pain{enter}");
-    expect(await screen.findByText("Emergency")).toBeTruthy();
-    await userEvent.type(screen.getByLabelText("Your question"), "hello{enter}");
-    await waitFor(() => expect(screen.getByText(/does not answer/)).toBeTruthy());
+  it("shows a clear message on 409 INVALID_STATUS_TRANSITION", async () => {
+    mountAppointments([appt("a1", 72 * HOUR)], () => json({ status: 409, code: "INVALID_STATUS_TRANSITION" }, 409));
+    await userEvent.click(await screen.findByRole("button", { name: "Annuler" }));
+    await userEvent.click(screen.getByTestId("confirm-action"));
+    expect(await screen.findByText("Ce rendez-vous a déjà été modifié.")).toBeTruthy();
   });
 });
 
-describe("rendering of assistant text", () => {
-  it("renders **bold** but never injects HTML", () => {
-    const { container } = render(<RichText text={'Hello **world** <img src=x onerror="alert(1)">'} />);
-    expect(container.querySelector("b")?.textContent).toBe("world");
-    expect(container.querySelector("img")).toBeNull();
-    expect(container.textContent).toContain("<img");
+describe("pagination (G-40)", () => {
+  it("computes the page count of an audit page (no totalPages) and moves to the next page", async () => {
+    const onPage = vi.fn();
+    render(<Pager page={0} size={20} totalElements={25} onPage={onPage} />);
+    expect(screen.getByText(/page 1 sur 2/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Page suivante" }));
+    expect(onPage).toHaveBeenCalledWith(1);
+    expect((screen.getByRole("button", { name: "Page précédente" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+  it("shows nothing for a single page", () => {
+    const { container } = render(<Pager page={0} size={20} totalElements={5} totalPages={1} onPage={() => undefined} />);
+    expect(container.textContent).toBe("");
   });
 });

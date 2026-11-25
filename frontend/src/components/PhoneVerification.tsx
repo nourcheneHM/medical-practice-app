@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { api } from "../services/api";
-import { ApiError } from "../services/http";
-import { firebaseConfigured, startPhoneVerification, toE164, type PendingVerification } from "../services/phoneAuth";
+import { authApi } from "../services/api/account";
+import { messageFor } from "../services/errors";
+import { firebaseConfigured, firebaseMessage, startPhoneVerification, type PendingVerification } from "../services/phoneAuth";
 
 /**
- * Phone verification by one-time code through Firebase Authentication (CDC 3.1).
- * Firebase sends the SMS and checks the code; the backend then verifies the Firebase ID token.
- * It is NOT the SMS reminder service.
+ * Verification of the ACCOUNT phone (G-08): Firebase sends the SMS and checks the code, then the Firebase ID token is
+ * sent to POST /auth/phone/verify with the user's Bearer token (within 5 minutes). Optional for the user.
  */
 export function PhoneVerification({ phone, onVerified }: { phone: string; onVerified: () => void }) {
   const recaptcha = useRef<HTMLDivElement>(null);
@@ -17,6 +16,8 @@ export function PhoneVerification({ phone, onVerified }: { phone: string; onVeri
   const [busy, setBusy] = useState(false);
 
   useEffect(() => () => pending?.cancel(), [pending]);
+
+  if (!firebaseConfigured) return <div className="alert info">La vérification par SMS n'est pas configurée sur cette installation.</div>;
 
   async function send() {
     if (!recaptcha.current) return;
@@ -28,7 +29,7 @@ export function PhoneVerification({ phone, onVerified }: { phone: string; onVeri
       setPending(await startPhoneVerification(phone, recaptcha.current));
       setCode("");
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "The code could not be sent.");
+      setError(firebaseMessage(e) ?? messageFor(e));
     } finally {
       setBusy(false);
     }
@@ -40,11 +41,11 @@ export function PhoneVerification({ phone, onVerified }: { phone: string; onVeri
     setBusy(true);
     setError(null);
     try {
-      const token = await pending.confirm(code);
-      await api.verifyPhone(token);
+      const idToken = await pending.confirm(code);
+      await authApi.verifyPhone(idToken);
       onVerified();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Verification failed.");
+      setError(firebaseMessage(err) ?? messageFor(err));
     } finally {
       setBusy(false);
     }
@@ -54,21 +55,21 @@ export function PhoneVerification({ phone, onVerified }: { phone: string; onVeri
     <div className="form">
       {error && <div className="alert bad" role="alert">{error}</div>}
       {!pending ? (
-        <button type="button" className="btn" onClick={send} disabled={busy || !phone}>{busy && <span className="spinner" />}Send a code to {phone ? toE164(phone) : "my phone"}</button>
+        <button type="button" className="btn" onClick={send} disabled={busy || !phone}>{busy && <span className="spinner" />}Recevoir un code au {phone}</button>
       ) : (
         <form className="form" onSubmit={confirm}>
-          <div className="alert info">{pending.hint ?? `A 6-digit code was sent by SMS to ${toE164(phone)}.`}</div>
-          <label className="field">6-digit code
+          <div className="alert info">Un code à 6 chiffres a été envoyé par SMS au {phone}.</div>
+          <label className="field">Code reçu
             <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
           </label>
           <div className="row">
-            <button className="btn" disabled={busy || code.length !== 6}>{busy ? <span className="spinner" /> : <ShieldCheck size={16} />} Verify</button>
-            <button type="button" className="btn ghost" onClick={send} disabled={busy}>Send a new code</button>
+            <button className="btn" disabled={busy || code.length !== 6}>{busy ? <span className="spinner" /> : <ShieldCheck size={16} />} Vérifier</button>
+            <button type="button" className="btn ghost" onClick={send} disabled={busy}>Renvoyer un code</button>
           </div>
         </form>
       )}
       <div ref={recaptcha} />
-      {firebaseConfigured && <p className="small muted">Codes are sent by Firebase Authentication. This site is protected by reCAPTCHA.</p>}
+      <p className="small muted" style={{ margin: 0 }}>Les codes sont envoyés par Firebase Authentication. Ce site est protégé par reCAPTCHA.</p>
     </div>
   );
 }

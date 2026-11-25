@@ -1,96 +1,84 @@
-import { isValidE164, toE164 } from "../services/phoneAuth";
 import { describe, expect, it } from "vitest";
-import { generateSlots, conflicts } from "../services/scheduling";
-import { noShowRate, resolvePeriod, revenueByPeriod, occupancyRate } from "../services/analytics";
-import { fmtMoney, isoWeekday, localDateKey, tunisInstant, addDays } from "../utils/format";
-import type { Appointment, Availability, Invoice } from "../types/domain";
+import {
+  canPatientCancel, cancellableUntil, compareAmounts, fmtTnd, isValidE164, nameProblem, normalizeAmount, passwordProblem, toE164, toInstantParam,
+} from "../utils/format";
+import { validateRegistration } from "../pages/public/Register";
 
-const appt = (start: string, minutes: number, status: Appointment["status"] = "CONFIRMED", doctorId = "d"): Appointment => ({
-  id: `${start}-${status}`, patientId: "p", patientName: "P", doctorId, doctorName: "Dr", typeId: "t", typeName: "T",
-  start: new Date(start).toISOString(), end: new Date(Date.parse(start) + minutes * 60_000).toISOString(), status, channel: "ONLINE",
-});
-
-describe("format", () => {
-  it("shows TND with three decimals", () => {
-    expect(fmtMoney(50)).toBe("50.000 TND");
-    expect(fmtMoney(1234.5, false)).toBe("1,234.500");
-  });
-  it("converts Tunis wall-clock time to UTC (UTC+1, no daylight saving)", () => {
-    expect(tunisInstant("2026-07-15", "09:30").toISOString()).toBe("2026-07-15T08:30:00.000Z");
-    expect(tunisInstant("2026-01-15", "09:30").toISOString()).toBe("2026-01-15T08:30:00.000Z");
-  });
-  it("gives the local date in Tunis, not in UTC", () => {
-    expect(localDateKey("2026-11-16T23:30:00Z")).toBe("2026-11-17");
-  });
-  it("uses ISO weekdays", () => {
-    expect(isoWeekday("2026-11-16")).toBe(1); // Monday
-    expect(isoWeekday("2026-11-22")).toBe(7); // Sunday
-    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+describe("instants for the API (G-39)", () => {
+  it("sends Tunis wall-clock times with their +01:00 offset (no daylight saving time)", () => {
+    expect(toInstantParam("2026-11-20")).toBe("2026-11-20T00:00:00+01:00");
+    expect(toInstantParam("2026-07-01", "09:30")).toBe("2026-07-01T09:30:00+01:00");
+    expect(new Date(toInstantParam("2026-07-01", "09:30")).toISOString()).toBe("2026-07-01T08:30:00.000Z");
   });
 });
 
-describe("slot generation (FR-1.2)", () => {
-  const day = "2026-11-16"; // a Monday
-  const availability: Availability[] = [{ id: "a", doctorId: "d", dayOfWeek: 1, startTime: "09:00", endTime: "12:00", breakStart: "10:00", breakEnd: "10:30" }];
-  const before = new Date("2026-11-15T12:00:00Z");
-
-  it("offers slots inside the working hours and outside the break", () => {
-    const slots = generateSlots({ doctorId: "d", dateKey: day, durationMinutes: 30, availability, timeOff: [], appointments: [], now: before });
-    expect(slots.map((s) => s.start)).toEqual([
-      "2026-11-16T08:00:00.000Z", "2026-11-16T08:30:00.000Z", "2026-11-16T09:30:00.000Z", "2026-11-16T10:00:00.000Z", "2026-11-16T10:30:00.000Z",
-    ]);
+describe("money is a decimal string (G-30)", () => {
+  it("formats the string without converting it to a floating-point number", () => {
+    expect(fmtTnd("120.500")).toBe("120,500 TND");
+    expect(fmtTnd("1234567.5")).toBe("1 234 567,500 TND");
+    expect(fmtTnd("0.100")).toBe("0,100 TND");
+    expect(fmtTnd("120.00", "USD")).toBe("120,00 USD");
+    expect(fmtTnd(null)).toBe("-");
   });
-  it("hides booked, past and time-off slots, but frees cancelled ones", () => {
-    const appointments = [appt("2026-11-16T08:00:00Z", 30), appt("2026-11-16T08:30:00Z", 30, "CANCELLED")];
-    const timeOff = [{ id: "o", doctorId: "d", start: "2026-11-16T10:30:00Z", end: "2026-11-16T11:00:00Z" }];
-    const now = new Date("2026-11-16T09:40:00Z");
-    const slots = generateSlots({ doctorId: "d", dateKey: day, durationMinutes: 30, availability, timeOff, appointments, now });
-    expect(slots.map((s) => s.start)).toEqual(["2026-11-16T10:00:00.000Z"]);
+  it("accepts at most three decimals, with a dot or a comma, and sends the string as typed", () => {
+    expect(normalizeAmount("45")).toBe("45");
+    expect(normalizeAmount("45,5")).toBe("45.5");
+    expect(normalizeAmount("45.500")).toBe("45.500");
+    expect(normalizeAmount("45.5001")).toBeNull();
+    expect(normalizeAmount("-3")).toBeNull();
+    expect(normalizeAmount("1e3")).toBeNull();
   });
-  it("detects overlaps like the database exclusion constraint", () => {
-    const existing = [appt("2026-11-16T08:00:00Z", 30)];
-    expect(conflicts({ doctorId: "d", start: "2026-11-16T08:15:00Z", end: "2026-11-16T08:45:00Z" }, existing)).toBe(true);
-    expect(conflicts({ doctorId: "d", start: "2026-11-16T08:30:00Z", end: "2026-11-16T09:00:00Z" }, existing)).toBe(false); // back to back
-    expect(conflicts({ doctorId: "other", start: "2026-11-16T08:00:00Z", end: "2026-11-16T08:30:00Z" }, existing)).toBe(false);
+  it("compares amounts exactly in millimes (0.1 + 0.2 style values never drift)", () => {
+    expect(compareAmounts("0.300", "0.3")).toBe(0);
+    expect(compareAmounts("20.501", "20.500")).toBe(1);
+    expect(compareAmounts("9999999999999.999", "10000000000000")).toBe(-1);
   });
 });
 
-describe("analytics definitions (FR-6.2)", () => {
-  it("no-show rate = no-shows / (completed + no-shows), cancellations excluded", () => {
-    const list = [
-      ...Array.from({ length: 8 }, (_, i) => appt(`2026-10-0${(i % 8) + 1}T08:00:00Z`, 30, "COMPLETED")),
-      appt("2026-10-05T09:00:00Z", 30, "NO_SHOW"), appt("2026-10-06T09:00:00Z", 30, "NO_SHOW"), appt("2026-10-07T09:00:00Z", 30, "CANCELLED"),
-    ];
-    const r = noShowRate(list, { from: "2026-10-01", to: "2026-10-31", label: "" });
-    expect(r).toEqual({ rate: 0.2, noShows: 2, attendedOrMissed: 10 });
+describe("patient cancellation until 24 hours before (G-18)", () => {
+  const start = "2026-12-10T08:00:00Z";
+  const limit = Date.parse("2026-12-09T08:00:00Z");
+  it("allows exactly 24 hours before and refuses one millisecond later", () => {
+    expect(cancellableUntil(start)).toBe(limit);
+    expect(canPatientCancel({ start, status: "CONFIRME" }, limit)).toBe(true);
+    expect(canPatientCancel({ start, status: "CONFIRME" }, limit + 1)).toBe(false);
+    expect(canPatientCancel({ start, status: "CONFIRME" }, limit - 3_600_000)).toBe(true); // 25 h before
   });
-  it("resolves periods", () => {
-    expect(resolvePeriod("what was my no-show rate last month?", "2026-11-17")).toMatchObject({ from: "2026-10-01", to: "2026-10-31", label: "October 2026" });
-    expect(resolvePeriod("in january", "2026-11-17")).toMatchObject({ from: "2026-01-01", to: "2026-01-31" });
-    expect(resolvePeriod("this week", "2026-11-17")).toMatchObject({ from: "2026-11-16", to: "2026-11-22" });
-    expect(resolvePeriod("anything", "2026-11-17")).toMatchObject({ from: "2026-10-19", to: "2026-11-17" });
+  it("only for a confirmed appointment", () => {
+    expect(canPatientCancel({ start, status: "ANNULE" }, limit - 1)).toBe(false);
+    expect(canPatientCancel({ start, status: "TERMINE" }, limit - 1)).toBe(false);
   });
-  it("revenue counts payments received, not invoices issued", () => {
-    const inv = (paidAt: string | null, amount: number): Invoice => ({
-      id: paidAt ?? "x", patientId: "p", patientName: "P", doctorId: "d", doctorName: "Dr", status: "PAID", lines: [], total: amount, paid: amount, currency: "TND",
-      issueDate: "2026-09-30", payments: paidAt ? [{ id: "p", amount, method: "CASH", status: "SUCCEEDED", paidAt }] : [],
-    });
-    const r = revenueByPeriod([inv("2026-10-03T10:00:00Z", 50), inv("2026-11-02T10:00:00Z", 35), inv(null, 99)], { from: "2026-10-01", to: "2026-10-31", label: "" });
-    expect(r.total).toBe(50);
-  });
-  it("occupancy = booked time / available time minus breaks", () => {
-    const availability: Availability[] = [{ id: "a", doctorId: "d", dayOfWeek: 1, startTime: "09:00", endTime: "13:00", breakStart: "11:00", breakEnd: "12:00" }];
-    const r = occupancyRate([appt("2026-11-16T08:00:00Z", 90), appt("2026-11-16T10:00:00Z", 30, "CANCELLED")], availability, [], { from: "2026-11-16", to: "2026-11-16", label: "" }, ["d"]);
-    expect(r).toEqual({ rate: 0.5, bookedMinutes: 90, availableMinutes: 180 });
+  it("gives the same answer whatever the computer's time zone (computed on instants)", () => {
+    const before = process.env.TZ;
+    const results: boolean[] = [];
+    for (const tz of ["Africa/Tunis", "America/Los_Angeles", "Asia/Tokyo"]) {
+      process.env.TZ = tz;
+      results.push(canPatientCancel({ start, status: "CONFIRME" }, limit), canPatientCancel({ start, status: "CONFIRME" }, limit + 1));
+    }
+    process.env.TZ = before;
+    expect(results).toEqual([true, false, true, false, true, false]);
   });
 });
 
-describe("phone numbers for Firebase (E.164)", () => {
-  it("normalises Tunisian numbers written in any usual way", () => {
+describe("input rules mirror the backend (api-phase1.md)", () => {
+  it("password: 10–128 characters with a letter and a digit", () => {
+    expect(passwordProblem("Abcdefghi1")).toBeNull();
+    expect(passwordProblem("password1")).not.toBeNull(); // 9 characters
+    expect(passwordProblem("abcdefghijk")).not.toBeNull(); // no digit
+    expect(passwordProblem("12345678901")).not.toBeNull(); // no letter
+  });
+  it("names and E.164 phones", () => {
+    expect(nameProblem("Ben Ali")).toBeNull();
+    expect(nameProblem("O’Neil-Ä.")).toBeNull();
+    expect(nameProblem("R2D2")).not.toBeNull();
     expect(toE164("+216 93 939 393")).toBe("+21693939393");
-    expect(toE164("00216.93.939.393")).toBe("+21693939393");
-    expect(toE164("93939393")).toBe("+21693939393");
-    expect(isValidE164("+21693939393")).toBe(true);
+    expect(toE164("0021612345678")).toBe("+21612345678");
+    expect(isValidE164("+21612345678")).toBe(true);
     expect(isValidE164("+216 12")).toBe(false);
+  });
+  it("registration needs the consent box and a valid password", () => {
+    const ok = { firstName: "Amine", lastName: "Gharbi", email: "a@b.tn", birthDate: "1992-03-14", phone: "", password: "Abcdefghi1", consent: true };
+    expect(validateRegistration(ok)).toEqual({});
+    expect(Object.keys(validateRegistration({ ...ok, consent: false, password: "password1" })).sort()).toEqual(["consent", "password"]);
   });
 });

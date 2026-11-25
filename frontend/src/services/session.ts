@@ -1,43 +1,59 @@
-import type { Session, User } from "../types/domain";
-import { isMock } from "../config";
+import type { User } from "../types/domain";
 
 /**
- * Current session. The access token lives in memory only (never in localStorage, which any injected script could read).
- * The refresh token is an httpOnly cookie set by the backend: JavaScript never sees it.
- * Mock mode keeps the session in sessionStorage so a page reload does not log you out while developing.
+ * Current session (auth.md): `{accessToken, expiresAt, user}` kept in sessionStorage, so a reload keeps the session and
+ * closing the tab ends it. Never localStorage, never a cookie, never a URL. There is no refresh token: when the token
+ * expires (60 min) or the backend answers 401, the session is dropped and the user logs in again.
  */
-let current: Session | null = null;
-const listeners = new Set<(s: Session | null) => void>();
-const MOCK_KEY = "cabinet-mock-session";
+export interface Session {
+  accessToken: string;
+  expiresAt: string;
+  user: User;
+}
 
-if (isMock) {
+const KEY = "cabinet.session";
+const listeners = new Set<(s: Session | null) => void>();
+let current: Session | null = read();
+
+function read(): Session | null {
   try {
-    const saved = sessionStorage.getItem(MOCK_KEY);
-    if (saved) current = JSON.parse(saved) as Session;
+    const raw = sessionStorage.getItem(KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as Session;
+    return s.accessToken && Date.parse(s.expiresAt) > Date.now() ? s : null;
   } catch {
-    current = null;
+    return null;
   }
 }
 
 export function getSession(): Session | null {
+  if (current && Date.parse(current.expiresAt) <= Date.now()) setSession(null);
   return current;
 }
 
 export function getUser(): User | null {
-  return current?.user ?? null;
+  return getSession()?.user ?? null;
 }
 
 export function setSession(s: Session | null) {
   current = s;
-  if (isMock) {
-    try {
-      if (s) sessionStorage.setItem(MOCK_KEY, JSON.stringify(s));
-      else sessionStorage.removeItem(MOCK_KEY);
-    } catch {
-      /* storage unavailable: session stays in memory */
-    }
+  try {
+    if (s) sessionStorage.setItem(KEY, JSON.stringify(s));
+    else sessionStorage.removeItem(KEY);
+  } catch {
+    /* storage unavailable: the session stays in memory for this page */
   }
   listeners.forEach((l) => l(s));
+}
+
+/** Keeps the token, replaces the user (after GET /users/me or PUT /users/me). */
+export function updateUser(user: User) {
+  if (current) setSession({ ...current, user });
+}
+
+/** After PUT /users/me/password: the old token no longer works. */
+export function replaceToken(accessToken: string, expiresAt: string) {
+  if (current) setSession({ ...current, accessToken, expiresAt });
 }
 
 export function onSessionChange(listener: (s: Session | null) => void): () => void {
