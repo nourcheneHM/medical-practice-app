@@ -105,7 +105,8 @@ environment, with synthetic accounts. Each scenario lists the expected result; a
 1. Secretary invoices a `TERMINE` appointment from the price list, issues it (`F-YYYY-NNNNNN`), downloads the PDF.
 2. Desk payment, double-click on "save" → one payment; receipt PDF downloads.
 3. Patient pays online with a Stripe test card → returns to `/patient/invoices/{id}?checkout=success` → "vérification"
-   then `PAID` after the webhook; cancel on Stripe → `?checkout=cancel`, nothing paid.
+   then `PAID` after the webhook; cancel on Stripe → `?checkout=cancel`, nothing paid, no polling, and
+   "Reprendre le paiement en ligne" opens Stripe again at once.
 4. A balance under 0.500 TND shows "à régler au cabinet".
 5. Doctor has no billing menu; admin sees only the price list, ledger, alerts, corrections and exports.
 

@@ -16,6 +16,11 @@ export function PhoneVerification({ phone, onVerified }: { phone: string; onVeri
   const [busy, setBusy] = useState(false);
 
   useEffect(() => () => pending?.cancel(), [pending]);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   if (!firebaseConfigured) return <div className="alert info">La vérification par SMS n'est pas configurée sur cette installation.</div>;
 
@@ -23,10 +28,11 @@ export function PhoneVerification({ phone, onVerified }: { phone: string; onVeri
     if (!recaptcha.current) return;
     setBusy(true);
     setError(null);
-    pending?.cancel();
-    setPending(null);
+    setPending(null); // the effect above releases the previous attempt
     try {
-      setPending(await startPhoneVerification(phone, recaptcha.current));
+      const started = await startPhoneVerification(phone, recaptcha.current);
+      if (!mounted.current) return started.cancel(); // the screen was left while the code was being sent
+      setPending(started);
       setCode("");
     } catch (e) {
       setError(firebaseMessage(e) ?? messageFor(e));

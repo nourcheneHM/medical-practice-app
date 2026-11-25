@@ -16,8 +16,8 @@ The frontend follows the backend of this repository; it has no contract of its o
 | Medical record, consultations, prescriptions, documents, access log | `services/api/medical.ts` | `api-phase4.md` |
 | Invoices, payments, price list, ledger, alerts, notifications, audit, reporting | `services/api/billing.ts` | `api-phase4.md` (audit), `api-phase5.md`, `api-phase6.md`, `api-phase7.md` |
 
-## Known difference with the OpenAPI document
+## Doctor references in the OpenAPI document
 
-`GET /invoices/{id}` answers `doctor: {id, name}`, while the OpenAPI document shows the `DoctorRef` schema
-(`{id, firstName, lastName, specialty}`): two classes share the name `DoctorRef` and the generated document keeps only
-one. The frontend follows the actual answer. To report to Member 1 (documentation only, the code is fine).
+Three schemas: `InvoiceDoctorRef` (`{id, name}`, `GET /invoices/{id}`), `AssignmentDoctorRef` (`{id, firstName, lastName}`,
+`/assignments`) and `DoctorRef` (`{id, firstName, lastName, specialty}`, appointments and medical). They used to share one
+name, so the document showed the last shape everywhere (corrected 25 nov. 2026; the answers did not change).

@@ -17,6 +17,7 @@ import { AppointmentModal } from "../../components/staff/AppointmentModal";
 import { BookForPatient } from "../../components/staff/BookForPatient";
 import type { Appointment, AppointmentStatus } from "../../types/domain";
 import { APPOINTMENT_STATUS } from "../../i18n/labels";
+import { agendaHours } from "../../utils/agenda";
 import { config } from "../../config";
 
 const COLORS: Record<AppointmentStatus, [string, string]> = {
@@ -39,11 +40,13 @@ export function Agenda() {
   const [booking, setBooking] = useState(false);
 
   const appts = useAsync(() => (range ? appointmentsApi.list({ ...range, doctorId: doctorId || undefined }) : Promise.resolve([])), [range?.from, range?.to, doctorId]);
-  const events = useMemo(() => (appts.data ?? []).filter((a) => showCancelled || a.status !== "ANNULE").map((a) => ({
+  const shown = useMemo(() => (appts.data ?? []).filter((a) => showCancelled || a.status !== "ANNULE"), [appts.data, showCancelled]);
+  const hours = useMemo(() => agendaHours(shown), [shown]);
+  const events = useMemo(() => shown.map((a) => ({
     id: a.id, start: a.start, end: a.end,
     title: `${a.patient ? `${a.patient.lastName.toUpperCase()} ${a.patient.firstName}` : "Patient"}${isSecretary && !doctorId ? ` · Dr ${a.doctor.lastName}` : ""}`,
     backgroundColor: COLORS[a.status][0], textColor: COLORS[a.status][1], borderColor: COLORS[a.status][0],
-  })), [appts.data, showCancelled, doctorId, isSecretary]);
+  })), [shown, doctorId, isSecretary]);
 
   const onDates = (arg: DatesSetArg) => setRange({ from: arg.startStr, to: arg.endStr });
   const onClick = (arg: EventClickArg) => setOpen(appts.data?.find((a) => a.id === arg.event.id) ?? null);
@@ -74,8 +77,8 @@ export function Agenda() {
           initialView={window.innerWidth < 700 ? "listWeek" : "timeGridWeek"}
           headerToolbar={{ left: "prev,next today", center: "title", right: "timeGridDay,timeGridWeek,dayGridMonth,listWeek" }}
           firstDay={1}
-          slotMinTime="07:00:00"
-          slotMaxTime="20:00:00"
+          slotMinTime={hours.slotMinTime}
+          slotMaxTime={hours.slotMaxTime}
           slotDuration="00:15:00"
           slotLabelInterval="01:00"
           slotEventOverlap={false}

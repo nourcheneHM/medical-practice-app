@@ -12,6 +12,7 @@ export const firebaseConfigured = Boolean(config.firebase.apiKey && config.fireb
 export interface PendingVerification {
   /** Checks the code and returns the Firebase ID token to send to POST /auth/phone/verify. */
   confirm(code: string): Promise<string>;
+  /** Releases the reCAPTCHA. Safe to call several times, and after confirm(). */
   cancel(): void;
 }
 
@@ -48,8 +49,23 @@ export async function startPhoneVerification(phone: string, recaptchaHost: HTMLE
   const app = getApps()[0] ?? initializeApp(config.firebase);
   const auth = getAuth(app);
   auth.languageCode = "fr";
-  const verifier = new RecaptchaVerifier(auth, recaptchaHost, { size: "invisible" });
+  // Each attempt renders in its own element: reCAPTCHA refuses to render twice in the same one ("Renvoyer un code").
+  const container = document.createElement("div");
+  recaptchaHost.appendChild(container);
+  let verifier: InstanceType<typeof RecaptchaVerifier> | undefined;
+  let released = false;
+  // RecaptchaVerifier.clear() throws when called twice, so every path (confirm, resend, unmount) goes through here.
+  const release = () => {
+    if (released) return;
+    released = true;
+    try {
+      verifier?.clear();
+    } finally {
+      container.remove();
+    }
+  };
   try {
+    verifier = new RecaptchaVerifier(auth, container, { size: "invisible" });
     const confirmation = await signInWithPhoneNumber(auth, e164, verifier);
     return {
       async confirm(code) {
@@ -58,16 +74,16 @@ export async function startPhoneVerification(phone: string, recaptchaHost: HTMLE
           const token = await credential.user.getIdToken();
           // The application session is the backend JWT only: leave Firebase right away.
           await signOut(auth);
-          verifier.clear();
+          release();
           return token;
         } catch (e) {
           throw firebaseError(e);
         }
       },
-      cancel: () => verifier.clear(),
+      cancel: release,
     };
   } catch (e) {
-    verifier.clear();
+    release();
     throw firebaseError(e);
   }
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarPlus, XCircle } from "lucide-react";
-import { appointmentsApi } from "../../services/api/scheduling";
+import { appointmentsApi, listPatientUpcoming } from "../../services/api/scheduling";
 import { messageFor } from "../../services/errors";
 import { useAsync, useDocumentTitle, useNow } from "../../hooks/useAsync";
 import { useToast } from "../../contexts/ToastContext";
@@ -20,8 +20,8 @@ export function MyAppointments() {
   const toast = useToast();
   const now = useNow(60_000);
   const today = todayKey();
-  // ≤ 62 days per call: the next 62 days for "upcoming", the past 62 days for "recent".
-  const upcoming = useAsync(() => appointmentsApi.list({ from: toInstantParam(today), to: toInstantParam(addDays(today, 62)) }), [today]);
+  // "Upcoming" = the next 365 days, staff bookings included (calls of ≤ 62 days); "recent" = the past 62 days.
+  const upcoming = useAsync(() => listPatientUpcoming(today), [today]);
   const recent = useAsync(() => appointmentsApi.list({ from: toInstantParam(addDays(today, -62)), to: toInstantParam(today) }), [today]);
   const [cancelling, setCancelling] = useState<Appointment | null>(null);
   const [busy, setBusy] = useState(false);

@@ -1,18 +1,18 @@
 import { Link } from "react-router-dom";
 import { CalendarPlus, FileHeart, Receipt, UserRound } from "lucide-react";
-import { appointmentsApi } from "../../services/api/scheduling";
+import { listPatientUpcoming } from "../../services/api/scheduling";
 import { myInvoicesApi } from "../../services/api/billing";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useAuth } from "../../contexts/AuthContext";
 import { AppointmentChip, Avatar, Empty, Loading, PracticePhone } from "../../components/ui";
 import { PatientError } from "../../components/PendingProfile";
-import { addDays, doctorName, fmtDateTime, fmtDay, fmtTime, isZeroAmount, toInstantParam, todayKey } from "../../utils/format";
+import { doctorName, fmtDateTime, fmtDay, fmtTime, isZeroAmount, todayKey } from "../../utils/format";
 
 export function PatientHome() {
   useDocumentTitle("Mon espace");
   const { user } = useAuth();
   const today = todayKey();
-  const appts = useAsync(() => appointmentsApi.list({ from: toInstantParam(today), to: toInstantParam(addDays(today, 62)), status: "CONFIRME" }), [today]);
+  const appts = useAsync(() => listPatientUpcoming(today, "CONFIRME"), [today]);
   const invoices = useAsync(() => myInvoicesApi.list(), []);
   const upcoming = (appts.data ?? []).filter((a) => Date.parse(a.end) > Date.now()).sort((a, b) => a.start.localeCompare(b.start));
   const next = upcoming[0];

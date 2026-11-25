@@ -19,7 +19,7 @@ Legend: **Done** = implemented and exercised end to end; **Done, not run** = imp
 | G-05 | Live only, no mock or demo code | Done | bundle scan |
 | G-06 | Registration fields and password rule | Done | run (refused then accepted, e-mail link) |
 | G-07 | Account flows, forced change, setup links | Done | run: bootstrap admin forced change, staff `setup=1` links. Resend-verification: done, not run |
-| G-08 | Account phone verification (Firebase) | Done, not run | needs the Firebase service account on the backend (503 otherwise) and a manual reCAPTCHA |
+| G-08 | Account phone verification (Firebase) | Done, not run | needs the Firebase service account on the backend (503 otherwise) and a manual reCAPTCHA. Corrected 25 nov. 2026 (verifier released once, resend): tests with a Firebase double |
 | G-09 | Staff accounts, roles, enable, doctor duration | Done | run: creation and doctor duration; role/enable change: done, not run |
 | G-10 | Settings (five fields) | Done | run |
 | G-11 | Reminder rules removed | Done | bundle scan |
@@ -29,8 +29,8 @@ Legend: **Done** = implemented and exercised end to end; **Done, not run** = imp
 | G-15 | Own contact details, pending profile | Done | run |
 | G-16 | No appointment types | Done | bundle scan |
 | G-17 | Booking (patient, secretary, doctor) | Done | run (patient and secretary) |
-| G-18 | Patient cancellation until 24 h, no rescheduling | Done | run (button at 7 days, none under 24 h, confirmation, e-mail); component tests at the boundary |
-| G-19 | Agenda, status, reschedule, history, `Africa/Tunis` | Done | run (TERMINE, reschedule, other time zones) |
+| G-18 | Patient cancellation until 24 h, no rescheduling | Done | run (button at 7 days, none under 24 h, confirmation, e-mail); component tests at the boundary. Visibility up to 365 days (booking stays 90) corrected 25 nov. 2026: component tests |
+| G-19 | Agenda, status, reschedule, history, `Africa/Tunis` | Done | run (TERMINE, reschedule, other time zones). Hours outside 07:00–20:00 corrected 25 nov. 2026: unit and component tests |
 | G-20 | Working hours (intervals) and absences with conflicts | Done | run (conflict listed, appointment moved, absence saved) |
 | G-21 | History entries | Done | run (allergy banner) |
 | G-22 | Consultation draft → finalize → addenda; prescriptions | Done | run (draft, prescription, finalize) |
@@ -40,7 +40,7 @@ Legend: **Done** = implemented and exercised end to end; **Done, not run** = imp
 | G-26 | E-mail follow-up, resend, per appointment | Done | run (list, per-appointment panel); resend: done, not run (no failed e-mail) |
 | G-27 | Invoices from a TERMINE appointment | Done | run (draft, issue `F-2026-000001`) |
 | G-28 | Desk payment with Idempotency-Key | Done | run (payment, receipt) |
-| G-29 | Patient invoices, Stripe return route and polling | Done, not run | needs Stripe test keys and the Stripe CLI; list, detail and PDF were run |
+| G-29 | Patient invoices, Stripe return route and polling | Done, not run | needs Stripe test keys and the Stripe CLI; list, detail and PDF were run. Corrected 25 nov. 2026 (retry after a cancellation, polling after `success` only): component tests |
 | G-30 | Money as strings | Done | unit tests; run |
 | G-31 | Authenticated downloads | Done | run (PDF, receipt, document, CSV); unit test |
 | G-32 | No in-app analytics; Metabase link; admin CSV | Done | run (CSV export) |
@@ -55,5 +55,5 @@ Legend: **Done** = implemented and exercised end to end; **Done, not run** = imp
 
 ## For Member 1
 
-* `GET /invoices/{id}` answers `doctor: {id, name}` but the OpenAPI document shows `DoctorRef`
-  (`{id, firstName, lastName, specialty}`): two classes named `DoctorRef`, the document keeps one.
+* `DoctorRef` name collision in the OpenAPI document (three records): **resolved 25 nov. 2026**. Schemas are now
+  `InvoiceDoctorRef`, `AssignmentDoctorRef` and `DoctorRef` (appointments, medical); the JSON answers did not change.

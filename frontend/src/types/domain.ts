@@ -486,7 +486,7 @@ export interface InvoiceListItem {
 
 export interface InvoiceDetail extends InvoiceListItem {
   appointmentId: string;
-  /** Billing's own doctor reference: {id, name} (the OpenAPI document shows DoctorRef by a name collision). */
+  /** Billing's own doctor reference: {id, name} (OpenAPI schema InvoiceDoctorRef). */
   doctor: { id: string; name: string };
   cancelledAt: string | null;
   cancelReason: string | null;

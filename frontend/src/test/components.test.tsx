@@ -22,7 +22,7 @@ const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.
 function mountAppointments(list: Appointment[], onPatch: () => Promise<Response>) {
   const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     if (init?.method === "PATCH") return onPatch();
-    // The "upcoming" window ends 62 days ahead and gets the list; the "recent" window ends today and gets nothing.
+    // The "upcoming" windows (up to 365 days ahead) get the list; the "recent" window ends today and gets nothing.
     const to = Date.parse(new URL(url).searchParams.get("to")!);
     return json(to > Date.now() + 10 * 24 * HOUR ? list : []);
   });

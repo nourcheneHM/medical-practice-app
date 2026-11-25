@@ -39,8 +39,10 @@ Audience: Member 2 (frontend), Member 3 (API review). Live contract: Swagger UI 
    
    This route must exist in the frontend.
 4. On that page, reload the invoice. **The redirect proves nothing**: only the server's webhook credits the payment,
-   usually within seconds. While `paymentInProgress` is `true` (or the balance is unchanged after `?checkout=success`),
-   show "paiement en cours de vérification" and reload every few seconds.
+   usually within seconds. After `?checkout=success` only, while the invoice is unchanged, show "paiement en cours de
+   vérification" and reload every few seconds for a limited time. `paymentInProgress` alone does not prove a payment: it
+   is `true` while any attempt is not closed, including one the patient abandoned (`?checkout=cancel` or a closed tab).
+   Keep the button while `onlinePaymentAvailable` is `true`: step 2 returns the same session while it can still be used.
 5. If step 2 answers **409 `ONLINE_PAYMENT_IN_PROGRESS`**, an earlier attempt is still being verified: show the same
    message and retry after the number of seconds in the `Retry-After` header (exposed through CORS). 503
    `PAYMENT_PROVIDER_UNAVAILABLE`: show "paiement en ligne indisponible, réessayez plus tard". 409

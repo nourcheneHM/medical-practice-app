@@ -7,6 +7,7 @@ import com.cabinet.patient.domain.PatientRepository;
 import com.cabinet.user.api.UserDtos.PageResponse;
 import com.cabinet.user.domain.UserAccountRepository;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -45,6 +46,8 @@ public class AssignmentController {
     public record AssignRequest(@NotNull UUID doctorId, @NotNull UUID patientId) {
     }
 
+    /** Own schema name: other modules also have a DoctorRef, and the OpenAPI document keeps one schema per name. */
+    @Schema(name = "AssignmentDoctorRef")
     public record DoctorRef(UUID id, String firstName, String lastName) {
     }
 
