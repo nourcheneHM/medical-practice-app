@@ -2,8 +2,8 @@
 
 Audience: Members 2, 3 and 4, setting up the project on their own laptop for the first time.
 
-This guide was checked on 23 nov. 2026 on a **fresh clone** of branch `phase-7-reporting` (commit `111f5f5`) on
-Windows 10, with the tool versions of §2. Each command below was run as written, unless it is marked **not verified**.
+This guide was checked on 25 nov. 2026 on a **fresh clone** of branch `phase-7-reporting` (commit `defb6fc`) on
+Windows 10 (first check: 23 nov. 2026, commit `111f5f5`), with the tool versions of §2. Each command below was run as written, unless it is marked **not verified**.
 Commands are for **PowerShell** unless stated otherwise; Git Bash is used only to generate random values.
 
 Your role-specific work is described in `docs/integration/` (start with `frontend-backend-gap-analysis.md`, then your
@@ -16,7 +16,7 @@ Your role-specific work is described in `docs/integration/` (start with `fronten
 | What | Why | How |
 |---|---|---|
 | **Access to the GitHub repository** | The repository `nourcheneHM/medical-practice-app` is **private**: without an invitation `git clone` fails | Ask the owner to add your GitHub account as a collaborator; accept the e-mail invitation |
-| The branch to use | `main` does **not** contain Phase 7 yet (pull request not merged) | Use `phase-7-reporting` until it is merged into `main`, then switch to `main` |
+| The branch to use | `main` contains Phase 7 and the integrated frontend, but not the latest corrections and guides of `phase-7-reporting` | Use `phase-7-reporting` until its latest commits are merged into `main`, then switch to `main` |
 | Nothing else | Each person creates **their own** local database passwords, JWT secret and encryption key (§3). Never ask for, send or reuse someone else's `.env` or `application-local.yml` | – |
 
 Optional, only if your tasks need them (see §8): Stripe **test** keys and the Firebase service-account file. They are
@@ -31,7 +31,7 @@ cd $HOME\Documents                      # or any folder; a path with spaces work
 git clone https://github.com/nourcheneHM/medical-practice-app.git
 cd medical-practice-app
 git checkout phase-7-reporting
-git log --oneline -1                    # shows 111f5f5 (or a later commit)
+git log --oneline -1                    # shows defb6fc (or a later commit)
 code .                                  # opens VS Code on the repository
 ```
 
@@ -45,7 +45,8 @@ medical-practice-app/
   mvnw, mvnw.cmd, .mvn/      Maven wrapper (downloads Maven 3.10.1 by itself)
   backend/                   Spring Boot API, docker-compose.dev.yml, docs/ (API reference, security, reporting)
   frontend/                  React + Vite application
-  docs/integration/          gap analysis and one handoff per team member
+  docs/integration/          gap analysis (historical audit) and one handoff per team member
+  docs/codebase-guide.md     how the code works, file by file
   docs/team-setup-guide.md   this guide
 ```
 
@@ -180,18 +181,23 @@ npm run dev         # http://localhost:5173
 
 npm 11 may print warnings that it skipped some dependencies' install scripts; the build and the tests still pass.
 
-> **Important: the frontend cannot talk to this backend yet.** Its configuration and API client were written for a
-> different, proposed contract (`frontend/.env.example` defaults to `VITE_API_MODE=mock` and
-> `VITE_API_URL=http://localhost:8081`; paths start with `/api/` instead of `/api/v1/`; it sends an `X-Requested-With`
-> header and cookies that the backend's CORS policy does not allow, so the browser blocks the requests). Today the
-> frontend works only in **mock mode** (synthetic data in the browser). Connecting it to the backend is Member 2's
-> first task (`docs/integration/member-2-frontend-remediation.md`, items G-01 to G-05). Until then, test the backend
-> with Swagger (§7).
+The frontend calls the backend at `http://localhost:8080` (`/api/v1`) without any configuration: start the backend first
+(§4). There is no mock mode and there are no demo accounts.
 
-Frontend settings go in `frontend\.env.local` (git-ignored), created from `frontend\.env.example`. After Member 2's
-G-01–G-05 work, the live settings will be `VITE_API_MODE=live`, `VITE_API_URL=http://localhost:8080`, and
-`VITE_PRACTICE_PHONE` (a fictitious test number in international format on your laptop; the real practice number is
-set only in the deployment environment).
+Optional settings go in `frontend\.env.local` (git-ignored), created from the template:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+| Variable | Value on your laptop |
+|---|---|
+| `VITE_API_URL` | `http://localhost:8080` (already in the template) |
+| `VITE_PRACTICE_PHONE` | empty, or a fictitious number in international format (the real one is set only in the deployment environment) |
+| `VITE_METABASE_URL` | empty, or `http://127.0.0.1:3000` if you use Metabase (§8); it adds the "Statistiques" menu |
+| `VITE_FIREBASE_*` | empty, or the public Web settings of the Firebase project (§8); empty disables phone verification |
+
+Every `VITE_*` value is visible in the browser: never put a secret there. Restart `npm run dev` after a change.
 
 ---
 
@@ -202,17 +208,17 @@ use your local database or your `application-local.yml`).
 
 ```powershell
 cd backend
-..\mvnw.cmd -B clean verify            # 86 unit + 316 integration tests, about 10 minutes the first time
+..\mvnw.cmd -B clean verify            # 88 unit + 316 integration tests, about 10 minutes the first time
 ..\mvnw.cmd -B verify -Pmetabase-it    # 6 tests with a real Metabase container (slower; downloads the Metabase image)
 
 cd ..\frontend
 npm run typecheck
-npm test                                # 38 tests (Vitest)
+npm test                                # 46 tests (Vitest)
 npm run build
 ```
 
-Verified results on the fresh clone: backend `BUILD SUCCESS` with 86 + 316 tests, 0 failures; frontend typecheck
-passed, 38/38 tests passed, build succeeded (a "chunks larger than 500 kB" warning is normal). The `-Pmetabase-it`
+Verified results on the fresh clone: backend `BUILD SUCCESS` with 88 + 316 tests, 0 failures; frontend typecheck
+passed, 46/46 tests passed, build succeeded. The `-Pmetabase-it`
 profile was verified on the owner's machine, not on the fresh clone.
 
 ---
@@ -230,7 +236,7 @@ With PostgreSQL and the backend running:
 | In Swagger: **Authorize** with the `accessToken`, then any other call | 403 `PASSWORD_CHANGE_REQUIRED` until the password is changed |
 | `PUT /api/v1/users/me/password` with `currentPassword`, `newPassword` | 200 with a new `accessToken`; use it from now on |
 | `GET /api/v1/users/me` | 200, `role: ADMIN`, `mustChangePassword: false` |
-| http://localhost:5173 (frontend) | The application opens in mock mode (demo accounts) |
+| http://localhost:5173 (frontend) | The application opens in French; "Se connecter" reaches the backend (no CORS error in the browser console) |
 
 From there, create staff accounts as admin (`POST /api/v1/users`: the "set your password" e-mail arrives in Mailpit)
 and patient accounts with `POST /api/v1/auth/register` (verification e-mail in Mailpit). Use **synthetic data only**.
@@ -241,11 +247,10 @@ and patient accounts with `POST /api/v1/auth/register` (verification e-mail in M
 
 ### Member 2 — frontend developer
 
-1. §1–§5. Run the backend locally: you need it to connect the frontend.
-2. Read `docs/integration/frontend-backend-gap-analysis.md`, then `docs/integration/member-2-frontend-remediation.md`.
-3. Start with Step 1 of your handoff (G-01 to G-05: base URL `http://localhost:8080` + `/api/v1`, no
-   `X-Requested-With`, no cookies, token in `sessionStorage`, live mode). Your check: login from http://localhost:5173
-   reaches the backend without a CORS error in the browser console.
+1. §1–§5. Run the backend locally: the frontend has no mock mode and needs it.
+2. Read `frontend/README.md` and `frontend/docs/REMEDIATION-STATUS.md`; `docs/integration/frontend-backend-gap-analysis.md`
+   and `docs/integration/member-2-frontend-remediation.md` give the contract and the history of each item.
+3. Your check: login from http://localhost:5173 reaches the backend without a CORS error in the browser console.
 4. API contract: `backend/docs/api-conventions.md` (errors, and the table of paged vs plain-array lists),
    `backend/docs/auth.md`, `backend/docs/api-phase1.md` … `api-phase7.md`, and Swagger.
 5. Create `frontend\.env.local` for your own settings (§5), including `VITE_PRACTICE_PHONE` with a fictitious number.
@@ -286,7 +291,7 @@ You do not need the frontend running.
    path into `app.firebase.credentials-file`; the frontend needs the public Web settings `VITE_FIREBASE_*`. See
    `backend/docs/external-services.md` §2. **Not verified** on a fresh clone. The file is a secret: obtain it privately
    from the owner, never through Git.
-6. End-to-end tests start once Member 2 has connected the frontend (G-01–G-05).
+6. The frontend is connected to the backend: end-to-end tests can start.
 
 ---
 
@@ -295,13 +300,12 @@ You do not need the frontend running.
 | # | Obstacle | Effect | What to do |
 |---|---|---|---|
 | 1 | The repository is private | Clone fails | Owner invites each member as collaborator |
-| 2 | Phase 7 is only on `phase-7-reporting` | `main` lacks reporting, the 24-hour patient cancellation and the integration documents | Check out `phase-7-reporting` until the pull request is merged |
+| 2 | The latest corrections are only on `phase-7-reporting` | `main` has the integrated frontend without its latest corrections, and lacks this guide | Check out `phase-7-reporting` until it is merged |
 | 3 | The local configuration template keeps Firebase and Stripe placeholders | Backend refuses to start | Comment out those lines (§3.3) unless you have the credentials |
-| 4 | The frontend is not yet connected to this backend | Only mock mode works | Member 2, G-01–G-05 |
+| 4 | The frontend needs the running backend (no mock mode) | "Le serveur ne répond pas" | Start the backend first (§4); the frontend must be opened at exactly http://localhost:5173 (CORS) |
 | 5 | Unquoted `-Dspring-boot.run.profiles=dev,local` in PowerShell | "Unknown lifecycle phase" | Keep the quotes (§4) |
-| 6 | `frontend/README.md` mentions `launch/Start app.bat`, Ollama and an assistant backend | They do not exist in this repository | Ignore those instructions; use §5 |
-| 7 | Docker Desktop not running | Database does not start; backend tests fail | Start Docker Desktop first |
-| 8 | Ports 5433, 1025, 8025, 8080, 5173, 3000 already used | Start-up fails | Free the port (5173 is strict: Vite will not pick another one) |
+| 6 | Docker Desktop not running | Database does not start; backend tests fail | Start Docker Desktop first |
+| 7 | Ports 5433, 1025, 8025, 8080, 5173, 3000 already used | Start-up fails | Free the port (5173 is strict: Vite will not pick another one) |
 
 Not verified in this guide: macOS/Linux commands, JDK distributions other than Oracle JDK 25, Node versions other than
 26, the Stripe and Firebase flows, and the Metabase guided set-up on a fresh laptop.

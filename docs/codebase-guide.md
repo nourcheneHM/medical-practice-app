@@ -1,6 +1,6 @@
 # Codebase guide
 
-This guide explains how the application really works, from the code on branch `phase-7-reporting` (commit `0fdee5c`).
+This guide explains how the application really works, from the code on branch `phase-7-reporting` (commit `defb6fc`).
 It does not replace the API documents or the decisions log; it tells you which file does what, why, and how the files
 work together.
 
@@ -35,10 +35,10 @@ Every file name is a link to the exact file. To keep the tables readable, the li
 15. [Recommended reading order](#15-recommended-reading-order)
 16. [Small glossary](#16-small-glossary)
 
-> **The most important fact before you start.** The backend is complete through Phase 7 and tested. The frontend
-> runs today in *mock mode*: it talks to a fake backend inside the browser. Its *live* client was written for a different,
-> proposed API, so **the frontend and this backend are not connected yet**. Details: [§8.6](#86-mock-mode-versus-live-mode)
-> and [docs/integration/frontend-backend-gap-analysis.md](integration/frontend-backend-gap-analysis.md).
+> **Before you start.** The backend is complete through Phase 7. The frontend is connected to it and uses only this API;
+> there is no mock mode any more. What remains (live payment and SMS checks, end-to-end tests, deployment) is in
+> [§12](#12-implemented-incomplete-deferred-unavailable).
+
 
 ---
 
@@ -532,7 +532,7 @@ actions, exports, Stripe events.
 | [scheduling/api/AppointmentViews.java](../backend/src/main/java/com/cabinet/scheduling/api/AppointmentViews.java) | One view per role. | fields on the calendar |
 | [scheduling/service/AppointmentService.java](../backend/src/main/java/com/cabinet/scheduling/service/AppointmentService.java) | `book`, `search`, `changeStatus`, `reschedule`, `history`. | all appointment rules |
 | [scheduling/service/SlotService.java](../backend/src/main/java/com/cabinet/scheduling/service/SlotService.java) | Builds the slot grid from working hours minus unavailability and busy appointments. | a slot is missing or extra |
-| [scheduling/service/BookingWindow.java](../backend/src/main/java/com/cabinet/scheduling/service/BookingWindow.java) | Patients: 2 h to 90 days ahead. Staff: now to 365 days. | booking limits |
+| [scheduling/service/BookingWindow.java](../backend/src/main/java/com/cabinet/scheduling/service/BookingWindow.java) | Patients: 2 h to 90 days ahead. Staff: now to 365 days. Limits booking, not what a patient can see. | booking limits |
 | [scheduling/service/PatientCancellationPolicy.java](../backend/src/main/java/com/cabinet/scheduling/service/PatientCancellationPolicy.java) | Patient cancellation until 24 h before, inclusive. | 409 `CANCELLATION_TOO_LATE` |
 | [scheduling/service/SlotWriteLocks.java](../backend/src/main/java/com/cabinet/scheduling/service/SlotWriteLocks.java) | Advisory locks per doctor and patient: competing writers queue. | deadlocks, concurrency |
 | [scheduling/service/AvailabilityService.java](../backend/src/main/java/com/cabinet/scheduling/service/AvailabilityService.java) | Schedules; refuses an unavailability over existing appointments. | 409 `UNAVAILABILITY_CONFLICT` |
@@ -678,6 +678,7 @@ PostgresContainerSupport          starts ONE postgres:18.6 container, runs the r
 | Account units | [auth/phone/PhoneVerificationConfigTest.java](../backend/src/test/java/com/cabinet/auth/phone/PhoneVerificationConfigTest.java), [auth/service/AccountEmailComposerTest.java](../backend/src/test/java/com/cabinet/auth/service/AccountEmailComposerTest.java), [user/service/BootstrapAdminValidationTest.java](../backend/src/test/java/com/cabinet/user/service/BootstrapAdminValidationTest.java) |
 | Audit | [audit/AuditLogIT.java](../backend/src/test/java/com/cabinet/audit/AuditLogIT.java), [medical/MedicalAuditIT.java](../backend/src/test/java/com/cabinet/medical/MedicalAuditIT.java) |
 | Crypto, rules | [common/crypto/FieldEncryptorTest.java](../backend/src/test/java/com/cabinet/common/crypto/FieldEncryptorTest.java), [common/crypto/FieldEncryptorV2Test.java](../backend/src/test/java/com/cabinet/common/crypto/FieldEncryptorV2Test.java), [common/crypto/KeyringTest.java](../backend/src/test/java/com/cabinet/common/crypto/KeyringTest.java), [common/validation/ValidationRulesTest.java](../backend/src/test/java/com/cabinet/common/validation/ValidationRulesTest.java), [common/validation/MatchingRulesTest.java](../backend/src/test/java/com/cabinet/common/validation/MatchingRulesTest.java), [common/persistence/DeadlockRetryTest.java](../backend/src/test/java/com/cabinet/common/persistence/DeadlockRetryTest.java) |
+| OpenAPI names | [common/config/OpenApiSchemaNamesTest.java](../backend/src/test/java/com/cabinet/common/config/OpenApiSchemaNamesTest.java) (two records with the same name must not share a schema) |
 | Patients, doctors | [patient/PatientManagementIT.java](../backend/src/test/java/com/cabinet/patient/PatientManagementIT.java), [patient/PatientLinkingIT.java](../backend/src/test/java/com/cabinet/patient/PatientLinkingIT.java), [patient/PatientAccessIT.java](../backend/src/test/java/com/cabinet/patient/PatientAccessIT.java), [doctor/DoctorProfileIT.java](../backend/src/test/java/com/cabinet/doctor/DoctorProfileIT.java), [doctor/AssignmentIT.java](../backend/src/test/java/com/cabinet/doctor/AssignmentIT.java) |
 | Scheduling | [scheduling/BookingIT.java](../backend/src/test/java/com/cabinet/scheduling/BookingIT.java), [scheduling/AppointmentLifecycleIT.java](../backend/src/test/java/com/cabinet/scheduling/AppointmentLifecycleIT.java), [scheduling/RescheduleIT.java](../backend/src/test/java/com/cabinet/scheduling/RescheduleIT.java), [scheduling/PatientCancellationIT.java](../backend/src/test/java/com/cabinet/scheduling/PatientCancellationIT.java), [scheduling/UnavailabilityIT.java](../backend/src/test/java/com/cabinet/scheduling/UnavailabilityIT.java), [scheduling/ScheduleVisibilityIT.java](../backend/src/test/java/com/cabinet/scheduling/ScheduleVisibilityIT.java), [scheduling/WorkingHoursTimeIT.java](../backend/src/test/java/com/cabinet/scheduling/WorkingHoursTimeIT.java) |
 | Concurrency | [scheduling/SlotConcurrencyIT.java](../backend/src/test/java/com/cabinet/scheduling/SlotConcurrencyIT.java), [scheduling/SlotDeadlockIT.java](../backend/src/test/java/com/cabinet/scheduling/SlotDeadlockIT.java), [scheduling/service/SlotWriteLocksTest.java](../backend/src/test/java/com/cabinet/scheduling/service/SlotWriteLocksTest.java), [billing/BillingConcurrencyIT.java](../backend/src/test/java/com/cabinet/billing/BillingConcurrencyIT.java) |
@@ -700,32 +701,33 @@ From `backend` in PowerShell. Docker must run for every command except the unit 
 | Real Metabase test | `..\mvnw.cmd -B verify -Pmetabase-it` |
 | Frontend (from `frontend`) | `npm ci`, `npm run typecheck`, `npm test`, `npm run build` |
 
-Last recorded full run on this branch: 86 unit, 316 integration, 6 Metabase tests, all green. They were not re-run for
-this guide. Frontend: 38 tests.
+Last full run (25 nov. 2026, code of `defb6fc`): **88** backend unit tests, **316** backend integration tests and **46**
+frontend tests, all green. The 6 Metabase tests (separate profile) were last run on 23 nov. 2026.
 
 ---
 
 ## 8. Frontend
 
+The frontend talks only to this backend (`/api/v1`). There is no mock mode and no demo data. The interface is in French.
+
 ### 8.1 Structure
 
 ```
 main.tsx → App.tsx → BrowserRouter → AuthProvider → ToastProvider → AppRoutes → guard → layout → page
-page → useAsync(() => api.something()) → services/api.ts → mockApi (default) or liveApi
+page → useAsync(() => someApi.something()) → services/api/*.ts → services/http.ts → backend
 ```
 
 | Folder | Content |
 |---|---|
-| `pages/` | One file per screen (some files hold several) |
-| `components/` | Reusable pieces |
+| `pages/` | Screens, grouped by audience: `public/`, `account/`, `patient/`, `staff/`, `admin/` |
+| `components/` | Reusable pieces; `components/staff/` for the appointment windows |
 | `layouts/` | Page frames: patient portal and staff back-office |
 | `routes/` | URLs and guards |
 | `contexts/` | State shared by the whole application |
 | `hooks/` | Reusable logic |
-| `services/` | Everything that fetches or computes data |
-| `services/mock/` | The fake backend |
-| `types/` | Data types |
-| `utils/`, `i18n/`, `styles/` | Formatting, texts (English), the stylesheet |
+| `services/` | HTTP, session, errors, downloads, Firebase; `services/api/` = one module per backend area |
+| `types/` | Shapes of the backend answers |
+| `utils/`, `i18n/`, `styles/` | Dates, money, rules; French labels; the stylesheet |
 | `test/` | Tests |
 
 ### 8.2 Core files
@@ -733,95 +735,95 @@ page → useAsync(() => api.something()) → services/api.ts → mockApi (defaul
 | File | Responsibility | Where to modify / debug |
 |---|---|---|
 | [main.tsx](../frontend/src/main.tsx), [App.tsx](../frontend/src/App.tsx) | Start React, install router and providers. | — |
-| [config.ts](../frontend/src/config.ts) | Reads `VITE_*`; `isMock`. | wrong mode or URL |
+| [config.ts](../frontend/src/config.ts) | Reads `VITE_*`: API address, Metabase link, practice phone, Firebase. | wrong address |
 | [routes/AppRoutes.tsx](../frontend/src/routes/AppRoutes.tsx) | Every URL and the roles allowed. | adding a page |
-| [routes/guards.tsx](../frontend/src/routes/guards.tsx) | `RequireRole`, `GuestOnly`. Navigation comfort only, not security. | wrong redirect |
-| [contexts/AuthContext.tsx](../frontend/src/contexts/AuthContext.tsx) | `useAuth()`: user, `login`, `logout`, `hasRole`; `homeFor(role)`. | login state |
+| [routes/guards.tsx](../frontend/src/routes/guards.tsx) | `RequireRole`, `GuestOnly`; sends a forced password change to `/account/password`. Navigation comfort only, not security. | wrong redirect |
+| [contexts/AuthContext.tsx](../frontend/src/contexts/AuthContext.tsx) | `useAuth()`: `user`, `ready`, `login`, `logout`, `refresh`; `homeFor(role)`. | login state |
 | [contexts/ToastContext.tsx](../frontend/src/contexts/ToastContext.tsx) | Short messages, `useToast()`. | — |
-| [hooks/useAsync.ts](../frontend/src/hooks/useAsync.ts) | `{data, error, loading, reload}` for a request; `useDocumentTitle`. | loading behaviour |
-| [services/api.ts](../frontend/src/services/api.ts) | The `Api` interface (all operations) and the choice mock/live. | **start here** to connect a feature |
-| [services/live.ts](../frontend/src/services/live.ts) | HTTP calls, proposed contract. | integration |
-| [services/http.ts](../frontend/src/services/http.ts) | `fetch` wrapper, `ApiError`, refresh on 401. | headers, errors |
-| [services/session.ts](../frontend/src/services/session.ts) | Current session and listeners. | token storage |
-| [services/phoneAuth.ts](../frontend/src/services/phoneAuth.ts) | Firebase OTP in the browser; demo code without configuration. | phone verification |
-| [services/scheduling.ts](../frontend/src/services/scheduling.ts) | Slot generation and overlap check for the mock. | — |
-| [services/analytics.ts](../frontend/src/services/analytics.ts) | Mock statistics. | — |
-| [services/assistant.ts](../frontend/src/services/assistant.ts) | Calls to assistants (no such backend here). | — |
-| [types/domain.ts](../frontend/src/types/domain.ts) | All types; differ from backend DTOs. | integration |
-| [utils/format.ts](../frontend/src/utils/format.ts), [utils/invoicePrint.ts](../frontend/src/utils/invoicePrint.ts) | Dates, money; browser-made invoice PDF. | — |
-| [i18n/index.ts](../frontend/src/i18n/index.ts), [i18n/en.ts](../frontend/src/i18n/en.ts) | `t(key)` and the English texts. | labels |
+| [hooks/useAsync.ts](../frontend/src/hooks/useAsync.ts) | `useAsync` (`data, error, loading, reload`), `usePaged` (page number), `useNow`, `useDocumentTitle`. | loading behaviour |
+| [services/http.ts](../frontend/src/services/http.ts) | `http`, `send`, `ApiError`; Bearer token; events on 401 and forced password change. | headers, errors, CORS |
+| [services/session.ts](../frontend/src/services/session.ts) | Current session (token, expiry, user). | token storage |
+| [services/errors.ts](../frontend/src/services/errors.ts) | `messageFor`: backend `code` → French message. | a wrong or generic message |
+| [services/download.ts](../frontend/src/services/download.ts) | `download`: PDF, CSV, documents, with the token in a header. | downloads |
+| [services/phoneAuth.ts](../frontend/src/services/phoneAuth.ts) | Firebase OTP in the browser. | phone verification |
+| [services/api/account.ts](../frontend/src/services/api/account.ts) | Login, registration, own account, users, settings. | endpoint of a screen |
+| [services/api/people.ts](../frontend/src/services/api/people.ts) | Doctors, patients, assignments, account linking. | same |
+| [services/api/scheduling.ts](../frontend/src/services/api/scheduling.ts) | Slots, schedules, appointments; `listPatientUpcoming`. | same |
+| [services/api/medical.ts](../frontend/src/services/api/medical.ts) | Medical record, doctor and patient. | same |
+| [services/api/billing.ts](../frontend/src/services/api/billing.ts) | Invoices, payments, price list, alerts, e-mails, audit, reporting. | same |
+| [types/domain.ts](../frontend/src/types/domain.ts) | All types, aligned with the backend views. | a field is missing |
+| [utils/format.ts](../frontend/src/utils/format.ts) | Tunis dates, money as text, 24-hour rule, input rules. | dates, amounts |
+| [utils/agenda.ts](../frontend/src/utils/agenda.ts) | `agendaHours`: hours displayed by the agenda. | a hidden appointment |
+| [i18n/labels.ts](../frontend/src/i18n/labels.ts) | French labels of the backend enumerations. | labels |
 
 ### 8.3 Pages
 
-| File | Screen(s) | `api` operations used |
+| File | Screen(s) | Calls |
 |---|---|---|
-| [pages/public/Home.tsx](../frontend/src/pages/public/Home.tsx) | Home | `listDoctors`, `listAppointmentTypes` |
-| [pages/public/Login.tsx](../frontend/src/pages/public/Login.tsx) | Login | `useAuth().login` |
-| [pages/public/Register.tsx](../frontend/src/pages/public/Register.tsx) | Registration | `register` |
-| [pages/public/AccountPages.tsx](../frontend/src/pages/public/AccountPages.tsx) | Verify e-mail, forgot, reset, not found | `verifyEmail`, `forgotPassword`, `resetPassword` |
-| [pages/patient/PatientHome.tsx](../frontend/src/pages/patient/PatientHome.tsx) | Patient home | `myAppointments`, `myInvoices` |
-| [pages/patient/BookAppointment.tsx](../frontend/src/pages/patient/BookAppointment.tsx) | Booking | `listDoctors`, `listAppointmentTypes`, `getSettings`, `book` |
-| [pages/patient/MyAppointments.tsx](../frontend/src/pages/patient/MyAppointments.tsx) | My appointments | `myAppointments`, `cancelAppointment`, `rescheduleAppointment`, `getSettings` |
-| [pages/patient/MyInvoices.tsx](../frontend/src/pages/patient/MyInvoices.tsx) | Invoices, demo checkout | `myInvoices`, `startOnlinePayment`, `confirmDemoPayment` |
-| [pages/patient/MyHealth.tsx](../frontend/src/pages/patient/MyHealth.tsx) | Own medical information | `myPatientFile`, `getMedicalRecord`, `listConsultations`, `myDocuments` |
-| [pages/patient/PrivacyAndProfile.tsx](../frontend/src/pages/patient/PrivacyAndProfile.tsx) | Consents, data requests, profile | `myConsents`, `setConsent`, `requestData`, `myRequests`, `myPatientFile`, `updatePatient` |
-| [pages/staff/Dashboard.tsx](../frontend/src/pages/staff/Dashboard.tsx) | Staff home | `agenda`, `kpis`, `listInvoices`, `listNotifications`, `listRequests`, `setAppointmentStatus` |
-| [pages/staff/Agenda.tsx](../frontend/src/pages/staff/Agenda.tsx) | FullCalendar agenda | `agenda`, `book`, `cancelAppointment`, `rescheduleAppointment`, `setAppointmentStatus`, `searchPatients`… |
-| [pages/staff/Patients.tsx](../frontend/src/pages/staff/Patients.tsx) | Patient list | `searchPatients`, `createPatient`, `updatePatient` |
-| [pages/staff/PatientDetail.tsx](../frontend/src/pages/staff/PatientDetail.tsx) | One patient, medical record | `getPatient`, `getMedicalRecord`, `updateMedicalRecord`, `listConsultations`, `addConsultation`, `listDocuments`, `uploadDocument`, `agenda`, `listInvoices` |
-| [pages/staff/Availability.tsx](../frontend/src/pages/staff/Availability.tsx) | Working hours, time off | `getAvailability`, `saveAvailability`, `listTimeOff`, `addTimeOff`, `deleteTimeOff` |
-| [pages/staff/Invoices.tsx](../frontend/src/pages/staff/Invoices.tsx) | Invoices | `listInvoices`, `createInvoice`, `issueInvoice`, `recordPayment`… |
-| [pages/staff/Notifications.tsx](../frontend/src/pages/staff/Notifications.tsx) | E-mails | `listNotifications` |
-| [pages/staff/Analytics.tsx](../frontend/src/pages/staff/Analytics.tsx) | Charts, optional Metabase frame, assistant page | `askAnalytics` (from `assistant.ts`) |
-| [pages/admin/AdminPages.tsx](../frontend/src/pages/admin/AdminPages.tsx) | Users, audit log, privacy requests, settings | `listUsers`, `createUser`, `updateUser`, `unlockUser`, `auditLog`, `listRequests`, `handleRequest`, `getSettings`, `saveSettings`, reminder rules |
+| [pages/public/Home.tsx](../frontend/src/pages/public/Home.tsx) | Home | none |
+| [pages/public/Login.tsx](../frontend/src/pages/public/Login.tsx) | Login | `useAuth().login`, `authApi.resendVerification` |
+| [pages/public/Register.tsx](../frontend/src/pages/public/Register.tsx) | Registration | `authApi.register` |
+| [pages/public/AccountPages.tsx](../frontend/src/pages/public/AccountPages.tsx) | Verify e-mail, forgot and reset password, privacy notice, not found | `authApi` |
+| [pages/account/Account.tsx](../frontend/src/pages/account/Account.tsx) | My account, phone, password, forced password change | `meApi`, `PhoneVerification` |
+| [pages/patient/PatientHome.tsx](../frontend/src/pages/patient/PatientHome.tsx) | Patient home | `listPatientUpcoming`, `myInvoicesApi.list` |
+| [pages/patient/BookAppointment.tsx](../frontend/src/pages/patient/BookAppointment.tsx) | Booking | `doctorsApi.list`, `appointmentsApi.book`, `SlotPicker` |
+| [pages/patient/MyAppointments.tsx](../frontend/src/pages/patient/MyAppointments.tsx) | My appointments, cancellation | `listPatientUpcoming`, `appointmentsApi.list`, `setStatus` |
+| [pages/patient/MyHealth.tsx](../frontend/src/pages/patient/MyHealth.tsx) | Own record, documents, access log | `myRecordApi` |
+| [pages/patient/MyInvoices.tsx](../frontend/src/pages/patient/MyInvoices.tsx) | Invoices, online payment, Stripe return | `myInvoicesApi`, `download` |
+| [pages/patient/MyContact.tsx](../frontend/src/pages/patient/MyContact.tsx) | Own contact details | `patientsApi.me`, `updateMe` |
+| [pages/staff/Dashboard.tsx](../frontend/src/pages/staff/Dashboard.tsx) | Staff home (day, tasks; administration tiles) | `appointmentsApi`, `notificationsApi`, `billingAdminApi`, `adminPeopleApi` |
+| [pages/staff/Agenda.tsx](../frontend/src/pages/staff/Agenda.tsx) | FullCalendar agenda (Tunis time) | `appointmentsApi.list`, `doctorsApi.list` |
+| [pages/staff/Patients.tsx](../frontend/src/pages/staff/Patients.tsx) | Patient list and form | `patientsApi`, `doctorsApi.myPatients` |
+| [pages/staff/PatientDetail.tsx](../frontend/src/pages/staff/PatientDetail.tsx) | One patient: identity, appointments, invoices | `patientsApi`, `appointmentsApi`, `invoicesApi` |
+| [pages/staff/MedicalTabs.tsx](../frontend/src/pages/staff/MedicalTabs.tsx) | Medical tabs of that page (doctors only) | `medicalApi`, `download` |
+| [pages/staff/Availability.tsx](../frontend/src/pages/staff/Availability.tsx) | Working hours and absences | `schedulingApi` |
+| [pages/staff/Invoices.tsx](../frontend/src/pages/staff/Invoices.tsx) | Invoices, desk payments, alerts, CSV | `invoicesApi`, `billingAdminApi`, `download` |
+| [pages/staff/Notifications.tsx](../frontend/src/pages/staff/Notifications.tsx) | E-mail follow-up | `notificationsApi` |
+| [pages/admin/Users.tsx](../frontend/src/pages/admin/Users.tsx) | Staff accounts, roles, doctor settings | `usersApi`, `doctorsApi` |
+| [pages/admin/PatientAdmin.tsx](../frontend/src/pages/admin/PatientAdmin.tsx) | Assignments, accounts to link | `adminPeopleApi` |
+| [pages/admin/AdminPages.tsx](../frontend/src/pages/admin/AdminPages.tsx) | Settings, audit, billing administration, statistics CSV | `settingsApi`, `auditApi`, `billingAdminApi`, `reportingApi`, `download` |
 
 ### 8.4 Components and layouts
 
 | File | Role |
 |---|---|
-| [layouts/PortalLayout.tsx](../frontend/src/layouts/PortalLayout.tsx), [layouts/AppLayout.tsx](../frontend/src/layouts/AppLayout.tsx) | Patient/public frame; staff frame with menu by role |
-| [components/ui.tsx](../frontend/src/components/ui.tsx) | Card, Modal, Loading, ErrorBox, chips, `RichText` (never injects HTML) |
-| [components/SlotPicker.tsx](../frontend/src/components/SlotPicker.tsx) | Free slots (`api.getSlots`) |
-| [components/PhoneVerification.tsx](../frontend/src/components/PhoneVerification.tsx) | OTP form → `phoneAuth.ts` → `api.verifyPhone` |
-| [components/InvoiceDetails.tsx](../frontend/src/components/InvoiceDetails.tsx), [components/BarChart.tsx](../frontend/src/components/BarChart.tsx), [components/DemoBanner.tsx](../frontend/src/components/DemoBanner.tsx) | Invoice window, chart, demo banner |
-| [components/ai/HelpAssistant.tsx](../frontend/src/components/ai/HelpAssistant.tsx), [components/ai/AnalyticsAssistant.tsx](../frontend/src/components/ai/AnalyticsAssistant.tsx) | Assistant interfaces, without backend |
+| [layouts/PortalLayout.tsx](../frontend/src/layouts/PortalLayout.tsx), [layouts/AppLayout.tsx](../frontend/src/layouts/AppLayout.tsx) | Public and patient frame; staff frame with menu by role and Metabase link |
+| [components/ui.tsx](../frontend/src/components/ui.tsx) | Modal, ConfirmDialog, Field, Pager, Loading, ErrorBox, chips, `PracticePhone` |
+| [components/SlotPicker.tsx](../frontend/src/components/SlotPicker.tsx) | One week of free slots (`schedulingApi.slots`) |
+| [components/PhoneVerification.tsx](../frontend/src/components/PhoneVerification.tsx) | OTP form → `phoneAuth.ts` → `authApi.verifyPhone` |
+| [components/PendingProfile.tsx](../frontend/src/components/PendingProfile.tsx) | Message of 409 `PATIENT_PROFILE_PENDING` |
+| [components/DocumentUpload.tsx](../frontend/src/components/DocumentUpload.tsx) | Upload form (type and size checked first) |
+| [components/staff/AppointmentModal.tsx](../frontend/src/components/staff/AppointmentModal.tsx) | One appointment: cancel, move, complete, history, e-mails |
+| [components/staff/BookForPatient.tsx](../frontend/src/components/staff/BookForPatient.tsx), [components/staff/PatientPicker.tsx](../frontend/src/components/staff/PatientPicker.tsx) | Booking by staff; patient search |
 
 ### 8.5 Authentication, routing, state
 
-* **Login state**: `AuthContext` + `session.ts`. The token is in memory; mock mode also keeps the session in
-  `sessionStorage` so a reload does not log you out.
-* **Routing**: react-router; `/patient/*` for patients, `/app/*` for staff.
+* **Login state**: `AuthContext` + `session.ts`. The session is in `sessionStorage`: a reload keeps it, closing the tab
+  ends it. On page load `GET /users/me` checks it. There is no refresh token.
+* **Routing**: react-router; `/patient/*` for patients, `/app/*` for staff, `/account` for everyone.
 * **State management**: no Redux. React state per page, `useAsync` for loading, two contexts for global state.
 
-### 8.6 Mock mode versus live mode
+### 8.6 Talking to the backend
 
-`VITE_API_MODE` selects the implementation in [services/api.ts](../frontend/src/services/api.ts). Default: `mock`.
-
-| File | Mock role |
+| Topic | How |
 |---|---|
-| [services/mock/mockApi.ts](../frontend/src/services/mock/mockApi.ts) | Fake backend with its own roles and rules |
-| [services/mock/db.ts](../frontend/src/services/mock/db.ts) | Data kept in `localStorage` |
-| [services/mock/seed.ts](../frontend/src/services/mock/seed.ts) | Synthetic data |
-| [services/mock/analyticsAssistant.ts](../frontend/src/services/mock/analyticsAssistant.ts) | Rule-based demo assistant |
+| Address | `VITE_API_URL` (default `http://localhost:8080`) + `/api/v1` |
+| Headers | `Authorization`, `Accept`, `Content-Type`, `Idempotency-Key` only, no cookies: exactly what the backend's CORS allows |
+| Errors | problem+json → `ApiError` (`code`, field errors, extra fields, `Retry-After`) → `messageFor` |
+| 401 | the session is dropped and the login page opens |
+| Money | text, never converted to a floating-point number |
+| Dates | sent with `+01:00`, displayed in Africa/Tunis whatever the computer |
+| Ranges | `GET /appointments` accepts 62 days: `listPatientUpcoming` makes six calls, one after the other, to show 365 days. Booking stays limited to 90 days by the backend |
 
-Why `live` cannot work with this backend today (first blockers; 38 frontend items in the gap analysis):
-
-| Frontend `live` | Backend |
-|---|---|
-| `http://localhost:8081` by default | port 8080 |
-| `/api/...` | `/api/v1/...` |
-| sends `X-Requested-With` and cookies | CORS allows neither |
-| refresh cookie, `/auth/refresh`, `/auth/logout` | do not exist; response has `expiresAt`, not `expiresIn` |
-| appointment types, consents, data requests, assistants | do not exist |
-
-Mock rules also differ from the real ones (for example the mock lets patients reschedule and accepts 8-character
-passwords). **The mock is not a specification**; backend code and API documents are. Work list for the frontend:
-[docs/integration/member-2-frontend-remediation.md](integration/member-2-frontend-remediation.md).
+History of the alignment and its verification: [frontend/docs/REMEDIATION-STATUS.md](../frontend/docs/REMEDIATION-STATUS.md). The audit that preceded it:
+[docs/integration/frontend-backend-gap-analysis.md](integration/frontend-backend-gap-analysis.md).
 
 ### 8.7 Frontend tests
 
-[test/logic.test.ts](../frontend/src/test/logic.test.ts) (formatting, slots, analytics, phones), [test/mockApi.test.ts](../frontend/src/test/mockApi.test.ts) (mock rules),
-[test/components.test.tsx](../frontend/src/test/components.test.tsx) (assistant rendering), [test/setup.ts](../frontend/src/test/setup.ts). They test the mock; none calls the real backend.
+[test/http.test.ts](../frontend/src/test/http.test.ts) (HTTP, session, downloads), [test/logic.test.ts](../frontend/src/test/logic.test.ts) (dates, money, rules),
+[test/components.test.tsx](../frontend/src/test/components.test.tsx) (patient cancellation, pagination), [test/corrections.test.tsx](../frontend/src/test/corrections.test.tsx) (phone verification,
+365-day visibility, Stripe return, agenda), [test/setup.ts](../frontend/src/test/setup.ts). They use a simulated `fetch`; none calls a running
+backend. Booking, staff, medical and administration screens have no automated test yet, except the agenda hours.
 
 ---
 
@@ -917,9 +919,9 @@ both must be identical.
 | Notifications | `APP_NOTIFICATIONS_ENABLED`, `APP_NOTIFICATIONS_POLL_INTERVAL`, `APP_NOTIFICATIONS_BATCH_SIZE` | defaults |
 | Billing | `APP_BILLING_CURRENCY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `APP_BILLING_SWEEP_ENABLED` | optional |
 | Firebase | `APP_FIREBASE_CREDENTIALS_FILE` | optional |
-| Frontend | `VITE_API_MODE`, `VITE_API_URL`, `VITE_ASSISTANT_LIVE`, `VITE_METABASE_DASHBOARD_URL`, `VITE_PRACTICE_PHONE`, `VITE_FIREBASE_*` | defaults |
+| Frontend | `VITE_API_URL` (default `http://localhost:8080`), `VITE_PRACTICE_PHONE`, `VITE_METABASE_URL`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID` | optional |
 
-`VITE_PRACTICE_PHONE` is declared, but no frontend code reads it yet.
+Empty frontend values are allowed: no practice phone, no Metabase link, no phone verification.
 
 Known trap: the committed local template cannot start the backend unchanged; the Firebase and Stripe placeholder lines
 must be filled or commented out. Step by step: [docs/team-setup-guide.md](team-setup-guide.md).
@@ -928,14 +930,15 @@ must be filled or commented out. Step by step: [docs/team-setup-guide.md](team-s
 
 ## 11. Execution flows, step by step
 
-In each flow, **Frontend today** is what really happens now (mock mode), then the backend flow as you can run it with
-Swagger or the tests.
+Each flow starts in the browser (**Frontend**) and continues in the **Backend**. You can also run the backend part alone
+with Swagger or the tests.
 
 ### 11.1 A user logs in
 
-**Frontend today.** [pages/public/Login.tsx](../frontend/src/pages/public/Login.tsx) → `useAuth().login` ([contexts/AuthContext.tsx](../frontend/src/contexts/AuthContext.tsx)) → `api.login` →
-`mockApi.login` → `setSession` → `homeFor(role)` chooses `/patient` or `/app`. In live mode, [services/live.ts](../frontend/src/services/live.ts) would
-post to `/api/auth/login`, which does not exist here.
+**Frontend.** [pages/public/Login.tsx](../frontend/src/pages/public/Login.tsx) → `useAuth().login` ([contexts/AuthContext.tsx](../frontend/src/contexts/AuthContext.tsx)) → `authApi.login`
+([services/api/account.ts](../frontend/src/services/api/account.ts)) → `http` → `POST /api/v1/auth/login`. The answer is stored by `setSession`
+([services/session.ts](../frontend/src/services/session.ts)); `homeFor(role)` chooses `/patient` or `/app`. If `mustChangePassword` is true, the only page
+reachable is `/account/password`.
 
 **Backend.**
 
@@ -952,9 +955,9 @@ On the next request the token goes through [§3.5](#35-jwt-validation-on-each-re
 
 ### 11.2 A patient books an appointment
 
-**Frontend today.** [pages/patient/BookAppointment.tsx](../frontend/src/pages/patient/BookAppointment.tsx) + [components/SlotPicker.tsx](../frontend/src/components/SlotPicker.tsx) → `api.getSlots`, `api.book` →
-`mockApi.book`. The page also asks for an *appointment type*, which the backend does not have (duration belongs to the
-doctor).
+**Frontend.** [pages/patient/BookAppointment.tsx](../frontend/src/pages/patient/BookAppointment.tsx) → `doctorsApi.list`; [components/SlotPicker.tsx](../frontend/src/components/SlotPicker.tsx) →
+`schedulingApi.slots`; the chosen slot's start is sent unchanged by `appointmentsApi.book`. On a 409 the free slots are
+reloaded.
 
 **Backend.**
 
@@ -977,7 +980,9 @@ doctor).
 
 ### 11.3 A doctor accesses a patient's medical record
 
-**Frontend today.** [pages/staff/PatientDetail.tsx](../frontend/src/pages/staff/PatientDetail.tsx) → `api.getMedicalRecord` → `mockApi` (`requireMedicalRead`).
+**Frontend.** [pages/staff/PatientDetail.tsx](../frontend/src/pages/staff/PatientDetail.tsx) shows the medical tabs to doctors only; each tab of
+[pages/staff/MedicalTabs.tsx](../frontend/src/pages/staff/MedicalTabs.tsx) calls its own list (`medicalApi.history`, `consultations`, `prescriptions`, `documents`).
+The summary endpoint described below follows exactly the same path; the screens do not call it at present.
 
 **Backend.**
 
@@ -996,9 +1001,10 @@ doctor).
 
 ### 11.4 A payment is processed
 
-**Frontend today.** [pages/patient/MyInvoices.tsx](../frontend/src/pages/patient/MyInvoices.tsx) → `api.startOnlinePayment` → the mock sends the user to the internal
-`checkout-demo` page → `api.confirmDemoPayment`. No Stripe. When connected, Stripe would return the patient to
-`/patient/invoices/{id}?checkout=success`, a route that [routes/AppRoutes.tsx](../frontend/src/routes/AppRoutes.tsx) does not have yet.
+**Frontend.** [pages/patient/MyInvoices.tsx](../frontend/src/pages/patient/MyInvoices.tsx) → `myInvoicesApi.checkout` → the browser goes to the Stripe address
+received. Stripe returns to `/patient/invoices/{id}?checkout=success` or `cancel`. After `success` the page reloads the
+invoice every 3 seconds for about a minute, then offers "Actualiser". After `cancel` nothing is polled and "Reprendre le
+paiement en ligne" is available. Desk payments: [pages/staff/Invoices.tsx](../frontend/src/pages/staff/Invoices.tsx) → `invoicesApi.pay`.
 
 **Backend, online.**
 
@@ -1027,7 +1033,8 @@ invoice; inserts the payment; updates the total; audits.
 
 ### 11.5 A notification is sent
 
-**Frontend today.** [pages/staff/Notifications.tsx](../frontend/src/pages/staff/Notifications.tsx) lists mock rows; nothing is sent.
+**Frontend.** Nothing in the browser starts this flow. [pages/staff/Notifications.tsx](../frontend/src/pages/staff/Notifications.tsx) lists the e-mails and
+[components/staff/AppointmentModal.tsx](../frontend/src/components/staff/AppointmentModal.tsx) shows those of one appointment (`notificationsApi`, `appointmentsApi.notifications`).
 
 **Backend** (continuing 11.2; no HTTP call starts this):
 
@@ -1046,7 +1053,8 @@ invoice; inserts the payment; updates the total; audits.
 
 ### 11.6 An administrator exports a reporting CSV
 
-**Frontend today.** No page and no `api` operation exist for this. Use Swagger.
+**Frontend.** `ReportingExport` in [pages/admin/AdminPages.tsx](../frontend/src/pages/admin/AdminPages.tsx): `reportingApi.datasets` fills the list, then
+[services/download.ts](../frontend/src/services/download.ts) requests the file with the token and saves it.
 
 **Backend.**
 
@@ -1069,10 +1077,9 @@ invoice; inserts the payment; updates the total; audits.
 | State | Items |
 |---|---|
 | **Implemented and tested (backend)** | accounts, e-mail verification, lockout, reset, phone verification, users, settings, consent recording, patients and linking, doctors, assignments, scheduling, 24 h patient cancellation, medical record with encryption and audit, documents, notifications, invoices, PDFs, desk and Stripe test payments, corrections, alerts, CSV exports, reporting views, Metabase provisioning and check |
-| **Implemented in the frontend as a mock only** | all screens |
-| **Incomplete** | frontend connection to the backend; Compose file for the whole application; end-to-end tests; Phase 8 hardening |
-| **Present in the frontend, no backend** | help and analytics assistants, consent screen, data requests, appointment types, reminder rules, KPIs, refresh/logout, unlock user, patient rescheduling, due dates, document sharing flag |
-| **Present in the backend, no frontend screen or operation** | reporting export, price list, payment corrections and alerts, patient linking queue, assignments, access log, password change, consultation revisions and addenda |
+| **Implemented in the frontend, connected to the backend** | all the screens of [§8.3](#83-pages), for the four roles |
+| **Incomplete** | live check of Firebase SMS and Stripe test payments from the frontend; automated end-to-end tests; frontend tests of most staff screens; Compose file for the whole application; Phase 8 hardening |
+| **Present in the backend, not used by the frontend** | doctor's own specialty (`PUT /doctors/me`), `appointmentId` and date when creating a consultation, the two record summaries, a chosen date for a desk payment, date and method filters of the ledger |
 | **Open team decisions** | G-33 AI assistants, G-34 consents and data requests |
 | **Removed or deferred by decision** | SMS reminders, AI assistant, waiting list, refunds, payment opt-out, mock payment gateway in the backend, localization, in-app dashboard |
 | **Not available** | Stripe live mode, refresh tokens, server-side logout, key-rotation job, account-e-mail retry, hard deletion of patients |
@@ -1094,7 +1101,8 @@ invoice; inserts the payment; updates the total; audits.
 | No e-mail | Mailpit; account mail: `AccountEmailListener` log; appointment mail: `notification` row status |
 | Invoice not paid after Stripe | is `stripe listen` running? then `stripe_webhook_event.outcome`, `billing_alert` |
 | Browser CORS error | `SecurityConfig`, `APP_CORS_ALLOWED_ORIGINS`, headers in `frontend/src/services/http.ts` |
-| A screen shows strange data | are you in mock mode? (`DemoBanner`) |
+| A screen shows an error message | its `code` in the browser's network tab, then [services/errors.ts](../frontend/src/services/errors.ts) |
+| "Le serveur ne répond pas" | is the backend running? `VITE_API_URL`; then CORS |
 
 **To add a field to a feature**: new migration → entity (or row record and SQL) → request DTO → service → each role's view
 (decide who may see it) → tests → API document.
@@ -1113,7 +1121,7 @@ invoice; inserts the payment; updates the total; audits.
 * **Slow or external work stays outside transactions**: e-mails through an outbox, Stripe between two short transactions.
 * **Reporting reads aggregates only**, through separate database roles.
 * **History is kept**: archive, cancel, correct, revise; almost nothing is deleted.
-* **The frontend** is a complete interface on a mock, waiting to be connected to this API.
+* **The frontend** is a thin client of this API: it displays, checks the format early, and lets the backend decide.
 
 ---
 
@@ -1137,8 +1145,8 @@ Read the code with its test open: the test shows how it is used. Tick as you go.
 | 12 | Billing without Stripe | [billing/domain/Money.java](../backend/src/main/java/com/cabinet/billing/domain/Money.java), [billing/service/InvoiceService.java](../backend/src/main/java/com/cabinet/billing/service/InvoiceService.java), [billing/service/DeskPaymentService.java](../backend/src/main/java/com/cabinet/billing/service/DeskPaymentService.java) | — |
 | 13 | Stripe (hardest part) | [billing/service/StripeWebhookService.java](../backend/src/main/java/com/cabinet/billing/service/StripeWebhookService.java), then [billing/service/CheckoutService.java](../backend/src/main/java/com/cabinet/billing/service/CheckoutService.java) | flow [11.4](#114-a-payment-is-processed) |
 | 14 | Reporting | [reporting/ReportingExportService.java](../backend/src/main/java/com/cabinet/reporting/ReportingExportService.java), [V25__reporting.sql](../backend/src/main/resources/db/migration/V25__reporting.sql), [backend/docs/reporting.md](../backend/docs/reporting.md) | flow [11.6](#116-an-administrator-exports-a-reporting-csv) |
-| 15 | Frontend | [App.tsx](../frontend/src/App.tsx), [routes/AppRoutes.tsx](../frontend/src/routes/AppRoutes.tsx), [services/api.ts](../frontend/src/services/api.ts), [pages/patient/BookAppointment.tsx](../frontend/src/pages/patient/BookAppointment.tsx) | `npm run dev` |
-| 16 | The gap | [docs/integration/frontend-backend-gap-analysis.md](integration/frontend-backend-gap-analysis.md) | — |
+| 15 | Frontend | [App.tsx](../frontend/src/App.tsx), [routes/AppRoutes.tsx](../frontend/src/routes/AppRoutes.tsx), [services/http.ts](../frontend/src/services/http.ts), [services/api/scheduling.ts](../frontend/src/services/api/scheduling.ts), [pages/patient/BookAppointment.tsx](../frontend/src/pages/patient/BookAppointment.tsx) | `npm run dev` with the backend running |
+| 16 | How the frontend was aligned | [frontend/docs/REMEDIATION-STATUS.md](../frontend/docs/REMEDIATION-STATUS.md), then [docs/integration/frontend-backend-gap-analysis.md](integration/frontend-backend-gap-analysis.md) (historical) | — |
 | 17 | Why it is so | [backend/docs/decisions.md](../backend/docs/decisions.md), [backend/docs/security.md](../backend/docs/security.md) | — |
 
 Steps 1–6 teach the whole pattern; every later module repeats it.

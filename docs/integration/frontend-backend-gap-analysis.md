@@ -5,6 +5,18 @@ Audience: the whole team (Members 1–4). Companion handoffs: `member-1-backend-
 
 Audit date: 23 nov. 2026. Read-only audit: no source code, schema or requirement was changed.
 
+> **Historical document.** The frontend findings below (every "Frontend" column, §2, §4 and the frontend remarks of §7)
+> describe the frontend of commit `a103941`, **before** the remediation and integration work. They are kept as written and
+> must not be read as the current state. Present tense ("today", "cannot talk to this backend") refers to the audit date.
+>
+> Afterwards: commit `03c7835` (23 nov. 2026) aligned the frontend with the backend contract, and commit `defb6fc`
+> (25 nov. 2026) corrected defects found while verifying it (G-08, G-18, G-19, G-29). The acceptance criteria of G-18,
+> G-19 and G-29, and the G-29 correction, were updated in `defb6fc`.
+>
+> This document does not record which findings are closed. The status declared per item, with its evidence, is in
+> `frontend/docs/REMEDIATION-STATUS.md`; items marked there "Done, not run" still need a live check, and G-33 and G-34
+> remain open decisions.
+
 **Revision 23 nov. 2026 (rule change)**: patients may now cancel their own appointments until 24 hours before the start
 (implemented in the backend, `backend/docs/decisions.md` "Rule change: patient cancellation"). G-18 was reassessed and
 G-19, G-35, B-03 and §6 adjusted; nothing else changed.
