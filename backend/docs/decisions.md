@@ -453,3 +453,21 @@ a test-mode demonstration only. See "Phase 6" below.
 * **B-03 Practice phone for patients**: no backend endpoint. The frontend reads the public build-time variable
   `VITE_PRACTICE_PHONE` (set by whoever builds the frontend; no value is stored in the repository) and shows it
   whenever a patient must contact the practice: to move an appointment, and to cancel one after the 24-hour limit.
+
+## Online payment messages after Stripe Checkout (decided 25 nov. 2026)
+* **Rule**: "paiement en cours de vérification" and automatic reloading apply only after `?checkout=success`, while the
+  invoice is unchanged and for a limited time (about a minute, then a manual refresh). After a cancellation on Stripe
+  (`?checkout=cancel`) or a closed tab, nothing is reloaded automatically and the patient may resume the payment at once
+  ("Reprendre le paiement en ligne") while `onlinePaymentAvailable` is `true`.
+* **Why**: `paymentInProgress` is `true` while any attempt is not final, including an abandoned one that stays open at
+  Stripe (attempts expire 40 minutes after their creation). Showing "en cours de vérification" for it hid the button.
+* **Supersedes**, for the message only, Phase 6 approved plan §9.1 step 4 (message whenever an attempt is not final); the
+  plan is kept unchanged as history. A 409 `ONLINE_PAYMENT_IN_PROGRESS` still shows the message with `Retry-After`.
+* **Unchanged**: endpoints, fields, reuse and closing of attempts (§9.4–§9.6), and only the webhook credits a payment.
+  A payment already made whose webhook is late is not charged twice: the same session is returned, or 409.
+* **Documentation**: `api-phase6.md` (patient flow, step 4) and the OpenAPI description of `paymentInProgress`.
+
+## OpenAPI names of the doctor references (25 nov. 2026)
+* Three records are called `DoctorRef`; the OpenAPI document kept one schema for all. The invoice and assignment ones are
+  now published as `InvoiceDoctorRef` and `AssignmentDoctorRef`; `DoctorRef` stays the appointment and medical one.
+  Annotations only: the JSON answers are unchanged. Test: `OpenApiSchemaNamesTest`.

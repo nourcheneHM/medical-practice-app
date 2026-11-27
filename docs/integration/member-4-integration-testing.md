@@ -14,7 +14,7 @@ Audience: Member 4 (liaison and integration testing). Ids refer to `frontend-bac
 
 | Id | Question | Context | Needed by |
 |---|---|---|---|
-| G-33 | Are the AI assistants (help RAG, analytics assistant) part of the project? | Deferred in the approved scope; no backend; the frontend calls `/api/assistant/*` | M2 (hide or keep on a branch), M1 (plan only if approved) |
+| G-33 | Are the AI assistants (help RAG, analytics assistant) part of the project? | Deferred in the approved scope; no backend; removed from the frontend on 23 nov. 2026 | M2, M1 (plan only if approved) |
 | G-34 | Are GDPR consent toggles and export/erasure requests required? | No backend; consent is recorded at registration and by the secretary | M2, M1 |
 | G-35 | Confirm removal of SMS, waiting list, refunds, the configurable cancellation-deadline setting (the 24-hour patient cancellation limit is fixed, decided 23 nov. 2026), gender/emergency contact/national ID | Removed or not approved | M2 |
 
@@ -31,9 +31,9 @@ charges is not in the repository: if a decision depends on it, attach the releva
 | Component | How | Notes |
 |---|---|---|
 | PostgreSQL 18.6, Mailpit | `cd backend; docker compose -f docker-compose.dev.yml --env-file .env up -d` | Mailpit UI http://localhost:8025 (all e-mails: verification, reset, staff setup, appointment e-mails) |
-| Backend | `mvn spring-boot:run -Dspring-boot.run.profiles=dev,local` (port **8080**, base `/api/v1`) | Swagger http://localhost:8080/swagger-ui.html; `APP_CORS_ALLOWED_ORIGINS` must contain the frontend origin; `APP_FRONTEND_BASE_URL` = frontend origin |
-| Frontend | `cd frontend; npm install; npm run dev` (http://localhost:5173), `VITE_API_MODE=live`, `VITE_API_URL=http://localhost:8080`, `VITE_PRACTICE_PHONE` = a fictitious test number in international format in `frontend/.env.local` (never a real number in test environments, never committed) | Mock mode is not an integration environment |
-| Firebase | Same project for frontend (`VITE_FIREBASE_*`) and backend (service account in `backend/secrets/`, never committed); fictional test numbers | Phone verification only (no SMS reminders) |
+| Backend | `cd backend; ..\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev,local"` (port **8080**, base `/api/v1`) | Swagger http://localhost:8080/swagger-ui.html; `APP_CORS_ALLOWED_ORIGINS` must contain the frontend origin; `APP_FRONTEND_BASE_URL` = frontend origin |
+| Frontend | `cd frontend; npm ci; npm run dev` (http://localhost:5173). Settings in `frontend/.env.local`, copied from `frontend/.env.example`, never committed: `VITE_API_URL=http://localhost:8080` (also the default), `VITE_PRACTICE_PHONE` = a fictitious test number in international format (never a real number in test environments), `VITE_METABASE_URL=http://127.0.0.1:3000` for the "Statistiques" link, `VITE_FIREBASE_*` for phone verification | The frontend always uses the backend: there is no mode setting and no mock. Restart `npm run dev` after a change |
+| Firebase | Same project for frontend (`VITE_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_STORAGE_BUCKET`, `_MESSAGING_SENDER_ID`, `_APP_ID`) and backend (service account in `backend/secrets/`, never committed); fictional test numbers | Phone verification only (no SMS reminders) |
 | Stripe | Test mode only: `sk_test_…`, Stripe CLI `stripe listen --forward-to localhost:8080/api/v1/payments/stripe/webhook` | Test cards only; the backend refuses live keys and live events |
 | Metabase | `docker compose … --profile metabase up -d`, http://127.0.0.1:3000 | Setup and accounts: `backend/docs/reporting.md` §3 |
 | Data | Synthetic only: accounts created through the UI/API; optional `backend/docker/demo/seed-demo.sql` on the development database | Never real patient data |
@@ -105,7 +105,8 @@ environment, with synthetic accounts. Each scenario lists the expected result; a
 1. Secretary invoices a `TERMINE` appointment from the price list, issues it (`F-YYYY-NNNNNN`), downloads the PDF.
 2. Desk payment, double-click on "save" → one payment; receipt PDF downloads.
 3. Patient pays online with a Stripe test card → returns to `/patient/invoices/{id}?checkout=success` → "vérification"
-   then `PAID` after the webhook; cancel on Stripe → `?checkout=cancel`, nothing paid.
+   then `PAID` after the webhook; cancel on Stripe → `?checkout=cancel`, nothing paid, no polling, and
+   "Reprendre le paiement en ligne" opens Stripe again at once.
 4. A balance under 0.500 TND shows "à régler au cabinet".
 5. Doctor has no billing menu; admin sees only the price list, ledger, alerts, corrections and exports.
 
@@ -114,7 +115,7 @@ environment, with synthetic accounts. Each scenario lists the expected result; a
    ADMIN – Cabinet, the doctor only DOCTOR – Mon activité with their own figures, the secretary only SECRETARY – Mon
    activité.
 2. A doctor opening another doctor's dashboard URL is refused.
-3. Admin CSV export (if Member 2 builds the screen) downloads a `statistiques-*.csv` file.
+3. Admin CSV export ("Export statistiques") downloads a `statistiques-*.csv` file.
 
 ### 4.8 Cross-cutting
 * No request outside `/api/v1`, no CORS error, no `/assistant` call (unless G-33 is approved) in the network log.
@@ -135,8 +136,11 @@ environment, with synthetic accounts. Each scenario lists the expected result; a
 ## 6. Docker and deployment preparation
 
 * The team's production Compose file is yours (the backend's `docker-compose.dev.yml` is for development only).
-* Frontend: a production build served by a static web server (or reverse proxy) with `VITE_API_MODE=live`, the
-  production API URL, `VITE_METABASE_URL`, `VITE_PRACTICE_PHONE` (the practice's real number, supplied by the practice and set only in the deployment environment), no dev tokens, no mock.
+* Frontend: a production build served by a static web server (or reverse proxy). The `VITE_*` values are read **when the
+  build runs** (`npm run build`), not when it is served: `VITE_API_URL` = the production backend origin, without
+  `/api/v1`; `VITE_METABASE_URL`; `VITE_PRACTICE_PHONE` (the practice's real number, supplied by the practice and set only
+  in the deployment environment); `VITE_FIREBASE_*` if phone verification is used. Unknown paths must answer
+  `index.html` (e-mail links, Stripe return). HTTPS is required: the desk-payment form needs a secure context.
 * Backend: environment variables of `.env.example`; `APP_CORS_ALLOWED_ORIGINS` = the frontend origin;
   `APP_FRONTEND_BASE_URL` = the frontend origin (links in e-mails and Stripe return URLs); Flyway runs with
   `cabinet_owner`, the application with `cabinet_app` (see `backend/docs/security.md` §8).
@@ -163,7 +167,7 @@ environment, with synthetic accounts. Each scenario lists the expected result; a
 | E2E scenarios §4 pass for every role | Run report (date, commits of backend and frontend) |
 | Patient cancellation: allowed until 24 h before (inclusive), refused after with a clear message, never on another patient's appointment, no patient rescheduling, same result in two time zones | §4.3 scenario 4 + Member 3 cases |
 | Backend suites green: `mvn -B clean verify`, `mvn -B verify -Pmetabase-it` | Build output |
-| Frontend: `npm run typecheck`, `npm test`, `npm run build` green; live bundle without mock or dev tokens | Build output |
+| Frontend: `npm run typecheck`, `npm test`, `npm run build` green; production bundle without mock or dev tokens | Build output |
 | Member 3 security regression: no open high-severity finding | M3 report |
 | Metabase configuration check `RESULT: PASS`; C6 checked for one doctor and one secretary | Check output |
 | No patient identifier or medical content in analytics, logs, URLs or exports | E2E + M3 evidence |

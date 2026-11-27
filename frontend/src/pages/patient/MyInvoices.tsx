@@ -33,7 +33,7 @@ export function MyInvoices() {
                       <td>{fmtLocalDate(i.serviceDate)}</td>
                       <td className="num">{fmtTnd(i.total)}</td>
                       <td className="num">{i.status === "CANCELLED" ? "-" : fmtTnd(i.balance)}</td>
-                      <td>{i.status === "ISSUED" ? <PaymentStateChip state={i.paymentState} /> : <InvoiceChip status={i.status} />}{i.paymentInProgress && <div className="small muted" style={{ marginTop: 3 }}>Paiement en cours de vérification</div>}</td>
+                      <td>{i.status === "ISSUED" ? <PaymentStateChip state={i.paymentState} /> : <InvoiceChip status={i.status} />}{i.paymentInProgress && <div className="small muted" style={{ marginTop: 3 }}>Paiement en ligne non terminé</div>}</td>
                       <td style={{ textAlign: "right" }}><Link className="btn ghost small" to={`/patient/invoices/${i.id}`}>Voir</Link></td>
                     </tr>
                   ))}
@@ -54,7 +54,14 @@ const UNAVAILABLE: Record<string, string> = {
   PAYMENT_UNDER_REVIEW: "Un paiement est en cours de vérification par le cabinet.",
 };
 
-/** /patient/invoices/:id[?checkout=success|cancel]: Stripe's return route. The redirect proves nothing: reload and poll while the payment is verified. */
+const POLL_MS = 3000;
+const MAX_POLLS = 20;
+
+/**
+ * /patient/invoices/:id[?checkout=success|cancel]: Stripe's return route. The redirect proves nothing, only the webhook
+ * credits: after `success` only, the invoice is reloaded for about a minute. `paymentInProgress` alone is not a payment:
+ * it also means an attempt the patient abandoned, which POST …/checkout resumes (same Stripe session while it is usable).
+ */
 export function MyInvoice() {
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
@@ -65,17 +72,31 @@ export function MyInvoice() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const balanceAtReturn = useRef<string | null>(null);
-  const polls = useRef(0);
+  const [polls, setPolls] = useState(0);
 
-  // Back from Stripe: remember the balance, then poll while the webhook has not credited the payment.
+  // Back from Stripe with success: verify until the webhook has changed the invoice (or an alert blocks it).
   const d = inv.data;
   if (d && checkout === "success" && balanceAtReturn.current === null) balanceAtReturn.current = d.balance;
-  const waiting = !!d && (d.paymentInProgress || (checkout === "success" && d.balance === balanceAtReturn.current && !isZeroAmount(d.balance) && polls.current < 20));
+  const underReview = d?.onlinePaymentUnavailableReason === "PAYMENT_UNDER_REVIEW";
+  const verifying = !!d && checkout === "success" && d.status === "ISSUED" && d.balance === balanceAtReturn.current && !underReview;
+  const polling = verifying && polls < MAX_POLLS;
+  const { loading, reload } = inv;
   useEffect(() => {
-    if (!waiting) return;
-    const t = setTimeout(() => { polls.current += 1; inv.reload(); }, 3000);
+    if (!polling || loading) return;
+    const t = setTimeout(() => { setPolls((n) => n + 1); reload(); }, POLL_MS);
     return () => clearTimeout(t);
-  }, [waiting, inv]);
+  }, [polling, polls, loading, reload]);
+
+  // Browser "back" from the Stripe page may restore this page as it was left (button still busy).
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      setBusy(false);
+      reload();
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, [reload]);
   const cancelShown = useRef(false);
   useEffect(() => {
     if (checkout !== "cancel" || cancelShown.current) return;
@@ -84,11 +105,10 @@ export function MyInvoice() {
     setParams({}, { replace: true });
   }, [checkout, toast, setParams]);
   useEffect(() => {
-    if (d && checkout === "success" && !d.paymentInProgress && d.balance !== balanceAtReturn.current) {
-      toast("Paiement reçu. Merci !");
-      setParams({}, { replace: true });
-    }
-  }, [d, checkout, toast, setParams]);
+    if (!d || checkout !== "success" || verifying) return;
+    if (d.status === "PAID" || (d.status === "ISSUED" && !underReview)) toast("Paiement reçu. Merci !");
+    setParams({}, { replace: true });
+  }, [d, checkout, verifying, underReview, toast, setParams]);
 
   async function pay(invoice: PatientInvoice) {
     setBusy(true);
@@ -124,7 +144,15 @@ export function MyInvoice() {
             <button className="btn secondary small" onClick={() => get(`/patients/me/invoices/${d.id}/pdf`, `${d.number}.pdf`)}><Download size={14} /> PDF</button>
           </div>
           <div className="pad form" style={{ paddingTop: 0 }}>
-            {waiting && <div className="alert info"><Hourglass size={16} />Paiement en cours de vérification… Cette page se met à jour automatiquement.</div>}
+            {polling && <div className="alert info"><Hourglass size={16} />Paiement en cours de vérification… Cette page se met à jour automatiquement.</div>}
+            {verifying && !polling && (
+              <div className="alert info">
+                <Hourglass size={16} />
+                <div style={{ flex: 1 }}>La confirmation du paiement prend plus de temps que prévu. Elle apparaîtra ici dès sa réception.</div>
+                <button className="btn secondary small" onClick={reload} disabled={loading}>Actualiser</button>
+              </div>
+            )}
+            {!verifying && d.paymentInProgress && d.onlinePaymentAvailable && <div className="alert info">Un paiement en ligne a été commencé : vous pouvez le reprendre. Si vous venez de payer, la confirmation peut prendre quelques instants.</div>}
             {error && <div className="alert bad" role="alert">{error}</div>}
             <KeyValue items={[
               ["Médecin", d.doctorName],
@@ -136,9 +164,9 @@ export function MyInvoice() {
             ]} />
             {d.status === "CANCELLED" && <div className="alert warn">Cette facture a été annulée{d.cancelledAt ? ` le ${fmtDate(d.cancelledAt)}` : ""}.</div>}
             {d.status === "ISSUED" && !isZeroAmount(d.balance) && (
-              d.onlinePaymentAvailable && !d.paymentInProgress ? (
-                <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => pay(d)} disabled={busy}>{busy ? <span className="spinner" /> : <CreditCard size={16} />} Payer en ligne {fmtTnd(d.balance)}</button>
-              ) : !d.paymentInProgress && d.onlinePaymentUnavailableReason ? (
+              verifying ? null : d.onlinePaymentAvailable ? (
+                <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => pay(d)} disabled={busy}>{busy ? <span className="spinner" /> : <CreditCard size={16} />} {d.paymentInProgress ? "Reprendre le paiement en ligne" : "Payer en ligne"} {fmtTnd(d.balance)}</button>
+              ) : d.onlinePaymentUnavailableReason ? (
                 <div className="alert info">{UNAVAILABLE[d.onlinePaymentUnavailableReason]}</div>
               ) : null
             )}

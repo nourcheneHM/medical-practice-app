@@ -74,6 +74,8 @@ public final class BillingDtos {
     public record ItemView(UUID id, String label, String unitPrice, boolean active, Instant updatedAt) {
     }
 
+    /** Own schema name: other modules also have a DoctorRef, and the OpenAPI document keeps one schema per name. */
+    @Schema(name = "InvoiceDoctorRef")
     public record DoctorRef(UUID id, String name) {
     }
 
@@ -139,8 +141,11 @@ public final class BillingDtos {
                                      String total, String paidTotal, String balance, List<LineView> lines,
                                      List<PatientPaymentView> payments, boolean onlinePaymentAvailable,
                                      OnlinePaymentUnavailableReason onlinePaymentUnavailableReason,
-                                     @Schema(description = "An online payment is being verified: show \"paiement "
-                                             + "en cours de vérification\"") boolean paymentInProgress,
+                                     @Schema(description = "An online attempt is not closed yet: being verified, or "
+                                             + "abandoned by the patient. Not a proof of payment. After "
+                                             + "?checkout=success show \"paiement en cours de vérification\"; "
+                                             + "otherwise the payment can be resumed while onlinePaymentAvailable "
+                                             + "is true") boolean paymentInProgress,
                                      Instant cancelledAt) {
     }
 

@@ -250,7 +250,10 @@ Format of each item: files · now · endpoint · request · response · who · U
   verification, reload `GET /users/me` only (the patient file is unaffected).
 * Move the component to the Account screen (all roles; optional for users). Remove the text "needed for SMS
   reminders" (no SMS reminders).
-* Acceptance: Firebase test number verifies; `GET /users/me` shows `phoneVerified: true`.
+* Release each reCAPTCHA verifier **exactly once** (`clear()` throws the second time) and render every new attempt in a
+  new element ("Renvoyer un code").
+* Acceptance: Firebase test number verifies; `GET /users/me` shows `phoneVerified: true`; the page stays usable after a
+  success and after "Renvoyer un code".
 
 ### 3.2 Administration (ADMIN)
 
@@ -379,9 +382,15 @@ Format of each item: files · now · endpoint · request · response · who · U
 * **Helper** (`utils/format.ts` or `services/appointments.ts`): `cancellableUntil(start: string): number` and
   `canPatientCancel(a: Appointment, nowMs = Date.now()): boolean`; unit-test them at the exact boundary (`=` allowed,
   `+1 ms` refused) and with `process.env.TZ` set to two different zones.
-* **List**: `GET /appointments?from&to` (own scope; ≤ 62 days per call: request the next 62 days for "upcoming" and the
-  past 62 days for "recent").
-* **Acceptance**: the five criteria of G-18 in the gap analysis.
+* **List**: `GET /appointments?from&to` (own scope; ≤ 62 days per call). Two different limits:
+  * **booking**: patients book up to **90 days** ahead (backend rule, unchanged);
+  * **visibility**: patients see and may cancel all their appointments up to **365 days** ahead, because staff may book for
+    them that far.
+
+  "Upcoming" = days 0 to 365 included, in six calls of at most 62 days sent **one after the other** and merged by `id`, in
+  `MyAppointments` **and** `PatientHome`. The first error stops the sequence: on 409 `PATIENT_PROFILE_PENDING` no other
+  call is sent. "Recent" = the past 62 days. *(Corrected 25 nov. 2026: the earlier text asked for 62 days only.)*
+* **Acceptance**: the eight criteria of G-18 in the gap analysis.
 
 **G-19 Agenda** — `pages/staff/Agenda.tsx`, `pages/staff/Dashboard.tsx`, `PatientDetail.tsx` (`PatientAppointments`)
 * `GET /appointments?from&to[&doctorId][&patientId][&status]` with instants, ≤ 62 days (FullCalendar's visible range).
@@ -395,7 +404,10 @@ Format of each item: files · now · endpoint · request · response · who · U
 * Add "Historique" = `GET /appointments/{id}/history` `[{changeType, changedAt, changedBy, previous, next}]` and the
   e-mail panel (G-26).
 * `PatientDetail` appointments tab: `GET /appointments?patientId=…&from&to` by 62-day windows (not 2000–2100).
-* Acceptance: create, move, cancel before start; TERMINE after start; same display with the PC set to another zone.
+* Day and week views show 07:00–20:00 by default and widen automatically so that **every** appointment is visible
+  (working hours are not limited to that range).
+* Acceptance: create, move, cancel before start; TERMINE after start; same display with the PC set to another zone; an
+  appointment at 06:00 or 21:00 is visible in the day and week views.
 
 **G-20 Working hours and unavailability** — `pages/staff/Availability.tsx`, `routes/AppRoutes.tsx`, `layouts/AppLayout.tsx`
 * `GET/PUT /doctors/{doctor}/working-hours` with the whole week `[{dayOfWeek, startTime, endTime}]`; several intervals
@@ -486,12 +498,13 @@ endpoints. 404 = not (or no longer) authorized. Ask confirmation before finalizi
 
 **G-29 Patient invoices and Stripe** — `pages/patient/MyInvoices.tsx`, `routes/AppRoutes.tsx`
 * List `GET /patients/me/invoices` (array). New route **`/patient/invoices/:id`** with `GET /patients/me/invoices/{id}`.
-* "Payer en ligne" only when `onlinePaymentAvailable`; otherwise by `onlinePaymentUnavailableReason`: `BELOW_MINIMUM`
+* "Payer en ligne" whenever `onlinePaymentAvailable` (even with `paymentInProgress`), and only then; otherwise by `onlinePaymentUnavailableReason`: `BELOW_MINIMUM`
   / `NOT_CENT_EXACT` → "à régler au cabinet"; `PAYMENT_UNDER_REVIEW` → "paiement en cours de vérification".
 * Click → `POST /patients/me/invoices/{id}/checkout` → `{checkoutUrl}` → `window.location.assign(checkoutUrl)`.
 * Return: Stripe sends the patient to `/patient/invoices/{id}?checkout=success` or `?checkout=cancel`. The redirect proves
-  nothing: reload the invoice and poll every few seconds while `paymentInProgress` (or the balance is unchanged after
-  `success`). Remove `?payment=…` handling, `CheckoutDemo` and `confirmDemoPayment` in live mode.
+  nothing: reload the invoice; poll every few seconds, for about a minute, **only after `success`** and while the invoice
+  is unchanged; then offer a manual refresh. After `cancel` (or a closed tab) do not poll: `paymentInProgress` may stay
+  `true` because the abandoned attempt is still open, and the button stays available ("Reprendre le paiement en ligne"). Remove `?payment=…` handling, `CheckoutDemo` and `confirmDemoPayment` in live mode.
 * Errors: 409 `ONLINE_PAYMENT_IN_PROGRESS` (+`Retry-After`), 409 `ONLINE_PAYMENT_NOT_AVAILABLE` (`reason`), 409
   `PAYMENT_ALERT_UNRESOLVED`, 503 `PAYMENT_PROVIDER_UNAVAILABLE` ("paiement en ligne indisponible, réessayez plus tard").
 * PDF `download("/patients/me/invoices/{id}/pdf")`, receipt `download("/patients/me/payments/{id}/receipt")`.
