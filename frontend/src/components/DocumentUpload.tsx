@@ -5,6 +5,7 @@ import { messageFor } from "../services/errors";
 import { DOCUMENT_CATEGORY } from "../i18n/labels";
 import type { DocumentCategory } from "../types/domain";
 import { Field } from "./ui";
+import { t } from "../i18n";
 
 /** Multipart upload (file, category, title ≤ 200). PDF, JPEG or PNG only, ≤ 10 MB: checked here first, the backend checks the content again. */
 export function DocumentUpload({ onUpload, onDone }: { onUpload: (file: File, category: DocumentCategory, title: string) => Promise<unknown>; onDone: () => void }) {
@@ -17,11 +18,11 @@ export function DocumentUpload({ onUpload, onDone }: { onUpload: (file: File, ca
   function pick(f: File | null) {
     setError(null);
     if (f && f.size > MAX_DOCUMENT_BYTES) {
-      setError("Le fichier dépasse 10 Mo.");
+      setError(t("Le fichier dépasse 10 Mo."));
       return setFile(null);
     }
     if (f && f.type && !ALLOWED_DOCUMENT_TYPES.includes(f.type)) {
-      setError("Seuls les fichiers PDF, JPEG ou PNG sont acceptés.");
+      setError(t("Seuls les fichiers PDF, JPEG ou PNG sont acceptés."));
       return setFile(null);
     }
     setFile(f);
@@ -49,14 +50,14 @@ export function DocumentUpload({ onUpload, onDone }: { onUpload: (file: File, ca
   return (
     <form className="upload-form" onSubmit={submit}>
       {error && <div className="alert bad" role="alert" style={{ gridColumn: "1 / -1" }}>{error}</div>}
-      <Field label="Fichier (PDF, JPEG, PNG, 10 Mo max.)"><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(e) => pick(e.target.files?.[0] ?? null)} /></Field>
-      <Field label="Catégorie">
+      <Field label={t("Fichier (PDF, JPEG, PNG, 10 Mo max.)")}><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(e) => pick(e.target.files?.[0] ?? null)} /></Field>
+      <Field label={t("Catégorie")}>
         <select value={category} onChange={(e) => setCategory(e.target.value as DocumentCategory)}>
           {Object.entries(DOCUMENT_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
       </Field>
-      <Field label="Titre"><input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} /></Field>
-      <button className="btn" disabled={busy || !file || !title.trim()}>{busy ? <span className="spinner" /> : <Upload size={15} />} Ajouter</button>
+      <Field label={t("Titre")}><input value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} /></Field>
+      <button className="btn" disabled={busy || !file || !title.trim()}>{busy ? <span className="spinner" /> : <Upload size={15} />} {t("Ajouter")}</button>
     </form>
   );
 }

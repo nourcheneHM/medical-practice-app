@@ -6,9 +6,10 @@ import { authApi } from "../../services/api/account";
 import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
+import { t } from "../../i18n";
 
 export function Login() {
-  useDocumentTitle("Connexion");
+  useDocumentTitle(t("Connexion"));
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -52,32 +53,32 @@ export function Login() {
     <div className="auth-wrap">
       <form className="card pad auth-card form" onSubmit={submit} noValidate>
         <div>
-          <h1>Connexion</h1>
-          <p className="muted">Patients, médecins, secrétariat et administration utilisent la même page.</p>
+          <h1>{t("Connexion")}</h1>
+          <p className="muted">{t("Patients, médecins, secrétariat et administration utilisent la même page.")}</p>
         </div>
-        {state?.expired && !error && <div className="alert info">Votre session a expiré. Reconnectez-vous.</div>}
+        {state?.expired && !error && <div className="alert info">{t("Votre session a expiré. Reconnectez-vous.")}</div>}
         {error && (
           <div className="alert bad" role="alert">
             <div>
               {messageFor(error)}
               {error.code === "EMAIL_NOT_VERIFIED" && !resent && (
-                <div style={{ marginTop: 6 }}><button type="button" className="link-btn" onClick={resend} disabled={busy}>Renvoyer l'e-mail de confirmation</button></div>
+                <div style={{ marginTop: 6 }}><button type="button" className="link-btn" onClick={resend} disabled={busy}>{t("Renvoyer l'e-mail de confirmation")}</button></div>
               )}
             </div>
           </div>
         )}
-        {resent && <div className="alert ok"><MailCheck size={16} />Si l'adresse correspond à un compte, un nouvel e-mail de confirmation vient d'être envoyé (lien valable 24 h).</div>}
-        <label className="field">Adresse e-mail
+        {resent && <div className="alert ok"><MailCheck size={16} />{t("Si l'adresse correspond à un compte, un nouvel e-mail de confirmation vient d'être envoyé (lien valable 24 h).")}</div>}
+        <label className="field">{t("Adresse e-mail")}
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} data-testid="login-email" />
         </label>
-        <label className="field">Mot de passe
+        <label className="field">{t("Mot de passe")}
           <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} data-testid="login-password" />
         </label>
-        <p className="small muted" style={{ margin: 0 }}>Email ou mot de passe incorrect ? Après plusieurs échecs, le compte est temporairement bloqué (15 minutes, ou réinitialisez votre mot de passe).</p>
-        <button className="btn block" disabled={busy || !email || !password} data-testid="login-submit">{busy ? <span className="spinner" /> : <LogIn size={16} />} Se connecter</button>
+        <p className="small muted" style={{ margin: 0 }}>{t("Email ou mot de passe incorrect ? Après plusieurs échecs, le compte est temporairement bloqué (15 minutes, ou réinitialisez votre mot de passe).")}</p>
+        <button className="btn block" disabled={busy || !email || !password} data-testid="login-submit">{busy ? <span className="spinner" /> : <LogIn size={16} />} {t("Se connecter")}</button>
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <Link to="/forgot-password">Mot de passe oublié ?</Link>
-          <Link to="/register">Créer un compte patient</Link>
+          <Link to="/forgot-password">{t("Mot de passe oublié ?")}</Link>
+          <Link to="/register">{t("Créer un compte patient")}</Link>
         </div>
       </form>
     </div>

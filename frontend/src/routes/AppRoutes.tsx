@@ -28,6 +28,9 @@ import { Invoices } from "../pages/staff/Invoices";
 import { Users } from "../pages/admin/Users";
 import { Assignments, PatientLinks } from "../pages/admin/PatientAdmin";
 import { AuditLog, BillingAdmin, ReportingExport, SettingsPage } from "../pages/admin/AdminPages";
+import { AssistantPage } from "../pages/staff/AssistantPage";
+import { config } from "../config";
+import { t } from "../i18n";
 
 const P = ["PATIENT"] as const;
 const CLINIC = ["DOCTOR", "SECRETARY"] as const;
@@ -66,7 +69,7 @@ export function AppRoutes() {
 
       <Route path="app" element={<RequireRole roles={["DOCTOR", "SECRETARY", "ADMIN"]}><AppLayout /></RequireRole>}>
         <Route index element={<Dashboard />} />
-        <Route path="agenda" element={<RequireRole roles={[...CLINIC]}><Suspense fallback={<Loading label="Chargement de l'agenda…" />}><Agenda /></Suspense></RequireRole>} />
+        <Route path="agenda" element={<RequireRole roles={[...CLINIC]}><Suspense fallback={<Loading label={t("Chargement de l'agenda…")} />}><Agenda /></Suspense></RequireRole>} />
         <Route path="patients" element={<RequireRole roles={[...CLINIC]}><Patients /></RequireRole>} />
         <Route path="patients/:id" element={<RequireRole roles={[...CLINIC]}><PatientDetail /></RequireRole>} />
         <Route path="availability" element={<RequireRole roles={[...CLINIC]}><Availability /></RequireRole>} />
@@ -79,6 +82,7 @@ export function AppRoutes() {
         <Route path="settings" element={<RequireRole roles={["ADMIN"]}><SettingsPage /></RequireRole>} />
         <Route path="billing" element={<RequireRole roles={["ADMIN"]}><BillingAdmin /></RequireRole>} />
         <Route path="reporting" element={<RequireRole roles={["ADMIN"]}><ReportingExport /></RequireRole>} />
+        {config.assistantEnabled && <Route path="assistant" element={<RequireRole roles={["DOCTOR", "ADMIN"]}><AssistantPage /></RequireRole>} />}
         <Route path="*" element={<Navigate to="/app" replace />} />
       </Route>
     </Routes>

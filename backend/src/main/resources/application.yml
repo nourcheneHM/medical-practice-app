@@ -105,3 +105,12 @@ app:
       webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
     sweep-enabled: ${APP_BILLING_SWEEP_ENABLED:true}
     sweep-interval: PT5M
+  assistant:
+    # Optional AI assistant (G-33): help on how to use the application (guide + local model) and statistics questions
+    # (predefined functions over the reporting views). Off by default: everything else works without it.
+    # Needs a local Ollama server with the two models (docs/assistant.md).
+    enabled: ${APP_ASSISTANT_ENABLED:false}
+    ollama-url: ${APP_ASSISTANT_OLLAMA_URL:http://localhost:11434}
+    chat-model: ${APP_ASSISTANT_CHAT_MODEL:llama3.1:8b}
+    embedding-model: ${APP_ASSISTANT_EMBEDDING_MODEL:bge-m3}
+    analytics-use-model: ${APP_ASSISTANT_ANALYTICS_USE_MODEL:true}

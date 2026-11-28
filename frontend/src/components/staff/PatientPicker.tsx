@@ -5,6 +5,7 @@ import { useAsync } from "../../hooks/useAsync";
 import { useAuth } from "../../contexts/AuthContext";
 import type { PatientBase } from "../../types/domain";
 import { fmtLocalDate } from "../../utils/format";
+import { t } from "../../i18n";
 
 /** Patient search by role: secretary → GET /patients (active files); doctor → GET /doctors/me/patients (authorized only). */
 export function PatientPicker({ onPick }: { onPick: (p: PatientBase) => void }) {
@@ -17,19 +18,19 @@ export function PatientPicker({ onPick }: { onPick: (p: PatientBase) => void }) 
   );
   return (
     <div className="form">
-      <label className="field">Patient
-        <div className="input-icon"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, prénom ou n° de dossier (2 caractères min.)" autoFocus /></div>
+      <label className="field">{t("Patient")}
+        <div className="input-icon"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Nom, prénom ou n° de dossier (2 caractères min.)")} autoFocus /></div>
       </label>
-      {found.loading && term.length >= 2 && <span className="small muted">Recherche…</span>}
+      {found.loading && term.length >= 2 && <span className="small muted">{t("Recherche…")}</span>}
       {found.data && (found.data.content.length ? (
         <div className="pick-list">
           {found.data.content.map((p) => (
             <button type="button" key={p.id} onClick={() => onPick(p)}>
-              <b>{p.lastName.toUpperCase()} {p.firstName}</b><span className="small muted">{p.fileNumber} · né(e) le {fmtLocalDate(p.birthDate)}</span>
+              <b>{p.lastName.toUpperCase()} {p.firstName}</b><span className="small muted">{p.fileNumber} {t("· né(e) le")} {fmtLocalDate(p.birthDate)}</span>
             </button>
           ))}
         </div>
-      ) : <span className="small muted">Aucun patient trouvé{user?.role === "DOCTOR" ? " parmi vos patients" : ""}.</span>)}
+      ) : <span className="small muted">{t("Aucun patient trouvé")}{user?.role === "DOCTOR" ? t(" parmi vos patients") : ""}.</span>)}
     </div>
   );
 }

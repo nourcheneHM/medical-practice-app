@@ -1,21 +1,21 @@
 import { config } from "../config";
+import { getLanguage, getLocale, t } from "../i18n";
 
 const tz = config.timeZone;
-const locale = "fr-FR";
 const asDate = (v: string | Date) => (v instanceof Date ? v : new Date(v));
 
 /** Every instant is shown in the practice's time zone (Africa/Tunis), whatever the computer's zone. */
-export const fmtDate = (iso: string | Date) => new Intl.DateTimeFormat(locale, { timeZone: tz, day: "numeric", month: "short", year: "numeric" }).format(asDate(iso));
-export const fmtDay = (iso: string | Date) => new Intl.DateTimeFormat(locale, { timeZone: tz, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(asDate(iso));
-export const fmtShortDay = (iso: string | Date) => new Intl.DateTimeFormat(locale, { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(asDate(iso));
-export const fmtTime = (iso: string | Date) => new Intl.DateTimeFormat(locale, { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(asDate(iso));
-export const fmtDateTime = (iso: string | Date) => `${fmtDate(iso)} à ${fmtTime(iso)}`;
+export const fmtDate = (iso: string | Date) => new Intl.DateTimeFormat(getLocale(), { timeZone: tz, day: "numeric", month: "short", year: "numeric" }).format(asDate(iso));
+export const fmtDay = (iso: string | Date) => new Intl.DateTimeFormat(getLocale(), { timeZone: tz, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(asDate(iso));
+export const fmtShortDay = (iso: string | Date) => new Intl.DateTimeFormat(getLocale(), { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(asDate(iso));
+export const fmtTime = (iso: string | Date) => new Intl.DateTimeFormat(getLocale(), { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false }).format(asDate(iso));
+export const fmtDateTime = (iso: string | Date) => t("{date} à {time}", { date: fmtDate(iso), time: fmtTime(iso) });
 
 /** A calendar date (YYYY-MM-DD: birth date, service date) shown without any time-zone shift. */
 export function fmtLocalDate(dateKey: string | null | undefined): string {
   if (!dateKey) return "-";
   const [y, m, d] = dateKey.split("-").map(Number);
-  return new Intl.DateTimeFormat(locale, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(Date.UTC(y, m - 1, d)));
+  return new Intl.DateTimeFormat(getLocale(), { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
 /** YYYY-MM-DD of an instant, in Africa/Tunis. */
@@ -61,8 +61,10 @@ export function fmtTnd(amount: string | null | undefined, currency = "TND"): str
   const negative = amount.trim().startsWith("-");
   const [int, dec = ""] = amount.trim().replace(/^[-+]/, "").split(".");
   const decimals = currency === "TND" ? 3 : 2;
-  const grouped = int.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-  return `${negative ? "-" : ""}${grouped},${dec.padEnd(decimals, "0").slice(0, Math.max(decimals, dec.length))} ${currency}`;
+  // Separators of the interface language: 1 234,500 (fr), 1,234.500 (en), 1.234,500 (de).
+  const [group, point] = getLanguage() === "en" ? [",", "."] : getLanguage() === "de" ? [".", ","] : [" ", ","];
+  const grouped = int.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, group);
+  return `${negative ? "-" : ""}${grouped}${point}${dec.padEnd(decimals, "0").slice(0, Math.max(decimals, dec.length))} ${currency}`;
 }
 
 /** An amount as typed in a money field: digits, at most 3 decimals ("45", "45.5", "45.500"). A comma is accepted as the separator. */
@@ -114,7 +116,7 @@ export function age(birthDate: string): number {
 
 export function greeting(): string {
   const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", hour12: false }).format(new Date()));
-  return h < 18 ? "Bonjour" : "Bonsoir";
+  return h < 18 ? t("Bonjour") : t("Bonsoir");
 }
 
 /** E.164 phone (+21612345678): what the backend accepts. Spaces, dots and dashes typed by the user are removed. */
@@ -130,9 +132,9 @@ export const isValidE164 = (phone: string) => /^\+[1-9]\d{7,14}$/.test(phone);
 
 /** Backend rule (api-phase1.md): 10–128 characters, at least one letter and one digit. */
 export function passwordProblem(password: string): string | null {
-  if (password.length < 10) return "Au moins 10 caractères.";
-  if (password.length > 128) return "128 caractères au maximum.";
-  if (!/\p{L}/u.test(password) || !/\d/.test(password)) return "Au moins une lettre et un chiffre.";
+  if (password.length < 10) return t("Au moins 10 caractères.");
+  if (password.length > 128) return t("128 caractères au maximum.");
+  if (!/\p{L}/u.test(password) || !/\d/.test(password)) return t("Au moins une lettre et un chiffre.");
   return null;
 }
 
@@ -140,7 +142,7 @@ export function passwordProblem(password: string): string | null {
 export function nameProblem(name: string): string | null {
   const s = name.trim();
   if (!s) return "Obligatoire.";
-  if (s.length > 100) return "100 caractères au maximum.";
-  if (!/^[\p{L} \-'’.]+$/u.test(s) || !/\p{L}/u.test(s)) return "Lettres, espaces, - ' et . uniquement.";
+  if (s.length > 100) return t("100 caractères au maximum.");
+  if (!/^[\p{L} \-'’.]+$/u.test(s) || !/\p{L}/u.test(s)) return t("Lettres, espaces, - ' et . uniquement.");
   return null;
 }

@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarPlus, XCircle } from "lucide-react";
@@ -16,7 +17,7 @@ import { addDays, canPatientCancel, cancellableUntil, doctorName, fmtDateTime, f
  * still decides (409 CANCELLATION_TOO_LATE).
  */
 export function MyAppointments() {
-  useDocumentTitle("Mes rendez-vous");
+  useDocumentTitle(t("Mes rendez-vous"));
   const toast = useToast();
   const now = useNow(60_000);
   const today = todayKey();
@@ -34,7 +35,7 @@ export function MyAppointments() {
     setBusy(true);
     try {
       await appointmentsApi.setStatus(cancelling.id, "ANNULE");
-      toast("Rendez-vous annulé. Un e-mail de confirmation vous a été envoyé.");
+      toast(t("Rendez-vous annulé. Un e-mail de confirmation vous a été envoyé."));
     } catch (e) {
       toast(messageFor(e), true);
     } finally {
@@ -48,15 +49,15 @@ export function MyAppointments() {
     <div className="pub-main">
       <div className="page-head">
         <div>
-          <h1>Mes rendez-vous</h1>
-          <div className="sub">Annulation en ligne possible jusqu'à 24 h avant le rendez-vous. Pour déplacer un rendez-vous, appelez le cabinet<PracticePhone />.</div>
+          <h1>{t("Mes rendez-vous")}</h1>
+          <div className="sub">{t("Annulation en ligne possible jusqu'à 24 h avant le rendez-vous. Pour déplacer un rendez-vous, appelez le cabinet")}<PracticePhone />.</div>
         </div>
         <div className="spacer" />
-        <Link to="/patient/book" className="btn"><CalendarPlus size={16} /> Prendre rendez-vous</Link>
+        <Link to="/patient/book" className="btn"><CalendarPlus size={16} /> {t("Prendre rendez-vous")}</Link>
       </div>
 
       <div className="card">
-        <div className="card-head"><h2>À venir</h2></div>
+        <div className="card-head"><h2>{t("À venir")}</h2></div>
         {upcoming.loading && <Loading />}
         {upcoming.error && <div className="pad"><PatientError error={upcoming.error} onRetry={upcoming.reload} /></div>}
         {upcoming.data && (future.length ? (
@@ -68,19 +69,19 @@ export function MyAppointments() {
                 <AppointmentChip status={a.status} />
                 <div className="act">
                   {canPatientCancel(a, now) ? (
-                    <button className="btn secondary small" onClick={() => setCancelling(a)}><XCircle size={14} /> Annuler</button>
+                    <button className="btn secondary small" onClick={() => setCancelling(a)}><XCircle size={14} /> {t("Annuler")}</button>
                   ) : a.status === "CONFIRME" ? (
-                    <span className="small muted">Annulation en ligne possible jusqu'à 24 h avant le rendez-vous. Pour annuler ou déplacer, appelez le cabinet<PracticePhone />.</span>
+                    <span className="small muted">{t("Annulation en ligne possible jusqu'à 24 h avant le rendez-vous. Pour annuler ou déplacer, appelez le cabinet")}<PracticePhone />.</span>
                   ) : null}
                 </div>
               </li>
             ))}
           </ul>
-        ) : <Empty text="Aucun rendez-vous à venir."><Link to="/patient/book">Prendre rendez-vous</Link></Empty>)}
+        ) : <Empty text={t("Aucun rendez-vous à venir.")}><Link to="/patient/book">{t("Prendre rendez-vous")}</Link></Empty>)}
       </div>
 
       <div className="card" style={{ marginTop: 18 }}>
-        <div className="card-head"><h2>Récents</h2><span className="small muted right">62 derniers jours</span></div>
+        <div className="card-head"><h2>{t("Récents")}</h2><span className="small muted right">{t("62 derniers jours")}</span></div>
         {recent.loading && <Loading />}
         {recent.error && <div className="pad"><PatientError error={recent.error} onRetry={recent.reload} /></div>}
         {recent.data && (past.length ? (
@@ -94,16 +95,16 @@ export function MyAppointments() {
               </li>
             ))}
           </ul>
-        ) : <Empty text="Aucun rendez-vous récent." />)}
+        ) : <Empty text={t("Aucun rendez-vous récent.")} />)}
       </div>
 
       {cancelling && (
-        <ConfirmDialog title="Annuler ce rendez-vous ?" danger busy={busy} confirmLabel="Annuler le rendez-vous" cancelLabel="Garder le rendez-vous"
+        <ConfirmDialog title={t("Annuler ce rendez-vous ?")} danger busy={busy} confirmLabel={t("Annuler le rendez-vous")} cancelLabel={t("Garder le rendez-vous")}
           onCancel={() => !busy && setCancelling(null)} onConfirm={cancel}
           message={<>
-            <p>Rendez-vous avec <b>{doctorName(cancelling.doctor)}</b> le <b>{fmtDay(cancelling.start)} à {fmtTime(cancelling.start)}</b> (heure de Tunis).</p>
-            <p>Cette action est définitive. Un e-mail de confirmation vous sera envoyé.</p>
-            <p className="small muted">Annulation possible jusqu'au {fmtDateTime(new Date(cancellableUntil(cancelling.start)))}.</p>
+            <p>{t("Rendez-vous avec")} <b>{doctorName(cancelling.doctor)}</b> {t("le")} <b>{fmtDay(cancelling.start)} {t("à")} {fmtTime(cancelling.start)}</b> {t("(heure de Tunis).")}</p>
+            <p>{t("Cette action est définitive. Un e-mail de confirmation vous sera envoyé.")}</p>
+            <p className="small muted">{t("Annulation possible jusqu'au")} {fmtDateTime(new Date(cancellableUntil(cancelling.start)))}.</p>
           </>} />
       )}
     </div>

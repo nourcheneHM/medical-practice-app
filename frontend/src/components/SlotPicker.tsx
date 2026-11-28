@@ -5,6 +5,7 @@ import { useAsync } from "../hooks/useAsync";
 import { ErrorBox, Loading } from "./ui";
 import type { Slot } from "../types/domain";
 import { addDays, fmtShortDay, fmtTime, localDateKey, mondayOf, toInstantParam, todayKey } from "../utils/format";
+import { t } from "../i18n";
 
 /**
  * One week of free slots of a doctor (GET /doctors/{doctor}/slots, range ≤ 31 days), already limited by the backend to
@@ -24,12 +25,12 @@ export function SlotPicker({ doctor, picked, onPick, reloadKey = 0 }: { doctor: 
   return (
     <div>
       <div className="row" style={{ padding: "12px 16px" }}>
-        <button className="iconbtn" onClick={() => setWeek(addDays(week, -7))} disabled={week <= thisWeek} aria-label="Semaine précédente"><ChevronLeft size={16} /></button>
-        <button className="iconbtn" onClick={() => setWeek(addDays(week, 7))} aria-label="Semaine suivante"><ChevronRight size={16} /></button>
-        <b>Semaine du {fmtShortDay(`${week}T12:00:00Z`)}</b>
-        <span className="small muted right">Heures du cabinet (Tunis)</span>
+        <button className="iconbtn" onClick={() => setWeek(addDays(week, -7))} disabled={week <= thisWeek} aria-label={t("Semaine précédente")}><ChevronLeft size={16} /></button>
+        <button className="iconbtn" onClick={() => setWeek(addDays(week, 7))} aria-label={t("Semaine suivante")}><ChevronRight size={16} /></button>
+        <b>{t("Semaine du")} {fmtShortDay(`${week}T12:00:00Z`)}</b>
+        <span className="small muted right">{t("Heures du cabinet (Tunis)")}</span>
       </div>
-      {slots.loading && <Loading label="Recherche des créneaux libres…" />}
+      {slots.loading && <Loading label={t("Recherche des créneaux libres…")} />}
       {slots.error && <div className="pad"><ErrorBox error={slots.error} onRetry={slots.reload} /></div>}
       {slots.data && (
         <div className="slot-grid">
@@ -40,7 +41,7 @@ export function SlotPicker({ doctor, picked, onPick, reloadKey = 0 }: { doctor: 
                 <div className="dh">
                   <div className="d">{fmtShortDay(`${d}T12:00:00Z`).split(" ")[0]}</div>
                   <div className="n">{Number(d.slice(8))}</div>
-                  <div className="small muted">{list.length ? `${list.length} libre${list.length > 1 ? "s" : ""}` : "Aucun"}</div>
+                  <div className="small muted">{list.length ? (list.length > 1 ? t("{n} libres", { n: list.length }) : t("{n} libre", { n: list.length })) : t("Aucun")}</div>
                 </div>
                 {list.map((s) => (
                   <button key={s.start} type="button" className={`slot${picked === s.start ? " pick" : ""}`} onClick={() => onPick(s)}>{fmtTime(s.start)}</button>
@@ -50,7 +51,7 @@ export function SlotPicker({ doctor, picked, onPick, reloadKey = 0 }: { doctor: 
           })}
         </div>
       )}
-      {slots.data && slots.data.length === 0 && <p className="small muted pad" style={{ margin: 0 }}>Aucun créneau libre cette semaine : essayez la semaine suivante.</p>}
+      {slots.data && slots.data.length === 0 && <p className="small muted pad" style={{ margin: 0 }}>{t("Aucun créneau libre cette semaine : essayez la semaine suivante.")}</p>}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { config } from "../config";
 import { getSession, setSession } from "./session";
+import { t } from "../i18n";
 
 /** Error built from the backend's problem+json body (api-conventions.md). Screens switch on `code`, never on the text. */
 export class ApiError extends Error {
@@ -68,7 +69,7 @@ export async function send(path: string, opts: RequestOptions = {}): Promise<Res
       body: opts.body === undefined ? undefined : isForm ? (opts.body as FormData) : JSON.stringify(opts.body),
     });
   } catch {
-    throw new ApiError(0, "NETWORK_ERROR", "Le serveur ne répond pas.");
+    throw new ApiError(0, "NETWORK_ERROR", t("Le serveur ne répond pas."));
   }
   if (!res.ok) throw await toApiError(res, path, opts.auth !== false);
   return res;
