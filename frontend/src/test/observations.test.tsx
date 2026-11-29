@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "../contexts/AuthContext";
 import { ToastProvider } from "../contexts/ToastContext";
-import { PATIENT_NAV, PortalLayout } from "../layouts/PortalLayout";
+import { AppLayout, NAV } from "../layouts/AppLayout";
 import { MyContact } from "../pages/patient/MyContact";
 import { Account } from "../pages/account/Account";
 import { LogoutAction, PasswordField, PasswordMatch, useCooldown } from "../components/forms";
@@ -140,12 +140,13 @@ describe("batch 2: patient menu and the two phone numbers (OBS-10, OBS-12, OBS-1
   it("the patient menu lists « Mon compte » with the other entries, each with the same icon pattern as the staff menu", () => {
     render(
       <MemoryRouter initialEntries={["/patient"]}>
-        <AuthProvider><ToastProvider><Routes><Route element={<PortalLayout />}><Route path="/patient" element={<p>Accueil patient</p>} /></Route></Routes></ToastProvider></AuthProvider>
+        <AuthProvider><ToastProvider><Routes><Route element={<AppLayout />}><Route path="/patient" element={<p>Accueil patient</p>} /></Route></Routes></ToastProvider></AuthProvider>
       </MemoryRouter>,
     );
+    // Since OBS-28 the patient menu is in the shared sidebar (AppLayout).
     const nav = screen.getByRole("navigation", { name: "Menu principal" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((a) => a.textContent)).toEqual(PATIENT_NAV.map((i) => i.label));
+    expect(links.map((a) => a.textContent)).toEqual(NAV.filter((i) => i.roles.includes("PATIENT")).map((i) => i.label));
     expect(within(nav).getByRole("link", { name: "Mon compte" }).getAttribute("href")).toBe("/account");
     expect(within(nav).getByRole("link", { name: "Mes coordonnées" }).getAttribute("href")).toBe("/patient/profile");
     links.forEach((a) => expect(a.querySelector("svg")).not.toBeNull());

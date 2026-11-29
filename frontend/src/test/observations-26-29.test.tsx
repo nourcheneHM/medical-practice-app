@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { AppLayout, SIDEBAR_KEY } from "../layouts/AppLayout";
+import { AppRoutes } from "../routes/AppRoutes";
 import { AuthProvider } from "../contexts/AuthContext";
 import { ToastProvider } from "../contexts/ToastContext";
 import { Users } from "../pages/admin/Users";
@@ -18,6 +20,108 @@ const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.
 const page = (content: unknown[]) => ({ content, page: 0, size: 20, totalElements: content.length, totalPages: 1 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("OBS-28: one sidebar for every role, collapsible", () => {
+  const as = (role: User["role"]) => ({ ...base, id: `u-${role}`, firstName: role === "PATIENT" ? "Yasmine" : "Membre", role });
+  function mountShell(role: User["role"], at = role === "PATIENT" ? "/patient" : "/app") {
+    const user = as(role);
+    setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user });
+    vi.stubGlobal("fetch", vi.fn(() => json(user)));
+    return render(
+      <MemoryRouter initialEntries={[at]}>
+        <AuthProvider><ToastProvider><Routes><Route element={<AppLayout />}><Route path="*" element={<p>Contenu</p>} /></Route></Routes></ToastProvider></AuthProvider>
+      </MemoryRouter>,
+    );
+  }
+  const labels = () => within(screen.getByRole("navigation", { name: "Menu principal" })).getAllByRole("link").map((a) => a.textContent!.replace(" (nouvel onglet)", ""));
+  beforeEach(() => { try { localStorage.clear(); } catch { /* ignore */ } });
+
+  it.each([
+    ["PATIENT", ["Accueil", "Prendre rendez-vous", "Mes rendez-vous", "Mon dossier médical", "Mes factures", "Mes coordonnées", "Mon compte"]],
+    ["DOCTOR", ["Accueil", "Agenda", "Patients", "Horaires et absences", "Mon compte"]],
+    ["SECRETARY", ["Accueil", "Agenda", "Patients", "Horaires et absences", "Suivi des e-mails", "Factures", "Mon compte"]],
+    ["ADMIN", ["Accueil", "Utilisateurs", "Attributions", "Comptes à rattacher", "Journal d'audit", "Paramètres du cabinet", "Facturation", "Export statistiques", "Mon compte"]],
+  ] as [User["role"], string[]][])("%s sees the same sidebar with only its own entries", (role, expected) => {
+    mountShell(role);
+    const shown = labels().filter((l) => l !== "Statistiques");
+    expect(shown).toEqual(expected);
+    expect(screen.getByRole("complementary", { name: "Navigation" })).toBeTruthy();
+    expect(screen.getByTestId("sidebar-collapse")).toBeTruthy();
+  });
+
+  it("the patient sidebar has no staff screen, no patient search and no statistics link", () => {
+    mountShell("PATIENT");
+    expect(labels().some((l) => l.startsWith("Statistiques"))).toBe(false);
+    expect(labels().some((l) => ["Agenda", "Patients", "Utilisateurs"].includes(l))).toBe(false);
+    expect(screen.queryByRole("search")).toBeNull();
+  });
+
+  it("the arrow collapses and expands the menu; names stay available; the choice is remembered", async () => {
+    const { unmount } = mountShell("SECRETARY");
+    const arrow = screen.getByRole("button", { name: "Réduire le menu" });
+    expect(arrow.getAttribute("aria-expanded")).toBe("true");
+    expect(arrow.getAttribute("aria-controls")).toBe("sidebar-nav");
+    await userEvent.click(arrow);
+    const expand = screen.getByRole("button", { name: "Déplier le menu" });
+    expect(expand.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("complementary", { name: "Navigation" }).className).toContain("collapsed");
+    expect(screen.getByRole("link", { name: "Agenda" }).getAttribute("title")).toBe("Agenda");
+    expect(localStorage.getItem(SIDEBAR_KEY)).toBe("1");
+    unmount();
+    mountShell("SECRETARY");
+    expect(screen.getByRole("button", { name: "Déplier le menu" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Déplier le menu" }));
+    expect(screen.getByRole("button", { name: "Réduire le menu" })).toBeTruthy();
+    expect(localStorage.getItem(SIDEBAR_KEY)).toBe("0");
+  });
+
+  it("works when the browser blocks storage", async () => {
+    const get = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+    const set = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    mountShell("DOCTOR");
+    await userEvent.click(screen.getByRole("button", { name: "Réduire le menu" }));
+    expect(screen.getByRole("button", { name: "Déplier le menu" })).toBeTruthy();
+    get.mockRestore();
+    set.mockRestore();
+  });
+
+  it("the small-screen menu button opens the drawer and Escape closes it", async () => {
+    mountShell("PATIENT");
+    const toggle = screen.getByRole("button", { name: "Ouvrir le menu" });
+    await userEvent.click(toggle);
+    expect(screen.getByRole("complementary", { name: "Navigation" }).className).toContain("open");
+    expect(screen.getByRole("button", { name: "Fermer le menu", expanded: true })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByRole("complementary", { name: "Navigation" }).className).not.toContain("open");
+  });
+
+  it("patient pages and the patient's « Mon compte » open inside the sidebar; staff addresses still redirect", async () => {
+    const user = as("PATIENT");
+    setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user });
+    vi.stubGlobal("fetch", vi.fn((url: string) => json(String(url).endsWith("/patients/me")
+      ? { id: "f1", fileNumber: "P-000002", firstName: "Yasmine", lastName: "Testeur", birthDate: "1990-04-02", active: true, email: null, phone: null, addressLine: null, city: null, postalCode: null }
+      : user)));
+    const { unmount } = render(<MemoryRouter initialEntries={["/patient/profile"]}><AuthProvider><ToastProvider><AppRoutes /></ToastProvider></AuthProvider></MemoryRouter>);
+    expect(await screen.findByRole("heading", { name: "Mes coordonnées" })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Navigation" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Mes coordonnées" }).className).toContain("active");
+    unmount();
+    render(<MemoryRouter initialEntries={["/account"]}><AuthProvider><ToastProvider><AppRoutes /></ToastProvider></AuthProvider></MemoryRouter>);
+    expect(await screen.findByRole("heading", { name: "Mon compte" })).toBeTruthy();
+    expect(screen.getByRole("complementary", { name: "Navigation" })).toBeTruthy();
+  });
+
+  it("a patient typing a staff address is sent back to the patient home, in the sidebar", async () => {
+    const user = as("PATIENT");
+    setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user });
+    vi.stubGlobal("fetch", vi.fn((url: string) => json(String(url).endsWith("/users/me") ? user : [])));
+    render(<MemoryRouter initialEntries={["/app/users"]}><AuthProvider><ToastProvider><AppRoutes /></ToastProvider></AuthProvider></MemoryRouter>);
+    const nav = await screen.findByRole("navigation", { name: "Menu principal" });
+    expect(within(nav).getByRole("link", { name: "Prendre rendez-vous" })).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "Accueil" }).className).toContain("active");
+    expect(within(nav).queryByRole("link", { name: "Utilisateurs" })).toBeNull();
+  });
+});
 
 describe("OBS-29: confirmation before a role change", () => {
   const salma: User = { ...base, id: "s1", email: "secretary.rt@test.local", firstName: "Salma", role: "SECRETARY" };

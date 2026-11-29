@@ -1,6 +1,5 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { useAuth } from "../contexts/AuthContext";
 import { GuestOnly, RequireRole } from "./guards";
 import { PortalLayout } from "../layouts/PortalLayout";
 import { AppLayout } from "../layouts/AppLayout";
@@ -32,12 +31,6 @@ import { AuditLog, BillingAdmin, ReportingExport, SettingsPage } from "../pages/
 const P = ["PATIENT"] as const;
 const CLINIC = ["DOCTOR", "SECRETARY"] as const;
 
-/** The account screen sits in the layout of the role: the patient portal, or the back-office. */
-function AccountShell() {
-  const { user } = useAuth();
-  return user?.role === "PATIENT" ? <PortalLayout /> : <AppLayout />;
-}
-
 export function AppRoutes() {
   return (
     <Routes>
@@ -50,17 +43,22 @@ export function AppRoutes() {
         <Route path="reset-password" element={<ResetPassword />} />
         <Route path="privacy" element={<PrivacyNotice />} />
         <Route path="account/password" element={<RequireRole><ForcedPasswordChange /></RequireRole>} />
-        <Route path="patient" element={<RequireRole roles={[...P]}><PatientHome /></RequireRole>} />
-        <Route path="patient/book" element={<RequireRole roles={[...P]}><BookAppointment /></RequireRole>} />
-        <Route path="patient/appointments" element={<RequireRole roles={[...P]}><MyAppointments /></RequireRole>} />
-        <Route path="patient/health" element={<RequireRole roles={[...P]}><MyHealth /></RequireRole>} />
-        <Route path="patient/invoices" element={<RequireRole roles={[...P]}><MyInvoices /></RequireRole>} />
-        <Route path="patient/invoices/:id" element={<RequireRole roles={[...P]}><MyInvoice /></RequireRole>} />
-        <Route path="patient/profile" element={<RequireRole roles={[...P]}><MyContact /></RequireRole>} />
         <Route path="*" element={<NotFound />} />
       </Route>
 
-      <Route path="account" element={<RequireRole><AccountShell /></RequireRole>}>
+      {/* OBS-28: the patient portal uses the same sidebar shell as the staff. */}
+      <Route path="patient" element={<RequireRole roles={[...P]}><AppLayout /></RequireRole>}>
+        <Route index element={<PatientHome />} />
+        <Route path="book" element={<BookAppointment />} />
+        <Route path="appointments" element={<MyAppointments />} />
+        <Route path="health" element={<MyHealth />} />
+        <Route path="invoices" element={<MyInvoices />} />
+        <Route path="invoices/:id" element={<MyInvoice />} />
+        <Route path="profile" element={<MyContact />} />
+        <Route path="*" element={<Navigate to="/patient" replace />} />
+      </Route>
+
+      <Route path="account" element={<RequireRole><AppLayout /></RequireRole>}>
         <Route index element={<Account />} />
       </Route>
 

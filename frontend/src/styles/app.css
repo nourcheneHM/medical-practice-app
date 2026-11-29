@@ -53,6 +53,33 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .side .me small { font-size: 12px; text-transform: capitalize; }
 .side .me button { margin-left: auto; background: none; border: 0; color: var(--side-ink); cursor: pointer; padding: 6px; border-radius: 8px; }
 .side .me button:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.side .me-name { min-width: 0; }
+.side .me-name b, .side .me-name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side a svg { flex-shrink: 0; }
+.side a .nav-ext { margin-left: auto; }
+/* OBS-28: the arrow at the top of the sidebar collapses it to icons (desktop); names stay available to screen readers. */
+.side { transition: width 0.18s; }
+.side-top { display: flex; align-items: center; gap: 6px; padding-bottom: 14px; }
+.side-top .brand { padding: 4px 8px 0; flex: 1; min-width: 0; }
+.side-collapse, .side-close { flex-shrink: 0; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 8px; background: transparent; color: var(--side-ink); cursor: pointer; }
+.side-collapse:hover, .side-close:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.side-close { display: none; }
+.side .nav-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .grp .nav-label { white-space: normal; }
+.side-backdrop { display: none; }
+@media (min-width: 861px) {
+  .side.collapsed { width: 76px; padding-left: 12px; padding-right: 12px; }
+  .side.collapsed .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .side.collapsed .side-top { flex-direction: column; gap: 10px; }
+  .side.collapsed .side-top .brand { padding: 4px 0 0; justify-content: center; }
+  .side.collapsed a { justify-content: center; padding: 10px; }
+  .side.collapsed a .nav-ext { display: none; }
+  .side.collapsed .grp { height: 1px; margin: 12px 8px; background: rgba(255, 255, 255, 0.1); }
+  .side.collapsed .me { flex-direction: column; padding: 12px 0 0; }
+  .side.collapsed .me button { margin-left: 0; }
+}
+/* Patient pages inside the shared shell take the staff content width. */
+.content .pub-main { max-width: none; margin: 0; padding: 0; }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar { height: 68px; background: var(--card); border-bottom: 1px solid var(--bd); display: flex; align-items: center; gap: 16px; padding: 0 28px; position: sticky; top: 0; z-index: 5; }
 .topbar .title h1 { font-size: 19px; }
@@ -72,9 +99,6 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .pub-head nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
 .pub-head nav a { padding: 8px 14px; border-radius: var(--radius-s); color: var(--mut); font-weight: 500; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .pub-head nav a svg { flex-shrink: 0; }
-/* OBS-10/12: seven patient entries; between tablet and wide desktop the icons give way to keep a single line. */
-@media (min-width: 861px) and (max-width: 1380px) { .pub-head nav a svg { display: none; } }
-@media (min-width: 861px) and (max-width: 1100px) { header.pub-head nav a { padding: 8px 7px; font-size: 13.5px; } .pub-head .person .hide-sm { display: none; } }
 /* OBS-13: the two phone numbers side by side. */
 .phone-help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .phone-help-item { border: 1px solid var(--bd); border-radius: var(--radius-s); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
@@ -350,8 +374,12 @@ table.table { width: 100%; border-collapse: collapse; }
   .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 860px) {
-  .side { position: fixed; left: -260px; z-index: 30; transition: left 0.2s; }
-  .side.open { left: 0; box-shadow: 0 0 0 100vmax rgba(15, 42, 51, 0.45); }
+  .side { position: fixed; left: -260px; z-index: 30; transition: left 0.2s, visibility 0.2s; width: 248px; max-width: 86vw; visibility: hidden; }
+  .side.open { visibility: visible; }
+  .side.open { left: 0; box-shadow: 0 12px 32px rgba(15, 42, 51, 0.3); }
+  .side-backdrop { display: block; position: fixed; inset: 0; z-index: 29; background: rgba(15, 42, 51, 0.45); }
+  .side-collapse { display: none; }
+  .side-close { display: grid; }
   .menu-toggle { display: grid; }
   .topbar { padding: 0 16px; }
   .topbar .search { display: none; }
