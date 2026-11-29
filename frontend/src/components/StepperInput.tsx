@@ -52,7 +52,7 @@ export function StepperInput({ label, kind, value, onChange, placeholder, maxLen
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <div className="stepper">
+      <div className="num-stepper">
         <button type="button" className="stepper-btn" onClick={() => apply(down)} disabled={down === null || down === value} aria-label={`Diminuer : ${label}`} tabIndex={-1}><Minus size={14} /></button>
         <input id={id} value={value} maxLength={maxLength} placeholder={placeholder} onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {

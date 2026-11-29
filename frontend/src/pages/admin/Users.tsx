@@ -99,7 +99,7 @@ export function Users() {
                       </div>
                     </td>
                     <td>{fmtDate(u.createdAt)}</td>
-                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <td className="cell-actions">
                       <button className="btn ghost small" onClick={() => setEditing({ user: u, focusDoctor: false })}
                         title={u.role === "DOCTOR" ? "Compte et profil médecin (spécialité, durée des rendez-vous)" : "Nom, prénom et téléphone du compte"}>
                         <Pencil size={14} /> {u.role === "DOCTOR" ? "Modifier · profil médecin" : "Modifier"}

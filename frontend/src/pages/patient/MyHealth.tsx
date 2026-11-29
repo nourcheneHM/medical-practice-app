@@ -168,7 +168,7 @@ function Documents() {
                     <td>{fmtDate(d.uploadedAt)}</td>
                     <td className="muted">{d.uploadedByMe ? "Vous" : ROLE[d.uploaderRole]}</td>
                     <td className="num">{fmtBytes(d.sizeBytes)}</td>
-                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <td className="cell-actions">
                       <button className="btn ghost small" onClick={() => setViewing(d)}><Eye size={14} /> Voir le fichier</button>
                       <button className="btn ghost small" onClick={() => open(d)}><Download size={14} /> Télécharger</button>
                       {d.uploadedByMe &&<button className="btn ghost small" onClick={() => setWithdrawing(d)} aria-label="Retirer"><Trash2 size={14} /></button>}

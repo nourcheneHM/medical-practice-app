@@ -191,7 +191,7 @@ export function MyInvoice() {
                         <td>{PAYMENT_METHOD[p.method]}</td>
                         <td className="num">{fmtTnd(p.amount, p.currency)}</td>
                         <td><span className={`chip ${p.status === "VALID" ? "c-ok" : "c-grey"}`}>{PAYMENT_STATUS[p.status]}</span></td>
-                        <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{p.status === "VALID" && (
+                        <td className="cell-actions">{p.status === "VALID" && (
                           <>
                             <button className="btn ghost small" onClick={() => setPreview({ path: `/patients/me/payments/${p.id}/receipt`, name: "recu.pdf", title: "Reçu de paiement" })}><Eye size={14} /> Voir le reçu</button>
                             <button className="btn ghost small" onClick={() => get(`/patients/me/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button>

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve, sep } from "node:path";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -20,6 +22,43 @@ const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.
 const page = (content: unknown[]) => ({ content, page: 0, size: 20, totalElements: content.length, totalPages: 1 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("OBS-26: layout contracts (jsdom cannot measure layout; the browser check is manual)", () => {
+  const css = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
+  const rule = (selector: string) => {
+    const m = new RegExp(`(^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`).exec(css);
+    return m ? m[2] : "";
+  };
+  const sources = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? sources(join(dir, e.name)) : e.name.endsWith(".tsx") ? [join(dir, e.name)] : []);
+
+  it("headers grow with their content instead of having a fixed height", () => {
+    expect(rule(".topbar")).toContain("min-height: 68px");
+    expect(rule(".topbar")).not.toMatch(/(^|[\s;])height:/);
+    expect(rule(".pub-head")).toContain("min-height: 64px");
+    expect(rule(".pub-head")).toContain("flex-wrap: wrap");
+  });
+
+  it("the booking steps and the dosage stepper no longer share a class", () => {
+    expect(rule(".stepper")).toContain("margin: 6px 0 18px");
+    expect(rule(".num-stepper")).toBe(" display: flex; align-items: stretch; ");
+  });
+
+  it("form controls, key/value lists, toasts and buttons are bounded by the screen", () => {
+    expect(css).toContain("input, select, textarea { max-width: 100%; }");
+    expect(rule(".kv")).toContain("minmax(0, 1fr)");
+    expect(rule(".toasts")).toContain("max-width: calc(100vw - 32px)");
+    expect(css).toMatch(/@media \(max-width: 520px\) \{[\s\S]*\.btn \{ white-space: normal;/);
+    expect(css).toContain("@media (max-width: 1100px)");
+    expect(css).toContain("@media (max-width: 640px)");
+  });
+
+  it("no component forces a single line with an inline style any more", () => {
+    const offenders = sources(resolve(process.cwd(), "src")).filter((f) => !f.includes(`${sep}test${sep}`))
+      .filter((f) => /whiteSpace: "nowrap"|flexWrap: "nowrap"/.test(readFileSync(f, "utf8")));
+    expect(offenders).toEqual([]);
+  });
+});
 
 describe("OBS-28: one sidebar for every role, collapsible", () => {
   const as = (role: User["role"]) => ({ ...base, id: `u-${role}`, firstName: role === "PATIENT" ? "Yasmine" : "Membre", role });

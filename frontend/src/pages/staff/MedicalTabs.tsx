@@ -410,7 +410,7 @@ export function DocumentsTab({ patientId }: { patientId: string }) {
                     <td>{fmtDate(d.uploadedAt)}<div className="small muted">{ROLE[d.uploaderRole]}{d.uploadedBy === user?.id ? " (vous)" : ""}</div></td>
                     <td className="num">{fmtBytes(d.sizeBytes)}</td>
                     <td>{d.status === "AVAILABLE" ? <span className="chip c-ok">Disponible</span> : <span className="chip c-grey">Retiré</span>}</td>
-                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                    <td className="cell-actions">
                       <button className="btn ghost small" onClick={() => setViewing(d)}><Eye size={14} /> Voir le fichier</button>
                       <button className="btn ghost small" onClick={() => open(d)}><Download size={14} /> Télécharger</button>
                       {d.status === "AVAILABLE" && d.uploadedBy === user?.id && <button className="btn ghost small" onClick={() => setWithdrawing(d)} aria-label="Retirer"><Trash2 size={14} /></button>}

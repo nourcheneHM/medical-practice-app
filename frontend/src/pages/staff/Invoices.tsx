@@ -297,7 +297,7 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
                       <td className="num">{fmtDateTime(p.paidAt)}</td><td>{PAYMENT_METHOD[p.method]}</td><td className="muted">{p.reference ?? "-"}</td>
                       <td className="num">{fmtTnd(p.amount, p.currency)}{p.providerAmount && <div className="small muted">{p.providerAmount} {p.providerCurrency}</div>}</td>
                       <td><span className={`chip ${p.status === "VALID" ? "c-ok" : "c-grey"}`}>{PAYMENT_STATUS[p.status]}</span>{p.correction && <div className="small muted">{p.correction.reason}</div>}</td>
-                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <td className="cell-actions">
                         <button className="btn ghost small" onClick={() => setPreview(receiptPreview(p.id))}><Eye size={14} /> Voir le reçu</button>
                         <button className="btn ghost small" onClick={() => get(`/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button>
                       </td>

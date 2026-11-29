@@ -100,7 +100,7 @@ function WorkingHours({ doctor }: { doctor: string }) {
               <div className="wh-intervals">
                 {rows.length === 0 && <span className="small muted">Fermé</span>}
                 {rows.map(({ w, i }) => (
-                  <div key={i} className="row" style={{ flexWrap: "nowrap" }}>
+                  <div key={i} className="wh-interval">
                     <input type="time" step={300} value={w.startTime.slice(0, 5)} onChange={(e) => update(i, { startTime: e.target.value })} aria-label={`${label} début`} />
                     <span className="muted">–</span>
                     <input type="time" step={300} value={w.endTime.slice(0, 5)} onChange={(e) => update(i, { endTime: e.target.value })} aria-label={`${label} fin`} />
@@ -185,8 +185,8 @@ function Unavailabilities({ doctor }: { doctor: string }) {
       <div className="pad form" style={{ paddingTop: 0 }}>
         {error && <div className="alert bad" role="alert">{error}</div>}
         <div className="form-grid">
-          <Field label="Du"><div className="row" style={{ flexWrap: "nowrap" }}><input type="date" min={today} value={from.date} onChange={(e) => { setFrom({ ...from, date: e.target.value }); setConflicts(null); }} /><input type="time" value={from.time} onChange={(e) => { setFrom({ ...from, time: e.target.value }); setConflicts(null); }} /></div></Field>
-          <Field label="Au"><div className="row" style={{ flexWrap: "nowrap" }}><input type="date" min={from.date || today} value={to.date} onChange={(e) => { setTo({ ...to, date: e.target.value }); setConflicts(null); }} /><input type="time" value={to.time} onChange={(e) => { setTo({ ...to, time: e.target.value }); setConflicts(null); }} /></div></Field>
+          <Field label="Du"><div className="dt-pair"><input type="date" min={today} value={from.date} onChange={(e) => { setFrom({ ...from, date: e.target.value }); setConflicts(null); }} /><input type="time" value={from.time} onChange={(e) => { setFrom({ ...from, time: e.target.value }); setConflicts(null); }} /></div></Field>
+          <Field label="Au"><div className="dt-pair"><input type="date" min={from.date || today} value={to.date} onChange={(e) => { setTo({ ...to, date: e.target.value }); setConflicts(null); }} /><input type="time" value={to.time} onChange={(e) => { setTo({ ...to, time: e.target.value }); setConflicts(null); }} /></div></Field>
         </div>
         {conflicts && conflicts.length > 0 && (
           <div className="alert warn" role="alert">
