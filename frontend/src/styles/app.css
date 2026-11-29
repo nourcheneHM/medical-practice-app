@@ -313,6 +313,7 @@ table.table { width: 100%; border-collapse: collapse; }
 .file-no { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 8px; border-radius: 6px; background: var(--p50); color: var(--p-dark); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .file-no b { font-size: 13.5px; letter-spacing: 0.3px; font-variant-numeric: tabular-nums; }
 .pick-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.role-change { display: flex; align-items: center; gap: 10px; font-size: 15px; }
 .tariff-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .input-suffix { display: flex; align-items: stretch; }
 .input-suffix input { flex: 1; min-width: 0; border-radius: var(--radius-s) 0 0 var(--radius-s); text-align: right; font-variant-numeric: tabular-nums; }

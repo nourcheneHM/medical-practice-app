@@ -29,15 +29,25 @@ export function Users() {
   const [toggling, setToggling] = useState<User | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function changeRole(u: User, r: StaffRole) {
+  // OBS-29: choosing a role in the list only opens the confirmation; the select keeps showing the stored role until
+  // the change is confirmed and saved, so « Annuler » leaves everything as it was.
+  const [roleChange, setRoleChange] = useState<{ user: User; to: StaffRole } | null>(null);
+  async function changeRole() {
+    if (!roleChange) return;
+    const { user: u, to: r } = roleChange;
+    setBusy(true);
     try {
       await usersApi.setRole(u.id, r);
       toast(`Rôle de ${u.firstName} ${u.lastName} : ${ROLE[r]}. Effectif à sa prochaine action.`);
+      setRoleChange(null);
       list.reload();
       if (r === "DOCTOR") setEditing({ user: { ...u, role: r }, focusDoctor: true });
     } catch (e) {
       toast(messageFor(e), true);
+      setRoleChange(null);
       list.reload();
+    } finally {
+      setBusy(false);
     }
   }
   async function toggle() {
@@ -77,7 +87,8 @@ export function Users() {
                     <td className="muted">{u.email}</td>
                     <td>
                       {u.role === "PATIENT" || u.id === me?.id ? ROLE[u.role] : (
-                        <select value={u.role} onChange={(e) => changeRole(u, e.target.value as StaffRole)} aria-label="Rôle">{STAFF.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select>
+                        <select value={u.role} onChange={(e) => { const to = e.target.value as StaffRole; if (to !== u.role) setRoleChange({ user: u, to }); }}
+                          aria-label={`Rôle de ${u.firstName} ${u.lastName}`}>{STAFF.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select>
                       )}
                     </td>
                     <td>
@@ -105,8 +116,37 @@ export function Users() {
       </div>
       {creating && <CreateStaff onClose={() => setCreating(false)} onCreated={(u) => { setCreating(false); list.reload(); if (u.role === "DOCTOR") setEditing({ user: u, focusDoctor: true }); }} />}
       {editing && <EditUser u={editing.user} focusDoctor={editing.focusDoctor} onClose={() => setEditing(null)} onChanged={list.reload} onSaved={() => { setEditing(null); list.reload(); }} />}
+      {roleChange && (
+        <ConfirmDialog title="Changer le rôle ?" danger={roleChange.to === "ADMIN" || roleChange.user.role === "ADMIN"} busy={busy}
+          confirmLabel={`Passer en ${ROLE[roleChange.to]}`} cancelLabel="Annuler" onCancel={() => setRoleChange(null)} onConfirm={changeRole}
+          message={<RoleChangeSummary user={roleChange.user} to={roleChange.to} />} />
+      )}
       {toggling && <ConfirmDialog title={toggling.enabled ? "Désactiver ce compte ?" : "Réactiver ce compte ?"} danger={toggling.enabled} busy={busy} confirmLabel={toggling.enabled ? "Désactiver" : "Réactiver"} onCancel={() => setToggling(null)} onConfirm={toggle}
         message={toggling.enabled ? `${toggling.firstName} ${toggling.lastName} ne pourra plus se connecter et ses sessions sont fermées immédiatement.` : "La personne pourra de nouveau se connecter (ses anciennes sessions restent fermées)."} />}
+    </div>
+  );
+}
+
+/** OBS-29: who, from which role to which role, and what the change does (rules of the backend and of Phase 1). */
+export function RoleChangeSummary({ user, to }: { user: User; to: StaffRole }) {
+  const effects: string[] = ["Les nouveaux droits s'appliquent dès sa prochaine action ; ses sessions en cours restent ouvertes."];
+  if (to === "DOCTOR") effects.push("Un profil médecin est créé s'il n'existe pas ; il s'ouvre ensuite pour régler spécialité et durée des rendez-vous.");
+  if (user.role === "DOCTOR") effects.push("La personne perd l'accès aux dossiers médicaux et à l'agenda médecin. Ses rendez-vous et ses écrits restent enregistrés.");
+  if (to === "ADMIN") effects.push("La personne pourra gérer les comptes, les rôles et les paramètres du cabinet (sans accès aux dossiers médicaux).");
+  if (user.role === "ADMIN") effects.push("La personne ne pourra plus gérer les comptes, les rôles ni les paramètres du cabinet.");
+  if (to === "SECRETARY") effects.push("La personne gérera les rendez-vous, les dossiers administratifs et la facturation, sans accès au contenu médical.");
+  return (
+    <div className="stack" style={{ gap: 10 }} data-testid="role-change-summary">
+      <div>
+        <b>{user.firstName} {user.lastName}</b> <span className="muted">({user.email})</span>
+      </div>
+      <div className="role-change">
+        <span className="chip c-grey">{ROLE[user.role]}</span>
+        <span aria-hidden="true">→</span>
+        <span className="sr-only">devient</span>
+        <span className="chip c-blue">{ROLE[to]}</span>
+      </div>
+      <ul className="list small" style={{ margin: 0 }}>{effects.map((e) => <li key={e}>{e}</li>)}</ul>
     </div>
   );
 }
