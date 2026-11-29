@@ -21,6 +21,8 @@ import { LinesEditor, type LineDraft } from "../pages/staff/Invoices";
 import { multiplyAmount, sumAmounts } from "../utils/format";
 import type { Consultation } from "../types/domain";
 import { useState } from "react";
+import { EditUser, Users } from "../pages/admin/Users";
+import { PatientLinks } from "../pages/admin/PatientAdmin";
 import type { User } from "../types/domain";
 
 const HOUR = 3_600_000;
@@ -383,6 +385,107 @@ describe("batch 4: invoice lines (OBS-22)", () => {
     expect(screen.getByText("3 décimales max.")).toBeTruthy();
     expect(screen.getByTestId("lines-total").textContent).toBe("Total : -");
     expect(screen.getAllByTestId("invoice-line")).toHaveLength(2);
+  });
+});
+
+describe("batch 5: staff edit screen (OBS-06, OBS-07)", () => {
+  const doctorUser: User = { ...staff, id: "d1", email: "dr@b.tn", firstName: "Amine", lastName: "Testeur", role: "DOCTOR" };
+  const doctorProfile = { id: "d1", firstName: "Amine", lastName: "Testeur", specialty: "Médecine générale", appointmentDurationMinutes: 30 };
+  let calls: { url: string; method: string; body: unknown }[];
+  function stub(failDoctorPut = false) {
+    calls = [];
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ url: String(url), method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (String(url).includes("/doctors/") && method === "PUT" && failDoctorPut) return json({ status: 400, code: "VALIDATION_FAILED", errors: [] }, 400);
+      if (String(url).includes("/doctors/")) return json(doctorProfile);
+      return json(doctorUser);
+    }));
+  }
+  beforeEach(() => setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user: { ...staff, role: "ADMIN" } }));
+  const mount = (u: User, onSaved = vi.fn(), onChanged = vi.fn()) =>
+    render(<ToastProvider><EditUser u={u} onClose={() => undefined} onSaved={onSaved} onChanged={onChanged} /></ToastProvider>);
+
+  it("a doctor's account and doctor profile are edited in one dialog; only the changed part is sent", async () => {
+    stub();
+    const onSaved = vi.fn();
+    mount(doctorUser, onSaved);
+    expect(screen.getByRole("region", { name: "Compte" })).toBeTruthy();
+    const profile = await screen.findByRole("region", { name: "Profil médecin" });
+    const spec = within(profile).getByLabelText("Spécialité") as HTMLInputElement;
+    await waitFor(() => expect(spec.value).toBe("Médecine générale"));
+    await userEvent.clear(spec);
+    await userEvent.type(spec, "Cardiologie");
+    await userEvent.click(screen.getByTestId("save-user"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const writes = calls.filter((c) => c.method !== "GET");
+    expect(writes).toEqual([{ url: expect.stringMatching(/\/api\/v1\/doctors\/d1$/), method: "PUT", body: { specialty: "Cardiologie", appointmentDurationMinutes: 30 } }]);
+  });
+
+  it("changing only the account sends only PATCH /users/{id}", async () => {
+    stub();
+    const onSaved = vi.fn();
+    mount(doctorUser, onSaved);
+    await screen.findByDisplayValue("Médecine générale");
+    const first = screen.getByLabelText("Prénom");
+    await userEvent.clear(first);
+    await userEvent.type(first, "Amin");
+    await userEvent.click(screen.getByTestId("save-user"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    const writes = calls.filter((c) => c.method !== "GET");
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({ method: "PATCH", body: { firstName: "Amin", lastName: "Testeur", phone: null } });
+    expect(writes[0].url).toMatch(/\/api\/v1\/users\/d1$/);
+  });
+
+  it("if the doctor part fails after the account part, says so, keeps the dialog and refreshes the list", async () => {
+    stub(true);
+    const onSaved = vi.fn();
+    const onChanged = vi.fn();
+    mount(doctorUser, onSaved, onChanged);
+    await screen.findByDisplayValue("Médecine générale");
+    await userEvent.type(screen.getByLabelText("Prénom"), "e");
+    await userEvent.type(screen.getByLabelText("Spécialité"), " et sport");
+    await userEvent.click(screen.getByTestId("save-user"));
+    expect((await screen.findByRole("alert")).textContent).toContain("Le compte est enregistré, mais pas le profil médecin");
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it("a secretary has no doctor section and no doctor request", async () => {
+    stub();
+    mount({ ...staff, role: "SECRETARY" });
+    expect(screen.getByRole("region", { name: "Compte" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Profil médecin" })).toBeNull();
+    await act(async () => { await Promise.resolve(); });
+    expect(calls.some((c) => c.url.includes("/doctors/"))).toBe(false);
+  });
+
+  it("the user list offers one explicit edit action, naming the doctor profile for doctors", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => json({ content: [doctorUser, { ...staff, id: "s2" }], page: 0, size: 20, totalElements: 2, totalPages: 1 })));
+    render(<MemoryRouter><AuthProvider><ToastProvider><Users /></ToastProvider></AuthProvider></MemoryRouter>);
+    expect(await screen.findByRole("button", { name: /Modifier · profil médecin/ })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Modifier/ })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^Médecin$/ })).toBeNull();
+  });
+});
+
+describe("batch 5: patient file number first (OBS-19)", () => {
+  beforeEach(() => setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user: { ...staff, role: "ADMIN" } }));
+
+  it("each candidate starts with its file number; the same fields as before are still shown", async () => {
+    const candidate = { id: "f3", fileNumber: "P-000003", firstName: "Lina", lastName: "Testeur", birthDate: "1991-05-06", maskedEmail: "p***@test.local", active: true, linked: false };
+    const pending = { requestId: "r1", reason: "AMBIGUOUS_MATCH", createdAt: "2026-11-28T14:24:00Z", account: { userId: "u9", firstName: "Lina", lastName: "Testeur", birthDate: "1991-05-06", maskedEmail: "p***@test.local" }, candidates: [candidate] };
+    vi.stubGlobal("fetch", vi.fn(() => json({ content: [pending], page: 0, size: 20, totalElements: 1, totalPages: 1 })));
+    render(<MemoryRouter><ToastProvider><PatientLinks /></ToastProvider></MemoryRouter>);
+    await userEvent.click(await screen.findByRole("button", { name: /Traiter/ }));
+    const button = screen.getByTestId("link-candidate");
+    const badge = button.querySelector(".file-no")!;
+    expect(badge.textContent).toBe("Dossier P-000003");
+    expect(button.firstElementChild!.firstElementChild).toBe(badge);
+    expect(button.textContent).toContain("TESTEUR Lina");
+    expect(button.textContent).toContain("6 mai 1991");
+    expect(button.textContent).toContain("p***@test.local");
   });
 });
 

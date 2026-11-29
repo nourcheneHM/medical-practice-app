@@ -9,7 +9,18 @@ import { ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, Page
 import type { Assignment, PatientAdminView, PendingLink } from "../../types/domain";
 import { doctorName, fmtDate, fmtLocalDate } from "../../utils/format";
 
-const patientLabel = (p: PatientAdminView) => `${p.lastName.toUpperCase()} ${p.firstName} · ${p.fileNumber} · ${fmtLocalDate(p.birthDate)}`;
+/** Patient file number first and prominent (OBS-19); the other fields shown are unchanged. */
+export const FileNumber = ({ value }: { value: string }) => <span className="file-no">Dossier <b>{value}</b></span>;
+
+function PatientLabel({ p }: { p: PatientAdminView }) {
+  return (
+    <span className="pick-head">
+      <FileNumber value={p.fileNumber} />
+      <b>{p.lastName.toUpperCase()} {p.firstName}</b>
+      <span className="small muted">né(e) le {fmtLocalDate(p.birthDate)}</span>
+    </span>
+  );
+}
 
 /** Admin patient search (/admin/patients): admin view only (masked e-mail, never contact data). */
 function AdminPatientPicker({ onPick }: { onPick: (p: PatientAdminView) => void }) {
@@ -19,7 +30,7 @@ function AdminPatientPicker({ onPick }: { onPick: (p: PatientAdminView) => void 
     <div className="form">
       <label className="field">Patient<div className="input-icon"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou n° de dossier" autoFocus /></div></label>
       {found.data && (found.data.content.length ? (
-        <div className="pick-list">{found.data.content.map((p) => <button key={p.id} type="button" onClick={() => onPick(p)}><b>{p.lastName.toUpperCase()} {p.firstName}</b><span className="small muted">{p.fileNumber} · {fmtLocalDate(p.birthDate)}{p.maskedEmail ? ` · ${p.maskedEmail}` : ""}</span></button>)}</div>
+        <div className="pick-list">{found.data.content.map((p) => <button key={p.id} type="button" onClick={() => onPick(p)} data-testid="patient-pick"><PatientLabel p={p} />{p.maskedEmail && <span className="small muted">{p.maskedEmail}</span>}</button>)}</div>
       ) : <span className="small muted">Aucun patient trouvé.</span>)}
     </div>
   );
@@ -70,7 +81,7 @@ export function Assignments() {
                 {list.data.content.map((a) => (
                   <tr key={a.id}>
                     <td>{doctorName(a.doctor)}</td>
-                    <td>{a.patient.lastName.toUpperCase()} {a.patient.firstName}<div className="small muted">{a.patient.fileNumber}</div></td>
+                    <td><div className="pick-head"><FileNumber value={a.patient.fileNumber} /><span>{a.patient.lastName.toUpperCase()} {a.patient.firstName}</span></div></td>
                     <td>{fmtDate(a.assignedAt)}</td>
                     <td>{a.active ? <span className="chip c-ok">Active</span> : <span className="chip c-grey">Retirée le {a.revokedAt ? fmtDate(a.revokedAt) : ""}</span>}</td>
                     <td style={{ textAlign: "right" }}>{a.active && <button className="btn ghost small" onClick={() => setRevoking(a)}>Retirer</button>}</td>
@@ -111,7 +122,7 @@ function AssignForm({ doctors, onClose, onDone }: { doctors: { id: string; first
     <Modal title="Attribuer un patient à un médecin" onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" onClick={save} disabled={!patient || !doctorId || busy}>{busy && <span className="spinner" />}Attribuer</button></>}>
       <div className="form">
         <Field label="Médecin"><select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>{doctors.map((d) => <option key={d.id} value={d.id}>{doctorName(d)}</option>)}</select></Field>
-        {patient ? <div className="row"><b>{patientLabel(patient)}</b><button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button></div> : <AdminPatientPicker onPick={setPatient} />}
+        {patient ? <div className="row"><PatientLabel p={patient} /><button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button></div> : <AdminPatientPicker onPick={setPatient} />}
       </div>
     </Modal>
   );
@@ -195,12 +206,12 @@ function ResolveLink({ link, onClose, onDone }: { link: PendingLink; onClose: ()
           <>
             <h3>Dossiers proches</h3>
             <div className="pick-list">
-              {link.candidates.map((c) => <button key={c.id} type="button" disabled={busy || c.linked} onClick={() => linkTo(c)}><b>{patientLabel(c)}</b><span className="small muted">{c.linked ? "déjà rattaché à un autre compte" : c.maskedEmail ?? ""}</span></button>)}
+              {link.candidates.map((c) => <button key={c.id} type="button" disabled={busy || c.linked} onClick={() => linkTo(c)} data-testid="link-candidate"><PatientLabel p={c} /><span className="small muted">{c.linked ? "déjà rattaché à un autre compte" : c.maskedEmail ?? ""}</span></button>)}
             </div>
           </>
         )}
         <h3>Autre dossier</h3>
-        {patient ? <div className="row"><b>{patientLabel(patient)}</b><button className="btn small" disabled={busy} onClick={() => linkTo(patient)}>Rattacher</button><button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button></div> : <AdminPatientPicker onPick={setPatient} />}
+        {patient ? <div className="row"><PatientLabel p={patient} /><button className="btn small" disabled={busy} onClick={() => linkTo(patient)}>Rattacher</button><button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button></div> : <AdminPatientPicker onPick={setPatient} />}
         {!missingBirth && (
           <>
             <h3>Aucun dossier ne correspond</h3>

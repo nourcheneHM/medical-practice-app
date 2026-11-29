@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Search, Stethoscope, UserPlus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Pencil, Search, Stethoscope, UserPlus, UserRound } from "lucide-react";
 import { usersApi } from "../../services/api/account";
 import { doctorsApi } from "../../services/api/people";
 import { ApiError } from "../../services/http";
@@ -7,7 +7,7 @@ import { messageFor } from "../../services/errors";
 import { useAsync, useDocumentTitle, usePaged } from "../../hooks/useAsync";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
-import { ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pager } from "../../components/ui";
+import { ConfirmDialog, Empty, ErrorBox, Field, KeyValue, Loading, Modal, PageHeader, Pager } from "../../components/ui";
 import { ROLE } from "../../i18n/labels";
 import type { Role, User } from "../../types/domain";
 import { fmtDate, isValidE164, nameProblem, toE164 } from "../../utils/format";
@@ -25,8 +25,7 @@ export function Users() {
   const [q, setQ] = useState("");
   const list = usePaged((page) => usersApi.list({ role: role || undefined, enabled: enabled === "" ? undefined : enabled === "true", q: q.trim() || undefined, page, size: 20 }), [role, enabled, q]);
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<User | null>(null);
-  const [doctor, setDoctor] = useState<User | null>(null);
+  const [editing, setEditing] = useState<{ user: User; focusDoctor: boolean } | null>(null);
   const [toggling, setToggling] = useState<User | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -35,7 +34,7 @@ export function Users() {
       await usersApi.setRole(u.id, r);
       toast(`Rôle de ${u.firstName} ${u.lastName} : ${ROLE[r]}. Effectif à sa prochaine action.`);
       list.reload();
-      if (r === "DOCTOR") setDoctor({ ...u, role: r });
+      if (r === "DOCTOR") setEditing({ user: { ...u, role: r }, focusDoctor: true });
     } catch (e) {
       toast(messageFor(e), true);
       list.reload();
@@ -90,8 +89,10 @@ export function Users() {
                     </td>
                     <td>{fmtDate(u.createdAt)}</td>
                     <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                      {u.role === "DOCTOR" && <button className="btn ghost small" onClick={() => setDoctor(u)}><Stethoscope size={14} /> Médecin</button>}
-                      <button className="btn ghost small" onClick={() => setEditing(u)}>Modifier</button>
+                      <button className="btn ghost small" onClick={() => setEditing({ user: u, focusDoctor: false })}
+                        title={u.role === "DOCTOR" ? "Compte et profil médecin (spécialité, durée des rendez-vous)" : "Nom, prénom et téléphone du compte"}>
+                        <Pencil size={14} /> {u.role === "DOCTOR" ? "Modifier · profil médecin" : "Modifier"}
+                      </button>
                       {u.id !== me?.id && <button className="btn ghost small" onClick={() => setToggling(u)}>{u.enabled ? "Désactiver" : "Réactiver"}</button>}
                     </td>
                   </tr>
@@ -102,9 +103,8 @@ export function Users() {
         ) : <Empty text="Aucun compte." />)}
         {list.data && <Pager {...list.data} onPage={list.setPage} />}
       </div>
-      {creating && <CreateStaff onClose={() => setCreating(false)} onCreated={(u) => { setCreating(false); list.reload(); if (u.role === "DOCTOR") setDoctor(u); }} />}
-      {editing && <EditUser u={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); list.reload(); }} />}
-      {doctor && <DoctorForm u={doctor} onClose={() => setDoctor(null)} />}
+      {creating && <CreateStaff onClose={() => setCreating(false)} onCreated={(u) => { setCreating(false); list.reload(); if (u.role === "DOCTOR") setEditing({ user: u, focusDoctor: true }); }} />}
+      {editing && <EditUser u={editing.user} focusDoctor={editing.focusDoctor} onClose={() => setEditing(null)} onChanged={list.reload} onSaved={() => { setEditing(null); list.reload(); }} />}
       {toggling && <ConfirmDialog title={toggling.enabled ? "Désactiver ce compte ?" : "Réactiver ce compte ?"} danger={toggling.enabled} busy={busy} confirmLabel={toggling.enabled ? "Désactiver" : "Réactiver"} onCancel={() => setToggling(null)} onConfirm={toggle}
         message={toggling.enabled ? `${toggling.firstName} ${toggling.lastName} ne pourra plus se connecter et ses sessions sont fermées immédiatement.` : "La personne pourra de nouveau se connecter (ses anciennes sessions restent fermées)."} />}
     </div>
@@ -146,79 +146,95 @@ function CreateStaff({ onClose, onCreated }: { onClose: () => void; onCreated: (
         </div>
         <Field label="Adresse e-mail" hint="Elle ne pourra plus être modifiée : vérifiez-la." error={errors.email}><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         <Field label="Rôle"><select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as StaffRole })}>{STAFF.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select></Field>
-        {f.role === "DOCTOR" && <p className="small muted" style={{ margin: 0 }}>La spécialité et la durée des rendez-vous se règlent juste après la création.</p>}
+        {f.role === "DOCTOR" && <p className="small muted" style={{ margin: 0 }}>Le profil médecin (spécialité, durée des rendez-vous) s'ouvre juste après la création ; il reste modifiable avec « Modifier · profil médecin ».</p>}
       </div>
     </Modal>
   );
 }
 
-function EditUser({ u, onClose, onSaved }: { u: User; onClose: () => void; onSaved: () => void }) {
+/**
+ * One edit screen per staff account (OBS-06, OBS-07): the account (names, account phone; e-mail and role shown) and,
+ * for a doctor, a clearly titled « Profil médecin » section (specialty, appointment duration). Same two endpoints as
+ * before (PATCH /users/{id}, PUT /doctors/{id}); only the part that changed is sent. The role is still changed from
+ * the list (OBS-08 is not implemented here).
+ */
+export function EditUser({ u, focusDoctor = false, onClose, onSaved, onChanged }: { u: User; focusDoctor?: boolean; onClose: () => void; onSaved: () => void; onChanged?: () => void }) {
   const toast = useToast();
+  const isDoctor = u.role === "DOCTOR";
   const [f, setF] = useState({ firstName: u.firstName, lastName: u.lastName, phone: u.phone ?? "" });
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function save() {
-    if (nameProblem(f.firstName) || nameProblem(f.lastName)) return setError("Nom ou prénom invalide.");
-    if (f.phone.trim() && !isValidE164(toE164(f.phone))) return setError("Numéro invalide (format international).");
-    setBusy(true);
-    try {
-      await usersApi.update(u.id, { firstName: f.firstName.trim(), lastName: f.lastName.trim(), phone: f.phone.trim() ? toE164(f.phone) : null });
-      toast("Compte mis à jour.");
-      onSaved();
-    } catch (e) {
-      setError(messageFor(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Modal title={`Modifier ${u.email}`} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" onClick={save} disabled={busy}>{busy && <span className="spinner" />}Enregistrer</button></>}>
-      <div className="form">
-        {error && <div className="alert bad">{error}</div>}
-        <div className="form-grid">
-          <Field label="Prénom"><input value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} /></Field>
-          <Field label="Nom"><input value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} /></Field>
-        </div>
-        <Field label="Téléphone du compte" hint="Vide = supprimer. Un numéro modifié n'est plus vérifié."><input type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
-      </div>
-    </Modal>
-  );
-}
-
-/** PUT /doctors/{id}: specialty and appointment duration (10–120 min, multiple of 5). */
-function DoctorForm({ u, onClose }: { u: User; onClose: () => void }) {
-  const toast = useToast();
-  const doctor = useAsync(() => doctorsApi.get(u.id), [u.id]);
+  const doctor = useAsync(() => (isDoctor ? doctorsApi.get(u.id) : Promise.resolve(null)), [u.id, isDoctor]);
   const [specialty, setSpecialty] = useState<string | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const doctorRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (focusDoctor && doctor.data) doctorRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }, [focusDoctor, doctor.data]);
+
   const spec = specialty ?? doctor.data?.specialty ?? "";
   const dur = duration ?? doctor.data?.appointmentDurationMinutes ?? 30;
   const durationOk = dur >= 10 && dur <= 120 && dur % 5 === 0;
+  const accountChanged = f.firstName !== u.firstName || f.lastName !== u.lastName || f.phone !== (u.phone ?? "");
+  const doctorChanged = !!doctor.data && (spec !== (doctor.data.specialty ?? "") || dur !== doctor.data.appointmentDurationMinutes);
+
   async function save() {
+    if (nameProblem(f.firstName) || nameProblem(f.lastName)) return setError("Nom ou prénom invalide.");
+    if (f.phone.trim() && !isValidE164(toE164(f.phone))) return setError("Numéro invalide (format international).");
+    if (isDoctor && !durationOk) return setError("Durée d'un rendez-vous invalide.");
+    if (!accountChanged && !doctorChanged) return onClose();
     setBusy(true);
+    setError(null);
+    let accountSaved = false;
     try {
-      await doctorsApi.update(u.id, { specialty: spec.trim() || null, appointmentDurationMinutes: dur });
-      toast("Profil médecin enregistré.");
-      onClose();
+      if (accountChanged) {
+        await usersApi.update(u.id, { firstName: f.firstName.trim(), lastName: f.lastName.trim(), phone: f.phone.trim() ? toE164(f.phone) : null });
+        accountSaved = true;
+      }
+      if (doctorChanged) await doctorsApi.update(u.id, { specialty: spec.trim() || null, appointmentDurationMinutes: dur });
+      toast(accountChanged && doctorChanged ? "Compte et profil médecin enregistrés." : doctorChanged ? "Profil médecin enregistré." : "Compte mis à jour.");
+      onSaved();
     } catch (e) {
-      toast(messageFor(e), true);
+      // The account part may already be saved: the list is refreshed, the dialog stays open to retry the rest.
+      setError(accountSaved ? `Le compte est enregistré, mais pas le profil médecin : ${messageFor(e)}` : messageFor(e));
+      if (accountSaved) onChanged?.();
     } finally {
       setBusy(false);
     }
   }
+
   return (
-    <Modal title={`Médecin · Dr ${u.firstName} ${u.lastName}`} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Fermer</button><button className="btn" onClick={save} disabled={busy || !durationOk || !doctor.data}>{busy && <span className="spinner" />}Enregistrer</button></>}>
-      {doctor.loading && <Loading />}
-      {doctor.error && <ErrorBox error={doctor.error} />}
-      {doctor.data && (
-        <div className="form">
-          <Field label="Spécialité"><input maxLength={100} value={spec} onChange={(e) => setSpecialty(e.target.value)} placeholder="Médecine générale" /></Field>
-          <Field label="Durée d'un rendez-vous (minutes)" hint="Entre 10 et 120, multiple de 5. Elle définit la grille des créneaux." error={durationOk ? undefined : "Valeur invalide."}>
-            <input type="number" min={10} max={120} step={5} value={dur} onChange={(e) => setDuration(Number(e.target.value))} />
-          </Field>
-        </div>
-      )}
+    <Modal title={`Modifier · ${isDoctor ? "Dr " : ""}${u.firstName} ${u.lastName}`} wide onClose={onClose} footer={
+      <><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" onClick={save} disabled={busy || (isDoctor && !doctor.data)} data-testid="save-user">{busy && <span className="spinner" />}Enregistrer</button></>
+    }>
+      <div className="form">
+        {error && <div className="alert bad" role="alert">{error}</div>}
+        <section className="edit-section" aria-labelledby="edit-account">
+          <h3 id="edit-account"><UserRound size={16} /> Compte</h3>
+          <KeyValue items={[["Adresse e-mail", <>{u.email} <span className="small muted">(non modifiable)</span></>], ["Rôle", <>{ROLE[u.role]} <span className="small muted">(se change dans la liste)</span></>]]} />
+          <div className="form-grid">
+            <Field label="Prénom"><input value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} /></Field>
+            <Field label="Nom"><input value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} /></Field>
+          </div>
+          <Field label="Téléphone du compte" hint="Vide = supprimer. Un numéro modifié n'est plus vérifié."><input type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+        </section>
+        {isDoctor && (
+          <section className="edit-section" aria-labelledby="edit-doctor" ref={doctorRef}>
+            <h3 id="edit-doctor"><Stethoscope size={16} /> Profil médecin</h3>
+            <p className="small muted" style={{ margin: 0 }}>Affiché aux patients et utilisé par l'agenda : la durée définit la grille des créneaux de prise de rendez-vous.</p>
+            {doctor.loading && <Loading />}
+            {doctor.error && <ErrorBox error={doctor.error} />}
+            {doctor.data && (
+              <div className="form-grid">
+                <Field label="Spécialité"><input maxLength={100} value={spec} onChange={(e) => setSpecialty(e.target.value)} placeholder="Médecine générale" /></Field>
+                <Field label="Durée d'un rendez-vous (minutes)" hint="Entre 10 et 120, multiple de 5." error={durationOk ? undefined : "Valeur invalide."}>
+                  <input type="number" min={10} max={120} step={5} value={dur} onChange={(e) => setDuration(Number(e.target.value))} />
+                </Field>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
     </Modal>
   );
 }
