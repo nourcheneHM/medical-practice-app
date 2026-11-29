@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CreditCard, Download, Hourglass, Lock } from "lucide-react";
+import { ArrowLeft, CreditCard, Download, Eye, Hourglass, Lock } from "lucide-react";
+import { FilePreview } from "../../components/FilePreview";
 import { myInvoicesApi } from "../../services/api/billing";
 import { download } from "../../services/download";
 import { messageFor } from "../../services/errors";
@@ -71,6 +72,7 @@ export function MyInvoice() {
   useDocumentTitle(inv.data ? `Facture ${inv.data.number}` : "Facture");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ path: string; name: string; title: string } | null>(null);
   const balanceAtReturn = useRef<string | null>(null);
   const [polls, setPolls] = useState(0);
 
@@ -141,6 +143,7 @@ export function MyInvoice() {
             <h2>Facture {d.number}</h2>
             {d.status === "ISSUED" ? <PaymentStateChip state={d.paymentState} /> : <InvoiceChip status={d.status} />}
             <div className="spacer" />
+            <button className="btn secondary small" onClick={() => setPreview({ path: `/patients/me/invoices/${d.id}/pdf`, name: `${d.number}.pdf`, title: `Facture ${d.number}` })}><Eye size={14} /> Aperçu</button>
             <button className="btn secondary small" onClick={() => get(`/patients/me/invoices/${d.id}/pdf`, `${d.number}.pdf`)}><Download size={14} /> PDF</button>
           </div>
           <div className="pad form" style={{ paddingTop: 0 }}>
@@ -188,7 +191,12 @@ export function MyInvoice() {
                         <td>{PAYMENT_METHOD[p.method]}</td>
                         <td className="num">{fmtTnd(p.amount, p.currency)}</td>
                         <td><span className={`chip ${p.status === "VALID" ? "c-ok" : "c-grey"}`}>{PAYMENT_STATUS[p.status]}</span></td>
-                        <td style={{ textAlign: "right" }}>{p.status === "VALID" && <button className="btn ghost small" onClick={() => get(`/patients/me/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button>}</td>
+                        <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{p.status === "VALID" && (
+                          <>
+                            <button className="btn ghost small" onClick={() => setPreview({ path: `/patients/me/payments/${p.id}/receipt`, name: "recu.pdf", title: "Reçu de paiement" })}><Eye size={14} /> Voir le reçu</button>
+                            <button className="btn ghost small" onClick={() => get(`/patients/me/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button>
+                          </>
+                        )}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -199,6 +207,7 @@ export function MyInvoice() {
           </div>
         </div>
       )}
+      {preview && <FilePreview path={preview.path} fallbackName={preview.name} title={preview.title} onClose={() => setPreview(null)} />}
     </div>
   );
 }

@@ -11,6 +11,9 @@ import { LogoutAction, PasswordField, PasswordMatch, useCooldown } from "../comp
 import { ForgotPassword, ResetPassword } from "../pages/public/AccountPages";
 import { Login } from "../pages/public/Login";
 import { getSession, setSession } from "../services/session";
+import { previewKind, type FetchedFile } from "../services/download";
+import { FilePreview } from "../components/FilePreview";
+import { Modal } from "../components/ui";
 import type { User } from "../types/domain";
 
 const HOUR = 3_600_000;
@@ -157,6 +160,93 @@ describe("batch 2: patient menu and the two phone numbers (OBS-10, OBS-12, OBS-1
     render(<MemoryRouter><AuthProvider><ToastProvider><Account /></ToastProvider></AuthProvider></MemoryRouter>);
     expect(screen.queryByRole("region", { name: "Deux numéros de téléphone distincts" })).toBeNull();
     expect(screen.queryByText(/Mes coordonnées/)).toBeNull();
+  });
+});
+
+const PDF_BYTES = "%PDF-1.7\n%test\n";
+const PNG_BYTES = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]);
+// Raw bytes, not a jsdom Blob: Node's Response would read a jsdom Blob as the text "[object Blob]".
+const fileResponse = (body: string | Uint8Array<ArrayBuffer>, type: string, name = "doc.pdf") =>
+  Promise.resolve(new Response(body, { status: 200, headers:{ "Content-Type": type, "Content-Disposition": `attachment; filename="${name}"` } }));
+const fetched = (body: BlobPart, type: string): FetchedFile => ({ blob: new Blob([body]), name: "f", type });
+
+describe("batch 3: in-app previews (OBS-21, OBS-23, OBS-24)", () => {
+  let created: ReturnType<typeof vi.fn>;
+  let revoked: ReturnType<typeof vi.fn>;
+  beforeEach(() => {
+    setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user: staff });
+    created = vi.fn(() => "blob:preview");
+    revoked = vi.fn();
+    Object.assign(URL, { createObjectURL: created, revokeObjectURL: revoked });
+  });
+  afterEach(() => {
+    delete (URL as unknown as Record<string, unknown>).createObjectURL;
+    delete (URL as unknown as Record<string, unknown>).revokeObjectURL;
+  });
+
+  it("displays only a real PDF, PNG or JPEG: the announced type and the first bytes must agree", async () => {
+    expect(await previewKind(fetched(PDF_BYTES, "application/pdf"))).toBe("pdf");
+    expect(await previewKind(fetched(PNG_BYTES, "image/png"))).toBe("png");
+    expect(await previewKind(fetched(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg"))).toBe("jpeg");
+    expect(await previewKind(fetched("<html><script>x</script>", "application/pdf"))).toBeNull();
+    expect(await previewKind(fetched("<svg onload='x'/>", "image/svg+xml"))).toBeNull();
+    expect(await previewKind(fetched(PDF_BYTES, "text/html"))).toBeNull();
+  });
+
+  it("a PDF opens in a frame; « Télécharger » saves the same copy without a second request; closing revokes the URL", async () => {
+    const fetchMock = vi.fn(() => fileResponse(PDF_BYTES, "application/pdf", "F-2026-000003.pdf"));
+    vi.stubGlobal("fetch", fetchMock);
+    const onClose = vi.fn();
+    const { unmount } = render(<FilePreview path="/invoices/i1/pdf" fallbackName="facture.pdf" title="Facture F-2026-000003" onClose={onClose} />);
+    const frame = await screen.findByTitle("Aperçu : F-2026-000003.pdf");
+    expect(frame.tagName).toBe("IFRAME");
+    expect(frame.getAttribute("src")).toBe("blob:preview");
+    expect(screen.getByRole("dialog", { name: "Facture F-2026-000003" })).toBeTruthy();
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/api\/v1\/invoices\/i1\/pdf$/);
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tok");
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    await userEvent.click(screen.getByRole("button", { name: "Télécharger" }));
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    click.mockRestore();
+    await userEvent.click(screen.getByRole("button", { name: "Fermer l'aperçu" }));
+    expect(onClose).toHaveBeenCalled();
+    unmount();
+    expect(revoked).toHaveBeenCalledWith("blob:preview");
+  });
+
+  it("an image is shown as an image", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => fileResponse(PNG_BYTES, "image/png", "radio.png")));
+    render(<FilePreview path="/documents/d1/content" fallbackName="radio.png" title="Radio" onClose={() => undefined} />);
+    expect((await screen.findByAltText("Aperçu : radio.png")).tagName).toBe("IMG");
+  });
+
+  it("a mislabelled file is never rendered, only offered for download", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => fileResponse("<html><script>alert(1)</script></html>", "application/pdf", "x.pdf")));
+    render(<FilePreview path="/documents/d1/content" fallbackName="x.pdf" title="Document" onClose={() => undefined} />);
+    expect(await screen.findByText(/Aperçu non disponible/)).toBeTruthy();
+    expect(document.querySelector("iframe")).toBeNull();
+    expect(created).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Télécharger" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("an API error is shown in the preview (e.g. 404 for a document that is not accessible)", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => json({ status: 404, code: "NOT_FOUND" }, 404)));
+    render(<FilePreview path="/patients/me/documents/x/content" fallbackName="x.pdf" title="Document" onClose={() => undefined} />);
+    expect((await screen.findByRole("alert")).textContent).toBe("Introuvable ou non accessible.");
+    expect((screen.getByRole("button", { name: "Télécharger" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("Escape closes only the preview opened over another dialog", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => fileResponse(PDF_BYTES, "application/pdf")));
+    const outer = vi.fn();
+    const inner = vi.fn();
+    render(<Modal title="Facture" onClose={outer}><FilePreview path="/invoices/i1/pdf" fallbackName="f.pdf" title="Aperçu" onClose={inner} /></Modal>);
+    await screen.findByTitle("Aperçu : doc.pdf");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(inner).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
   });
 });
 

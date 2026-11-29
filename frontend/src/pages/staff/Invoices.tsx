@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AlertTriangle, Ban, Download, FilePlus2, FileSpreadsheet, Plus, Send, Trash2, Wallet } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, Download, Eye, FilePlus2, FileSpreadsheet, Plus, Send, Trash2, Wallet } from "lucide-react";
+import { FilePreview } from "../../components/FilePreview";
 import { billingAdminApi, invoicesApi } from "../../services/api/billing";
 import { appointmentsApi } from "../../services/api/scheduling";
 import { download } from "../../services/download";
@@ -177,8 +178,11 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
   const [action, setAction] = useState<"issue" | "cancel" | "pay" | "lines" | null>(null);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
+  const [preview, setPreview] = useState<{ path: string; name: string; title: string } | null>(null);
+  const [recorded, setRecorded] = useState<string | null>(null);
   const d = inv.data;
   const changed = () => { inv.reload(); onChanged(); };
+  const receiptPreview = (paymentId: string) => ({ path: `/payments/${paymentId}/receipt`, name: "recu.pdf", title: "Reçu de paiement" });
 
   async function run(fn: () => Promise<unknown>, ok: string) {
     setBusy(true);
@@ -205,7 +209,10 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
   return (
     <Modal title={d ? (d.number ? `Facture ${d.number}` : "Facture (brouillon)") : "Facture"} wide onClose={onClose} footer={d && (
       <>
-        <button className="btn secondary" style={{ marginRight: "auto" }} onClick={() => get(`/invoices/${d.id}/pdf`, `${d.number ?? "brouillon"}.pdf`)}><Download size={15} /> PDF</button>
+        <div className="row" style={{ marginRight: "auto" }}>
+          <button className="btn secondary" onClick={() => setPreview({ path: `/invoices/${d.id}/pdf`, name: `${d.number ?? "brouillon"}.pdf`, title: d.number ? `Facture ${d.number}` : "Facture (brouillon)" })}><Eye size={15} /> Aperçu</button>
+          <button className="btn secondary" onClick={() => get(`/invoices/${d.id}/pdf`, `${d.number ?? "brouillon"}.pdf`)}><Download size={15} /> PDF</button>
+        </div>
         {d.status === "DRAFT" && <><button className="btn secondary" onClick={() => setAction("lines")}>Modifier les lignes</button><button className="btn secondary" onClick={() => setAction("cancel")}><Trash2 size={15} /> Abandonner</button><button className="btn" onClick={() => setAction("issue")}><Send size={15} /> Émettre</button></>}
         {d.status === "ISSUED" && isZeroAmount(d.paidTotal) && <button className="btn secondary" onClick={() => setAction("cancel")}><Ban size={15} /> Annuler la facture</button>}
         {d.status === "ISSUED" && !isZeroAmount(d.balance) && <button className="btn" onClick={() => setAction("pay")}><Wallet size={15} /> Enregistrer un paiement</button>}
@@ -216,6 +223,13 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
       {d && (
         <div className="form">
           <div className="row">{d.status === "ISSUED" ? <PaymentStateChip state={d.paymentState} /> : <InvoiceChip status={d.status} />}{d.alertFlag && <span className="chip c-warn"><AlertTriangle size={12} /> Alerte de paiement</span>}</div>
+          {recorded && d.payments.some((p) => p.id === recorded) && (
+            <div className="alert ok" role="status">
+              <CheckCircle2 size={16} />
+              <div style={{ flex: 1 }}>Paiement enregistré. Son reçu est disponible.</div>
+              <button className="btn secondary small" onClick={() => setPreview(receiptPreview(recorded))}><Eye size={14} /> Voir le reçu</button>
+            </div>
+          )}
           <KeyValue items={[
             ["Patient", `${fullName(d.patient)} (${d.patient.fileNumber})`],
             ["Médecin", d.doctor?.name ? `Dr ${d.doctor.name}` : "-"],
@@ -243,7 +257,10 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
                       <td className="num">{fmtDateTime(p.paidAt)}</td><td>{PAYMENT_METHOD[p.method]}</td><td className="muted">{p.reference ?? "-"}</td>
                       <td className="num">{fmtTnd(p.amount, p.currency)}{p.providerAmount && <div className="small muted">{p.providerAmount} {p.providerCurrency}</div>}</td>
                       <td><span className={`chip ${p.status === "VALID" ? "c-ok" : "c-grey"}`}>{PAYMENT_STATUS[p.status]}</span>{p.correction && <div className="small muted">{p.correction.reason}</div>}</td>
-                      <td style={{ textAlign: "right" }}><button className="btn ghost small" onClick={() => get(`/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button></td>
+                      <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                        <button className="btn ghost small" onClick={() => setPreview(receiptPreview(p.id))}><Eye size={14} /> Voir le reçu</button>
+                        <button className="btn ghost small" onClick={() => get(`/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -263,7 +280,8 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
           <Field label="Motif (obligatoire)"><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></Field>
         </ConfirmDialog>
       )}
-      {d && action === "pay" && <PaymentForm inv={d} onClose={() => setAction(null)} onDone={() => { setAction(null); changed(); }} />}
+      {d && action === "pay" && <PaymentForm inv={d} onClose={() => setAction(null)} onDone={(paymentId) => { setAction(null); setRecorded(paymentId); changed(); }} />}
+      {preview && <FilePreview path={preview.path} fallbackName={preview.name} title={preview.title} onClose={() => setPreview(null)} />}
       {d && action === "lines" && <EditLines inv={d} onClose={() => setAction(null)} onDone={() => { setAction(null); changed(); }} />}
     </Modal>
   );
@@ -295,7 +313,7 @@ function EditLines({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: () =
 }
 
 /** Desk payment: one Idempotency-Key per form (generated when it opens, reused on retry); amount sent as typed (string). */
-function PaymentForm({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: () => void; onDone: () => void }) {
+function PaymentForm({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: () => void; onDone: (paymentId: string) => void }) {
   const toast = useToast();
   const key = useMemo(() => crypto.randomUUID(), []);
   const [amount, setAmount] = useState(inv.balance);
@@ -312,9 +330,9 @@ function PaymentForm({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: ()
     setBusy(true);
     setError(null);
     try {
-      await invoicesApi.pay(inv.id, { method, amount: normalized, reference: reference.trim() || undefined }, key);
+      const payment = await invoicesApi.pay(inv.id, { method, amount: normalized, reference: reference.trim() || undefined }, key);
       toast("Paiement enregistré. Le reçu est disponible.");
-      onDone();
+      onDone(payment.id);
     } catch (e) {
       setError(e instanceof ApiError && e.fieldErrors.amount ? messageFor(new ApiError(400, "INVALID_AMOUNT", "")) : messageFor(e));
     } finally {

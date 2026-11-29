@@ -80,19 +80,24 @@ export function Empty({ text = "Rien à afficher.", children }: { text?: string;
   );
 }
 
-export function Modal({ title, onClose, children, footer, wide }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, footer, wide, xl }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; xl?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
+    // Escape closes only the topmost dialog (a preview or a confirmation opened over another dialog).
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const dialogs = document.querySelectorAll(".modal-back > .modal");
+      if (dialogs[dialogs.length - 1] === ref.current) close.current();
+    };
     document.addEventListener("keydown", onKey);
     ref.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
     return () => document.removeEventListener("keydown", onKey);
   }, []);
   return (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="card modal" role="dialog" aria-modal="true" aria-label={title} ref={ref} style={wide ? { maxWidth: 780 } : undefined}>
+      <div className="card modal" role="dialog" aria-modal="true" aria-label={title} ref={ref} style={xl ? { maxWidth: 1080 } : wide ? { maxWidth: 780 } : undefined}>
         <div className="card-head">
           <h2>{title}</h2>
           <div className="spacer" />

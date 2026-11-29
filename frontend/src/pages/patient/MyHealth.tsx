@@ -8,6 +8,7 @@ import { useToast } from "../../contexts/ToastContext";
 import { ConfirmDialog, Empty, Loading, Pager } from "../../components/ui";
 import { PatientError } from "../../components/PendingProfile";
 import { DocumentUpload } from "../../components/DocumentUpload";
+import { FilePreview } from "../../components/FilePreview";
 import { ADDENDUM_FIELD, AUDIT_ACTION, AUDIT_TARGET, DOCUMENT_CATEGORY, HISTORY_CATEGORY, ROLE, label } from "../../i18n/labels";
 import type { PatientDocument, Prescription } from "../../types/domain";
 import { addDays, doctorName, fmtBytes, fmtDate, fmtDateTime, toInstantParam, todayKey } from "../../utils/format";
@@ -120,6 +121,7 @@ function Documents() {
   const toast = useToast();
   const list = usePaged((page) => myRecordApi.documents(page, 20), []);
   const [withdrawing, setWithdrawing] = useState<PatientDocument | null>(null);
+  const [viewing, setViewing] = useState<PatientDocument | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function open(d: PatientDocument) {
@@ -167,8 +169,9 @@ function Documents() {
                     <td className="muted">{d.uploadedByMe ? "Vous" : ROLE[d.uploaderRole]}</td>
                     <td className="num">{fmtBytes(d.sizeBytes)}</td>
                     <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <button className="btn ghost small" onClick={() => setViewing(d)}><Eye size={14} /> Voir le fichier</button>
                       <button className="btn ghost small" onClick={() => open(d)}><Download size={14} /> Télécharger</button>
-                      {d.uploadedByMe && <button className="btn ghost small" onClick={() => setWithdrawing(d)} aria-label="Retirer"><Trash2 size={14} /></button>}
+                      {d.uploadedByMe &&<button className="btn ghost small" onClick={() => setWithdrawing(d)} aria-label="Retirer"><Trash2 size={14} /></button>}
                     </td>
                   </tr>
                 ))}
@@ -178,6 +181,7 @@ function Documents() {
         ) : <Empty text="Aucun document." />)}
         {list.data && <Pager {...list.data} onPage={list.setPage} />}
       </div>
+      {viewing && <FilePreview path={`/patients/me/documents/${viewing.id}/content`} fallbackName={viewing.originalFilename} title={viewing.title} onClose={() => setViewing(null)} />}
       {withdrawing && <ConfirmDialog title="Retirer ce document ?" danger busy={busy} confirmLabel="Retirer" onCancel={() => setWithdrawing(null)} onConfirm={withdraw}
         message={`« ${withdrawing.title} » ne sera plus visible dans votre dossier. Rien n'est effacé : le cabinet en garde la trace.`} />}
     </div>

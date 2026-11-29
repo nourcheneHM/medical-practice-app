@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, Download, FilePlus2, FileText, History, Lock, Pencil, Pill, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Download, Eye, FilePlus2, FileText, History, Lock, Pencil, Pill, Plus, Trash2 } from "lucide-react";
 import { medicalApi } from "../../services/api/medical";
 import { download } from "../../services/download";
 import { ApiError } from "../../services/http";
@@ -9,6 +9,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, Pager } from "../../components/ui";
 import { DocumentUpload } from "../../components/DocumentUpload";
+import { FilePreview } from "../../components/FilePreview";
 import { PrescriptionCard } from "../patient/MyHealth";
 import { ADDENDUM_FIELD, DOCUMENT_CATEGORY, HISTORY_CATEGORY, ROLE } from "../../i18n/labels";
 import type { AddendumField, Consultation, ConsultationInput, HistoryCategory, HistoryEntry, HistoryStatus, MedicalDocument, PrescriptionItem } from "../../types/domain";
@@ -336,6 +337,7 @@ export function DocumentsTab({ patientId }: { patientId: string }) {
   const toast = useToast();
   const list = usePaged((page) => medicalApi.documents(patientId, page, 20), [patientId]);
   const [withdrawing, setWithdrawing] = useState<MedicalDocument | null>(null);
+  const [viewing, setViewing] = useState<MedicalDocument | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function open(d: MedicalDocument) {
@@ -384,6 +386,7 @@ export function DocumentsTab({ patientId }: { patientId: string }) {
                     <td className="num">{fmtBytes(d.sizeBytes)}</td>
                     <td>{d.status === "AVAILABLE" ? <span className="chip c-ok">Disponible</span> : <span className="chip c-grey">Retiré</span>}</td>
                     <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                      <button className="btn ghost small" onClick={() => setViewing(d)}><Eye size={14} /> Voir le fichier</button>
                       <button className="btn ghost small" onClick={() => open(d)}><Download size={14} /> Télécharger</button>
                       {d.status === "AVAILABLE" && d.uploadedBy === user?.id && <button className="btn ghost small" onClick={() => setWithdrawing(d)} aria-label="Retirer"><Trash2 size={14} /></button>}
                     </td>
@@ -395,6 +398,7 @@ export function DocumentsTab({ patientId }: { patientId: string }) {
         ) : <Empty text="Aucun document." />)}
         {list.data && <Pager {...list.data} onPage={list.setPage} />}
       </div>
+      {viewing && <FilePreview path={`/documents/${viewing.id}/content`} fallbackName={viewing.originalFilename} title={viewing.title} onClose={() => setViewing(null)} />}
       {withdrawing && <ConfirmDialog title="Retirer ce document ?" danger busy={busy} confirmLabel="Retirer" onCancel={() => setWithdrawing(null)} onConfirm={withdraw}
         message={`« ${withdrawing.title} » ne sera plus visible par le patient. Rien n'est effacé.`} />}
     </div>
