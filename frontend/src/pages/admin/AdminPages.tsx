@@ -9,6 +9,7 @@ import { useAsync, useDocumentTitle, usePaged } from "../../hooks/useAsync";
 import { useToast } from "../../contexts/ToastContext";
 import { ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pager } from "../../components/ui";
 import { BillingExport } from "../staff/Invoices";
+import { DateField } from "../../components/DateField";
 import { ALERT_TYPE, AUDIT_ACTION, AUDIT_TARGET, PAYMENT_METHOD, PAYMENT_STATUS, ROLE, label } from "../../i18n/labels";
 import type { Alert, BillingItem, Dataset, LedgerEntry, Settings } from "../../types/domain";
 import { addDays, fmtDateTime, fmtTnd, normalizeAmount, toInstantParam, todayKey } from "../../utils/format";
@@ -99,8 +100,8 @@ export function AuditLog() {
     <div>
       <PageHeader title="Journal d'audit" sub="Qui a consulté ou modifié quoi, sans aucun contenu. Consulter ce journal est aussi enregistré." />
       <form className="card pad filters" onSubmit={(e) => { e.preventDefault(); setApplied({ from, to, action, targetType, patientId, actorId }); }}>
-        <Field label="Du"><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="Au"><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+        <DateField label="Du" value={from} max={to || undefined} onChange={setFrom} />
+        <DateField label="Au" value={to} min={from || undefined} onChange={setTo} />
         <Field label="Action"><select value={action} onChange={(e) => setAction(e.target.value)}><option value="">Toutes</option>{ACTIONS.map((a) => <option key={a} value={a}>{label(AUDIT_ACTION, a)}</option>)}</select></Field>
         <Field label="Élément"><select value={targetType} onChange={(e) => setTargetType(e.target.value)}><option value="">Tous</option>{Object.entries(AUDIT_TARGET).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         <Field label="Patient (identifiant)"><input value={patientId} onChange={(e) => setPatientId(e.target.value)} placeholder="UUID" /></Field>
@@ -375,8 +376,8 @@ export function ReportingExport() {
           <p className="muted" style={{ margin: 0 }}>{ds.description}</p>
           {periodic ? (
             <div className="form-grid">
-              <Field label="Du"><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-              <Field label="Au" error={tooLong ? "366 jours au maximum." : undefined}><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+              <DateField label="Du" value={from} max={to || undefined} onChange={setFrom} />
+              <DateField label="Au" value={to} min={from || undefined} onChange={setTo} error={tooLong ? "366 jours au maximum." : undefined} />
             </div>
           ) : <p className="small muted" style={{ margin: 0 }}>Instantané à la date du jour (pas de période).</p>}
           <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !!tooLong} onClick={run}><Download size={15} /> Télécharger le CSV</button>

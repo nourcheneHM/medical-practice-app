@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AlertTriangle, Ban, CheckCircle2, Download, Eye, FilePlus2, FileSpreadsheet, Plus, Send, Trash2, Wallet } from "lucide-react";
 import { FilePreview } from "../../components/FilePreview";
+import { DateField } from "../../components/DateField";
 import { billingAdminApi, invoicesApi } from "../../services/api/billing";
 import { appointmentsApi } from "../../services/api/scheduling";
 import { download } from "../../services/download";
@@ -443,8 +444,8 @@ export function BillingExport() {
       <div className="form-grid">
         <Field label="Contenu"><select value={type} onChange={(e) => setType(e.target.value as "INVOICES" | "PAYMENTS")}><option value="INVOICES">Factures</option><option value="PAYMENTS">Paiements</option></select></Field>
         <span />
-        <Field label="Du"><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="Au" error={tooLong ? "366 jours au maximum." : undefined}><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+        <DateField label="Du" value={from} max={to || undefined} onChange={setFrom} />
+        <DateField label="Au" value={to} min={from || undefined} onChange={setTo} error={tooLong ? "366 jours au maximum." : undefined} />
       </div>
       <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !from || !to || !!tooLong} onClick={run}><Download size={15} /> Télécharger le CSV</button>
       <p className="small muted" style={{ margin: 0 }}>Fichier UTF-8, séparateur « ; », ouvrable dans un tableur. Chaque export est enregistré.</p>

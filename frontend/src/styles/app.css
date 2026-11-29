@@ -161,11 +161,29 @@ label.field .hint, div.field .hint { font-weight: 400; color: var(--mut); font-s
 .pw-toggle { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); width: 36px; height: 34px; display: grid; place-items: center; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--mut); cursor: pointer; }
 .pw-toggle:hover { color: var(--ink); background: var(--p50); }
 .pw-toggle:focus-visible { outline: 2px solid var(--p); outline-offset: 1px; }
-/* Date of birth as day / month / year (OBS-04). */
 fieldset.field { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 13px; }
 fieldset.field legend { padding: 0; margin-bottom: 6px; }
-.date-parts-row { display: grid; grid-template-columns: minmax(64px, 0.8fr) minmax(0, 1.6fr) minmax(76px, 1fr); gap: 8px; }
-.date-parts-row select, .date-parts-row input { min-width: 0; font-weight: 400; }
+/* OBS-27: one date field (typed jj/mm/aaaa + calendar) and one time field everywhere. */
+.date-field { position: relative; }
+.date-input { display: flex; align-items: stretch; }
+.date-input input { flex: 1; min-width: 0; border-radius: var(--radius-s) 0 0 var(--radius-s); font-variant-numeric: tabular-nums; font-weight: 400; }
+.date-btn { flex-shrink: 0; width: 40px; display: grid; place-items: center; border: 1px solid var(--bd); border-left: 0; border-radius: 0 var(--radius-s) var(--radius-s) 0; background: #f7f9fa; color: var(--mut); cursor: pointer; }
+.date-btn:hover, .date-btn[aria-expanded="true"] { color: var(--p-dark); background: var(--p50); }
+.calendar { position: absolute; top: 100%; left: 0; z-index: 45; margin-top: 4px; width: min(320px, calc(100vw - 24px)); background: var(--card); border: 1px solid var(--bd); border-radius: var(--radius); box-shadow: 0 14px 34px rgba(15, 42, 51, 0.18); padding: 10px; font-weight: 400; }
+.calendar-head { display: grid; grid-template-columns: 34px minmax(0, 1.4fr) minmax(0, 1fr) 34px; gap: 6px; align-items: center; margin-bottom: 6px; }
+.calendar-head .iconbtn { width: 34px; height: 34px; }
+.calendar-head select { padding: 6px 8px; min-width: 0; }
+.calendar-grid { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.calendar-grid th { font-size: 11px; color: var(--mut); font-weight: 600; padding: 4px 0; text-align: center; }
+.calendar-grid td { padding: 1px; text-align: center; }
+.calendar-grid .day { width: 100%; aspect-ratio: 1; max-height: 38px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); font-variant-numeric: tabular-nums; }
+.calendar-grid .day:hover:not(:disabled) { background: var(--p50); }
+.calendar-grid .day.outside { color: var(--faint); }
+.calendar-grid .day.today { box-shadow: inset 0 0 0 1.5px var(--p100); font-weight: 700; }
+.calendar-grid .day.selected { background: var(--p); color: #fff; font-weight: 700; }
+.calendar-grid .day:disabled { color: var(--faint); opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
+.calendar-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.time-field input { font-variant-numeric: tabular-nums; font-weight: 400; width: 100%; min-width: 0; }
 .pw-match { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 500; }
 .pw-match.ok { color: var(--ok); }
 .pw-match.bad { color: var(--bad); }

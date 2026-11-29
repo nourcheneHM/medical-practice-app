@@ -14,7 +14,7 @@ import { getSession, setSession } from "../services/session";
 import { previewKind, type FetchedFile } from "../services/download";
 import { FilePreview } from "../components/FilePreview";
 import { Modal } from "../components/ui";
-import { BirthDateField, composeDate, daysInMonth } from "../components/BirthDateField";
+import { DateField, parseFrDate } from "../components/DateField";
 import { stepText } from "../components/StepperInput";
 import { PrescriptionForm } from "../pages/staff/MedicalTabs";
 import { LinesEditor, type LineDraft } from "../pages/staff/Invoices";
@@ -260,37 +260,36 @@ describe("batch 3: in-app previews (OBS-21, OBS-23, OBS-24)", () => {
   });
 });
 
-describe("batch 4: date of birth (OBS-04)", () => {
-  it("composes a real calendar date only", () => {
-    expect(composeDate("2", "4", "1990")).toBe("1990-04-02");
-    expect(composeDate("29", "2", "2024")).toBe("2024-02-29");
-    expect(composeDate("29", "2", "2023")).toBe("");
-    expect(composeDate("31", "4", "1990")).toBe("");
-    expect(composeDate("2", "4", "199")).toBe("");
-    expect(daysInMonth(2024, 2)).toBe(29);
-    expect(daysInMonth(1990, 12)).toBe(31);
+describe("batch 4: date of birth (OBS-04, now the shared DateField of OBS-27)", () => {
+  it("only real calendar dates are accepted", () => {
+    expect(parseFrDate("02/04/1990")).toBe("1990-04-02");
+    expect(parseFrDate("29/02/2024")).toBe("2024-02-29");
+    expect(parseFrDate("29/02/2023")).toBeNull();
+    expect(parseFrDate("31/04/1990")).toBeNull();
+    expect(parseFrDate("02/04/199")).toBeNull();
   });
 
-  it("day and month from lists, year typed; the form receives YYYY-MM-DD, or nothing while incomplete", async () => {
+  it("the date of birth is typed directly; the form receives YYYY-MM-DD, or nothing while incomplete", async () => {
     const onChange = vi.fn();
-    render(<BirthDateField value="" onChange={onChange} />);
-    expect(screen.getByRole("group", { name: "Date de naissance" })).toBeTruthy();
-    await userEvent.selectOptions(screen.getByLabelText("Jour"), "2");
-    await userEvent.selectOptions(screen.getByLabelText("Mois"), "4");
+    render(<DateField label="Date de naissance" birth min="1900-01-01" max="2026-11-28" value="" onChange={onChange} />);
+    const input = screen.getByLabelText("Date de naissance") as HTMLInputElement;
+    await userEvent.type(input, "0204");
+    expect(input.value).toBe("02/04");
     expect(onChange).toHaveBeenLastCalledWith("");
-    await userEvent.type(screen.getByLabelText("Année (4 chiffres)"), "19a90");
-    expect((screen.getByLabelText("Année (4 chiffres)") as HTMLInputElement).value).toBe("1990");
+    await userEvent.type(input, "19a90");
+    expect(input.value).toBe("02/04/1990");
     expect(onChange).toHaveBeenLastCalledWith("1990-04-02");
   });
 
-  it("shows an existing date and says when a day does not exist in that month", async () => {
+  it("shows an existing date and says when a typed day does not exist", async () => {
     const onChange = vi.fn();
-    render(<BirthDateField value="1990-01-31" onChange={onChange} />);
-    expect((screen.getByLabelText("Jour") as HTMLSelectElement).value).toBe("31");
-    expect((screen.getByLabelText("Année (4 chiffres)") as HTMLInputElement).value).toBe("1990");
-    await userEvent.selectOptions(screen.getByLabelText("Mois"), "2");
+    render(<DateField label="Date de naissance" birth value="1990-01-31" onChange={onChange} />);
+    const input = screen.getByLabelText("Date de naissance") as HTMLInputElement;
+    expect(input.value).toBe("31/01/1990");
+    await userEvent.clear(input);
+    await userEvent.type(input, "31021990");
     expect(onChange).toHaveBeenLastCalledWith("");
-    expect(screen.getByText("Le 31 février 1990 n'existe pas.")).toBeTruthy();
+    expect(screen.getByText("Cette date n'existe pas.")).toBeTruthy();
   });
 });
 

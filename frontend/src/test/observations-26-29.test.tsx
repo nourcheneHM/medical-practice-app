@@ -6,6 +6,10 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AppLayout, SIDEBAR_KEY } from "../layouts/AppLayout";
 import { AppRoutes } from "../routes/AppRoutes";
+import { DateField, TimeField, formatFrDate, longFrDate, maskDate, maskTime, monthGrid, parseFrDate, parseTime } from "../components/DateField";
+import { BillingExport } from "../pages/staff/Invoices";
+import { todayKey } from "../utils/format";
+import { useState } from "react";
 import { AuthProvider } from "../contexts/AuthContext";
 import { ToastProvider } from "../contexts/ToastContext";
 import { Users } from "../pages/admin/Users";
@@ -22,6 +26,153 @@ const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.
 const page = (content: unknown[]) => ({ content, page: 0, size: 20, totalElements: content.length, totalPages: 1 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("OBS-27: shared date and time fields", () => {
+  it("typing helpers: slashes added, real dates only, French labels, Monday-first month grid", () => {
+    expect(maskDate("0204")).toBe("02/04");
+    expect(maskDate("02041990")).toBe("02/04/1990");
+    expect(maskDate("02/04/1990123")).toBe("02/04/1990");
+    expect(parseFrDate("31/12/2026")).toBe("2026-12-31");
+    expect(parseFrDate("30/02/2026")).toBeNull();
+    expect(parseFrDate("2/4/1990")).toBeNull();
+    expect(formatFrDate("2026-11-29")).toBe("29/11/2026");
+    expect(longFrDate("2026-11-29")).toBe("dimanche 29 novembre 2026");
+    const grid = monthGrid(2026, 11);
+    expect(grid).toHaveLength(42);
+    expect(grid[0]).toBe("2026-10-26"); // Monday before 1 Nov 2026 (a Sunday)
+    expect(grid[6]).toBe("2026-11-01");
+    expect(maskTime("0930")).toBe("09:30");
+    expect(parseTime("09:30", 5)).toBe("09:30");
+    expect(parseTime("09:32", 5)).toBeNull();
+    expect(parseTime("24:00")).toBeNull();
+  });
+
+  function Harness({ initial = "", min, max }: { initial?: string; min?: string; max?: string }) {
+    const [v, setV] = useState(initial);
+    return <><DateField label="Du" value={v} onChange={setV} min={min} max={max} /><output data-testid="value">{v}</output></>;
+  }
+  const value = () => screen.getByTestId("value").textContent;
+
+  it("typed dates outside min/max are explained and not given to the form", async () => {
+    render(<Harness min="2026-11-01" max="2026-11-30" />);
+    const input = screen.getByLabelText("Du");
+    await userEvent.type(input, "15102026");
+    expect(value()).toBe("");
+    expect(screen.getByText("La date doit être au plus tôt le 01/11/2026.")).toBeTruthy();
+    await userEvent.clear(input);
+    await userEvent.type(input, "15112026");
+    expect(value()).toBe("2026-11-15");
+    await userEvent.clear(input);
+    await userEvent.type(input, "0112");
+    fireEvent.blur(input);
+    expect(screen.getByText("Format attendu : jj/mm/aaaa.")).toBeTruthy();
+  });
+
+  it("editing a valid date into an out-of-range one keeps the text and its message; a value set from outside replaces it", async () => {
+    function Outer() {
+      const [v, setV] = useState("2026-11-15");
+      return <><DateField label="Du" value={v} onChange={setV} max="2026-11-30" /><button onClick={() => setV("2026-11-02")}>Réinitialiser</button><output data-testid="value">{v}</output></>;
+    }
+    render(<Outer />);
+    const input = screen.getByLabelText("Du") as HTMLInputElement;
+    await userEvent.clear(input);
+    await userEvent.type(input, "15122026");
+    expect(input.value).toBe("15/12/2026");
+    expect(value()).toBe("");
+    expect(screen.getByText("La date doit être au plus tard le 30/11/2026.")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Réinitialiser" }));
+    expect(input.value).toBe("02/11/2026");
+  });
+
+  it("the calendar opens on the selected day, moves with the keyboard and picks a date", async () => {
+    render(<Harness initial="2026-11-10" />);
+    const button = screen.getByRole("button", { name: "Choisir dans le calendrier : Du" });
+    await userEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const dialog = screen.getByRole("dialog", { name: "Calendrier : Du" });
+    const selected = within(dialog).getByRole("button", { name: "mardi 10 novembre 2026" });
+    expect(document.activeElement).toBe(selected);
+    expect(selected.closest("td")!.getAttribute("aria-selected")).toBe("true");
+    await userEvent.keyboard("{ArrowRight}{ArrowDown}");
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "mercredi 18 novembre 2026" }));
+    await userEvent.keyboard("{PageDown}");
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "vendredi 18 décembre 2026" }));
+    await userEvent.keyboard("{Enter}");
+    expect(value()).toBe("2026-12-18");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect((screen.getByLabelText("Du") as HTMLInputElement).value).toBe("18/12/2026");
+    expect(document.activeElement).toBe(screen.getByLabelText("Du"));
+  });
+
+  it("month and year lists, « Aujourd'hui », Escape and Alt + arrow down", async () => {
+    render(<Harness initial="2026-11-10" />);
+    const input = screen.getByLabelText("Du");
+    input.focus();
+    await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
+    const dialog = screen.getByRole("dialog", { name: "Calendrier : Du" });
+    await userEvent.selectOptions(within(dialog).getByLabelText("Année"), "2025");
+    await userEvent.selectOptions(within(dialog).getByLabelText("Mois"), "2");
+    expect(within(dialog).getByRole("grid", { name: "février 2025" })).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole("button", { name: "samedi 1 février 2025" }));
+    expect(value()).toBe("2025-02-01");
+    await userEvent.click(screen.getByRole("button", { name: "Choisir dans le calendrier : Du" }));
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(value()).toBe("2025-02-01");
+    await userEvent.click(screen.getByRole("button", { name: "Choisir dans le calendrier : Du" }));
+    await userEvent.click(screen.getByRole("button", { name: "Aujourd'hui" }));
+    expect(value()).toBe(todayKey());
+  });
+
+  it("days outside min/max cannot be picked", async () => {
+    render(<Harness initial="2026-11-10" min="2026-11-05" max="2026-11-20" />);
+    await userEvent.click(screen.getByRole("button", { name: "Choisir dans le calendrier : Du" }));
+    expect((screen.getByRole("button", { name: "mercredi 4 novembre 2026" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "samedi 21 novembre 2026" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "jeudi 5 novembre 2026" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("a click outside closes the calendar", async () => {
+    render(<><Harness initial="2026-11-10" /><p>Ailleurs</p></>);
+    await userEvent.click(screen.getByRole("button", { name: "Choisir dans le calendrier : Du" }));
+    fireEvent.mouseDown(screen.getByText("Ailleurs"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("the time field is typed as hh:mm and only gives the form a valid time on the step", async () => {
+    const onChange = vi.fn();
+    render(<TimeField label="Heure de début" value="08:00" step={5} onChange={onChange} />);
+    const input = screen.getByLabelText("Heure de début") as HTMLInputElement;
+    await userEvent.clear(input);
+    await userEvent.type(input, "0932");
+    expect(input.value).toBe("09:32");
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.blur(input);
+    expect(screen.getByText("Minutes par pas de 5.")).toBeTruthy();
+    await userEvent.clear(input);
+    await userEvent.type(input, "0930");
+    expect(onChange).toHaveBeenLastCalledWith("09:30");
+  });
+
+  it("the billing export uses the shared field and keeps its 366-day limit", async () => {
+    setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user: { ...base, role: "SECRETARY" } });
+    render(<ToastProvider><BillingExport /></ToastProvider>);
+    const from = screen.getByLabelText("Du") as HTMLInputElement;
+    expect(from.value).toMatch(/^01\/\d{2}\/\d{4}$/);
+    await userEvent.clear(from);
+    await userEvent.type(from, `01/01/${Number(todayKey().slice(0, 4)) - 2}`);
+    expect(screen.getByText("366 jours au maximum.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Télécharger le CSV/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("no plain browser date or time input is left in the application", () => {
+    const files = (function walk(dir: string): string[] {
+      return readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(dir, e.name)) : e.name.endsWith(".tsx") ? [join(dir, e.name)] : []);
+    })(resolve(process.cwd(), "src")).filter((f) => !f.includes(`${sep}test${sep}`));
+    const offenders = files.filter((f) => /type="(date|time|datetime-local)"|type: "date"/.test(readFileSync(f, "utf8")));
+    expect(offenders).toEqual([]);
+  });
+});
 
 describe("OBS-26: layout contracts (jsdom cannot measure layout; the browser check is manual)", () => {
   const css = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
