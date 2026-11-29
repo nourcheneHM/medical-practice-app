@@ -6,6 +6,7 @@ import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
 import { Field } from "../../components/ui";
+import { PasswordField, PasswordMatch, ResendNote, useCooldown } from "../../components/forms";
 import { passwordProblem } from "../../utils/format";
 
 /** Landing page of the confirmation link (/verify-email?token=…). The token is sent once (a used token is refused). */
@@ -15,6 +16,8 @@ export function VerifyEmail() {
   const [state, setState] = useState<"busy" | "ok" | "bad">("busy");
   const [email, setEmail] = useState("");
   const [resent, setResent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const cooldown = useCooldown();
   const sent = useRef(false);
   useEffect(() => {
     if (sent.current) return;
@@ -22,10 +25,13 @@ export function VerifyEmail() {
     authApi.verifyEmail(params.get("token") ?? "").then(() => setState("ok")).catch(() => setState("bad"));
   }, [params]);
 
-  async function resend(e: React.FormEvent) {
-    e.preventDefault();
+  async function resend(e?: React.FormEvent) {
+    e?.preventDefault();
+    setBusy(true);
     await authApi.resendVerification(email.trim()).catch(() => undefined);
+    setBusy(false);
     setResent(true);
+    cooldown.start();
   }
 
   return (
@@ -45,11 +51,17 @@ export function VerifyEmail() {
             <h1>Lien non valide</h1>
             <div className="alert bad">{messageFor(new ApiError(400, "INVALID_TOKEN", ""))}</div>
             {resent ? (
-              <div className="alert ok">Si l'adresse correspond à un compte non confirmé, un nouvel e-mail vient d'être envoyé.</div>
+              <>
+                <div className="alert ok">Si l'adresse correspond à un compte non confirmé, un nouvel e-mail vient d'être envoyé.</div>
+                <ResendNote left={cooldown.left} />
+                <button type="button" className="btn secondary" onClick={() => resend()} disabled={busy || cooldown.left > 0}>
+                  {busy && <span className="spinner" />}{cooldown.left > 0 ? `Renvoyer l'e-mail (dans ${cooldown.left} s)` : "Renvoyer l'e-mail"}
+                </button>
+              </>
             ) : (
               <>
                 <Field label="Recevoir un nouveau lien"><input type="email" placeholder="Votre adresse e-mail" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-                <button className="btn secondary" disabled={!email}>Renvoyer l'e-mail</button>
+                <button className="btn secondary" disabled={busy || !email}>{busy && <span className="spinner" />}Renvoyer l'e-mail</button>
               </>
             )}
             <Link to="/login">Retour à la connexion</Link>
@@ -65,12 +77,14 @@ export function ForgotPassword() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
+  const cooldown = useCooldown();
+  async function submit(e?: React.FormEvent) {
+    e?.preventDefault();
     setBusy(true);
     await authApi.forgotPassword(email.trim()).catch(() => undefined);
     setBusy(false);
     setSent(true); // 202 in every case: never reveal whether the account exists
+    cooldown.start();
   }
   return (
     <div className="auth-wrap">
@@ -78,7 +92,13 @@ export function ForgotPassword() {
         <MailQuestion size={32} color="var(--p)" />
         <h1>Mot de passe oublié ?</h1>
         {sent ? (
-          <div className="alert ok">Si un compte existe pour cette adresse, un e-mail vient d'être envoyé. Le lien est valable 60 minutes.</div>
+          <>
+            <div className="alert ok">Si un compte existe pour cette adresse, un e-mail vient d'être envoyé. Le lien est valable 60 minutes.</div>
+            <ResendNote left={cooldown.left} />
+            <button type="button" className="btn secondary" onClick={() => submit()} disabled={busy || cooldown.left > 0}>
+              {busy && <span className="spinner" />}{cooldown.left > 0 ? `Renvoyer le lien (dans ${cooldown.left} s)` : "Renvoyer le lien"}
+            </button>
+          </>
         ) : (
           <>
             <p className="muted">Indiquez votre adresse e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
@@ -134,10 +154,10 @@ export function ResetPassword() {
           <>
             {setup && <p className="muted">Bienvenue ! Choisissez le mot de passe de votre compte professionnel.</p>}
             {error && <div className="alert bad" role="alert">{error}</div>}
-            <Field label="Nouveau mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={problem ?? undefined}>
-              <input type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-            </Field>
-            <Field label="Confirmez le mot de passe"><input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></Field>
+            <PasswordField label="Nouveau mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={problem ?? undefined}
+              autoComplete="new-password" value={password} onChange={setPassword} />
+            <PasswordField label="Confirmez le mot de passe" autoComplete="new-password" value={confirm} onChange={setConfirm}
+              footer={<PasswordMatch password={password} confirm={confirm} />} />
             <button className="btn block" disabled={busy || !password || !confirm}>{busy && <span className="spinner" />}Enregistrer</button>
           </>
         )}

@@ -8,8 +8,9 @@ import { useDocumentTitle, usePaged } from "../../hooks/useAsync";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pager } from "../../components/ui";
+import { DateField } from "../../components/DateField";
 import type { PatientInput, PatientSecretaryView } from "../../types/domain";
-import { age, fmtLocalDate, isValidE164, nameProblem, toE164, todayKey } from "../../utils/format";
+import { addDays, age, fmtLocalDate, isValidE164, nameProblem, toE164, todayKey } from "../../utils/format";
 
 export function Patients() {
   useDocumentTitle("Patients");
@@ -134,7 +135,7 @@ export function PatientForm({ patient, onClose, onSaved }: { patient?: PatientSe
         <div className="form-grid">
           <Field label="Prénom" error={errors.firstName}><input value={f.firstName} onChange={set("firstName")} /></Field>
           <Field label="Nom" error={errors.lastName}><input value={f.lastName} onChange={set("lastName")} /></Field>
-          <Field label="Date de naissance" error={errors.birthDate}><input type="date" min="1900-01-01" max={todayKey()} value={f.birthDate} onChange={set("birthDate")} /></Field>
+          <DateField label="Date de naissance" birth min="1900-01-01" max={addDays(todayKey(), -1)} value={f.birthDate} onChange={(v) => setF((prev) => ({ ...prev, birthDate: v }))} error={errors.birthDate} />
           <Field label="Téléphone de contact" error={errors.phone}><input type="tel" value={f.phone} onChange={set("phone")} placeholder="+216 20 123 456" /></Field>
           <Field label="E-mail" error={errors.email}><input type="email" maxLength={254} value={f.email} onChange={set("email")} /></Field>
           <Field label="Adresse" error={errors.addressLine}><input maxLength={200} value={f.addressLine} onChange={set("addressLine")} /></Field>

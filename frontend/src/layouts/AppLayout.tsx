@@ -1,28 +1,39 @@
-import { useState, type ReactNode } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  BarChart3, Bell, CalendarDays, ClipboardList, Clock, ExternalLink, FileSpreadsheet, FileText, LayoutDashboard, Link2, LogOut, Menu, Plus, Receipt,
-  Search, Settings, UserCircle, UserCog, Users, UsersRound,
+  BarChart3, Bell, CalendarDays, CalendarPlus, ChevronsLeft, ChevronsRight, ClipboardList, Clock, ExternalLink, FileHeart, FileSpreadsheet, FileText,
+  LayoutDashboard, Link2, LogOut, Menu, Plus, Receipt, Search, Settings, UserCircle, UserCog, UserRound, Users, UsersRound, X,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Avatar } from "../components/ui";
+import { LogoutAction } from "../components/forms";
 import type { Role } from "../types/domain";
 import { ROLE } from "../i18n/labels";
 import { fmtDay, greeting } from "../utils/format";
 import { config } from "../config";
 
-interface Item {
+export interface NavItem {
   to: string;
   label: string;
   icon: ReactNode;
   roles: Role[];
   group?: string;
+  end?: boolean;
 }
 
 const s = 18;
-/** Menus by role (remediation §6): each role only sees the screens whose calls succeed for it. */
-const NAV: Item[] = [
-  { to: "/app", label: "Accueil", icon: <LayoutDashboard size={s} />, roles: ["DOCTOR", "SECRETARY", "ADMIN"] },
+const STAFF: Role[] = ["DOCTOR", "SECRETARY", "ADMIN"];
+/**
+ * Menus by role (remediation §6): each role only sees the screens whose calls succeed for it. Since OBS-28 the patient
+ * menu lives in the same sidebar as the staff menus (OBS-10, OBS-12: same pattern, « Mon compte » included).
+ */
+export const NAV: NavItem[] = [
+  { to: "/patient", label: "Accueil", icon: <LayoutDashboard size={s} />, roles: ["PATIENT"], end: true },
+  { to: "/patient/book", label: "Prendre rendez-vous", icon: <CalendarPlus size={s} />, roles: ["PATIENT"] },
+  { to: "/patient/appointments", label: "Mes rendez-vous", icon: <CalendarDays size={s} />, roles: ["PATIENT"] },
+  { to: "/patient/health", label: "Mon dossier médical", icon: <FileHeart size={s} />, roles: ["PATIENT"] },
+  { to: "/patient/invoices", label: "Mes factures", icon: <Receipt size={s} />, roles: ["PATIENT"] },
+  { to: "/app", label: "Accueil", icon: <LayoutDashboard size={s} />, roles: STAFF, end: true },
   { to: "/app/agenda", label: "Agenda", icon: <CalendarDays size={s} />, roles: ["DOCTOR", "SECRETARY"] },
   { to: "/app/patients", label: "Patients", icon: <Users size={s} />, roles: ["DOCTOR", "SECRETARY"] },
   { to: "/app/availability", label: "Horaires et absences", icon: <Clock size={s} />, roles: ["DOCTOR", "SECRETARY"] },
@@ -35,46 +46,92 @@ const NAV: Item[] = [
   { to: "/app/settings", label: "Paramètres du cabinet", icon: <Settings size={s} />, roles: ["ADMIN"], group: "Administration" },
   { to: "/app/billing", label: "Facturation", icon: <Receipt size={s} />, roles: ["ADMIN"], group: "Facturation" },
   { to: "/app/reporting", label: "Export statistiques", icon: <FileSpreadsheet size={s} />, roles: ["ADMIN"], group: "Facturation" },
-  { to: "/account", label: "Mon compte", icon: <UserCircle size={s} />, roles: ["DOCTOR", "SECRETARY", "ADMIN"], group: "Compte" },
+  { to: "/patient/profile", label: "Mes coordonnées", icon: <UserRound size={s} />, roles: ["PATIENT"], group: "Compte" },
+  { to: "/account", label: "Mon compte", icon: <UserCircle size={s} />, roles: ["PATIENT", ...STAFF], group: "Compte" },
 ];
 
-/** Back-office shell for doctors, secretaries and the administrator. */
+/** Where the collapsed state is remembered: a per-browser convenience only (OBS-28); the page works without it. */
+export const SIDEBAR_KEY = "cabinet.sidebar.collapsed";
+const readCollapsed = () => {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const writeCollapsed = (v: boolean) => {
+  try {
+    localStorage.setItem(SIDEBAR_KEY, v ? "1" : "0");
+  } catch {
+    /* storage blocked: the choice simply is not remembered */
+  }
+};
+
+/**
+ * Signed-in shell of every role (OBS-28): the same sidebar for patients and staff, with an arrow at its top to collapse
+ * it to icons (desktop) and the off-canvas drawer on small screens. The public pages keep the top bar (PortalLayout).
+ */
 export function AppLayout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
   const [q, setQ] = useState("");
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
   if (!user) return null;
   const items = NAV.filter((i) => i.roles.includes(user.role));
   const canSearch = user.role === "DOCTOR" || user.role === "SECRETARY";
+  const staff = user.role !== "PATIENT";
+  const toggleCollapsed = () => setCollapsed((c) => { writeCollapsed(!c); return !c; });
   let lastGroup: string | undefined;
 
   return (
-    <div className="shell">
-      <aside className={`side${open ? " open" : ""}`} onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}>
-        <div className="brand"><div className="logo"><Plus size={18} strokeWidth={3} /></div>CabinetCare</div>
-        <nav aria-label="Menu principal">
+    <div className={`shell${collapsed ? " side-collapsed" : ""}`}>
+      <aside className={`side${open ? " open" : ""}${collapsed ? " collapsed" : ""}`} id="sidebar" aria-label="Navigation">
+        <div className="side-top">
+          <div className="brand"><div className="logo"><Plus size={18} strokeWidth={3} /></div><span className="nav-label">CabinetCare</span></div>
+          <button type="button" className="side-collapse" onClick={toggleCollapsed} aria-expanded={!collapsed} aria-controls="sidebar-nav"
+            aria-label={collapsed ? "Déplier le menu" : "Réduire le menu"} title={collapsed ? "Déplier le menu" : "Réduire le menu"} data-testid="sidebar-collapse">
+            {collapsed ? <ChevronsRight size={17} /> : <ChevronsLeft size={17} />}
+          </button>
+          <button type="button" className="side-close" onClick={() => setOpen(false)} aria-label="Fermer le menu"><X size={17} /></button>
+        </div>
+        <nav aria-label="Menu principal" id="sidebar-nav">
           {items.map((i) => {
-            const header = i.group !== lastGroup && i.group ? <div className="grp" key={`g-${i.group}`}>{i.group}</div> : null;
+            const header = i.group !== lastGroup && i.group ? <div className="grp" key={`g-${i.group}`}><span className="nav-label">{i.group}</span></div> : null;
             lastGroup = i.group;
-            return [header, <NavLink key={i.to} to={i.to} end={i.to === "/app"}>{i.icon}{i.label}</NavLink>];
+            return [header, (
+              <NavLink key={i.to} to={i.to} end={i.end} title={collapsed ? i.label : undefined}>
+                {i.icon}<span className="nav-label">{i.label}</span>
+              </NavLink>
+            )];
           })}
-          {config.metabaseUrl && (
-            <a href={config.metabaseUrl} target="_blank" rel="noopener noreferrer"><BarChart3 size={s} />Statistiques <ExternalLink size={13} style={{ marginLeft: "auto" }} /></a>
+          {staff && config.metabaseUrl && (
+            <a href={config.metabaseUrl} target="_blank" rel="noopener noreferrer" title={collapsed ? "Statistiques (nouvel onglet)" : undefined}>
+              <BarChart3 size={s} /><span className="nav-label">Statistiques <span className="sr-only">(nouvel onglet)</span></span><ExternalLink size={13} className="nav-ext" aria-hidden="true" />
+            </a>
           )}
         </nav>
         <div className="me">
           <Avatar first={user.firstName} last={user.lastName} />
-          <div>
+          <div className="nav-label me-name">
             <b>{user.role === "DOCTOR" ? "Dr " : ""}{user.firstName} {user.lastName}</b>
             <small>{ROLE[user.role]}</small>
           </div>
-          <button onClick={() => { logout(); navigate("/login"); }} title="Se déconnecter" aria-label="Se déconnecter"><LogOut size={17} /></button>
+          <LogoutAction render={(openDialog) => <button onClick={openDialog} title="Se déconnecter" aria-label="Se déconnecter"><LogOut size={17} /></button>} />
         </div>
       </aside>
+      {open && <div className="side-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />}
       <div className="main">
         <header className="topbar">
-          <button className="iconbtn menu-toggle" onClick={() => setOpen(!open)} aria-label="Menu"><Menu size={18} /></button>
+          <button className="iconbtn menu-toggle" onClick={() => setOpen(!open)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} aria-controls="sidebar"><Menu size={18} /></button>
           <div className="title">
             <h1>{greeting()}, {user.role === "DOCTOR" ? `Dr ${user.lastName}` : user.firstName}</h1>
             <div>{fmtDay(new Date())}</div>

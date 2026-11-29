@@ -9,6 +9,7 @@ import { useAsync, useDocumentTitle, usePaged } from "../../hooks/useAsync";
 import { useToast } from "../../contexts/ToastContext";
 import { ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pager } from "../../components/ui";
 import { BillingExport } from "../staff/Invoices";
+import { DateField } from "../../components/DateField";
 import { ALERT_TYPE, AUDIT_ACTION, AUDIT_TARGET, PAYMENT_METHOD, PAYMENT_STATUS, ROLE, label } from "../../i18n/labels";
 import type { Alert, BillingItem, Dataset, LedgerEntry, Settings } from "../../types/domain";
 import { addDays, fmtDateTime, fmtTnd, normalizeAmount, toInstantParam, todayKey } from "../../utils/format";
@@ -99,8 +100,8 @@ export function AuditLog() {
     <div>
       <PageHeader title="Journal d'audit" sub="Qui a consulté ou modifié quoi, sans aucun contenu. Consulter ce journal est aussi enregistré." />
       <form className="card pad filters" onSubmit={(e) => { e.preventDefault(); setApplied({ from, to, action, targetType, patientId, actorId }); }}>
-        <Field label="Du"><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="Au"><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+        <DateField label="Du" value={from} max={to || undefined} onChange={setFrom} />
+        <DateField label="Au" value={to} min={from || undefined} onChange={setTo} />
         <Field label="Action"><select value={action} onChange={(e) => setAction(e.target.value)}><option value="">Toutes</option>{ACTIONS.map((a) => <option key={a} value={a}>{label(AUDIT_ACTION, a)}</option>)}</select></Field>
         <Field label="Élément"><select value={targetType} onChange={(e) => setTargetType(e.target.value)}><option value="">Tous</option>{Object.entries(AUDIT_TARGET).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         <Field label="Patient (identifiant)"><input value={patientId} onChange={(e) => setPatientId(e.target.value)} placeholder="UUID" /></Field>
@@ -209,10 +210,18 @@ function ItemForm({ item, onClose, onSaved }: { item?: BillingItem; onClose: () 
   }
   return (
     <Modal title={item ? "Modifier la prestation" : "Nouvelle prestation"} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" onClick={save} disabled={busy || !amount || !lbl.trim()}>{busy && <span className="spinner" />}Enregistrer</button></>}>
+      {/* OBS-22: label and price side by side, the price with its currency and the amount as it will appear. */}
       <div className="form">
-        <Field label="Libellé"><input value={lbl} onChange={(e) => setLabel(e.target.value)} placeholder="Consultation" /></Field>
-        <Field label="Prix (TND)" error={price && !amount ? "Montant invalide (3 décimales max.)." : undefined}><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="50.000" /></Field>
-        <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Active (proposée lors de la facturation). Une prestation n'est jamais supprimée.</label>
+        <div className="tariff-grid">
+          <Field label="Libellé de la prestation"><input value={lbl} onChange={(e) => setLabel(e.target.value)} placeholder="Ex. Consultation" maxLength={100} /></Field>
+          <Field label="Prix unitaire" hint={amount ? `Affiché : ${fmtTnd(amount)}` : "Jusqu'à 3 décimales, ex. 50 ou 50.500"} error={price && !amount ? "Montant invalide (3 décimales max.)." : undefined}>
+            <div className="input-suffix">
+              <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="50.000" aria-invalid={!!price && !amount} />
+              <span aria-hidden="true">TND</span>
+            </div>
+          </Field>
+        </div>
+        <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> <span><b>Active</b> : proposée lors de la facturation. Une prestation n'est jamais supprimée ; désactivez-la pour ne plus la proposer.</span></label>
       </div>
     </Modal>
   );
@@ -367,8 +376,8 @@ export function ReportingExport() {
           <p className="muted" style={{ margin: 0 }}>{ds.description}</p>
           {periodic ? (
             <div className="form-grid">
-              <Field label="Du"><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-              <Field label="Au" error={tooLong ? "366 jours au maximum." : undefined}><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+              <DateField label="Du" value={from} max={to || undefined} onChange={setFrom} />
+              <DateField label="Au" value={to} min={from || undefined} onChange={setTo} error={tooLong ? "366 jours au maximum." : undefined} />
             </div>
           ) : <p className="small muted" style={{ margin: 0 }}>Instantané à la date du jour (pas de période).</p>}
           <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !!tooLong} onClick={run}><Download size={15} /> Télécharger le CSV</button>

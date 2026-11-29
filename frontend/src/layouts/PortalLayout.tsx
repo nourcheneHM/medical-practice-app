@@ -1,51 +1,26 @@
-import { useEffect, useState } from "react";
-import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
-import { LogOut, Menu, Plus, X } from "lucide-react";
-import { useAuth } from "../contexts/AuthContext";
-import { Avatar } from "../components/ui";
+import { NavLink, Outlet, Link } from "react-router-dom";
+import { LogOut, Plus } from "lucide-react";
+import { useAuth, homeFor } from "../contexts/AuthContext";
+import { LogoutAction } from "../components/forms";
 
-/** Public site and patient portal: top navigation. */
+/**
+ * Public site (home, login, registration, links received by e-mail, privacy): top bar. Since OBS-28 a signed-in patient
+ * works in the sidebar shell (AppLayout) like the staff; here a signed-in user only gets a way back to their space.
+ */
 export function PortalLayout() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const patient = user?.role === "PATIENT";
-  const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [pathname]);
+  const { user } = useAuth();
 
   return (
     <>
       <header className="pub-head">
-        <Link to={patient ? "/patient" : "/"} className="brand" style={{ textDecoration: "none" }}>
+        <Link to={user ? homeFor(user.role) : "/"} className="brand" style={{ textDecoration: "none" }}>
           <div className="logo"><Plus size={18} strokeWidth={3} /></div>CabinetCare
         </Link>
-        {patient && (
-          <button className="iconbtn menu-toggle" onClick={() => setOpen(!open)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open}>{open ? <X size={18} /> : <Menu size={18} />}</button>
-        )}
-        <nav aria-label="Menu principal" className={open ? "open" : ""}>
-          {patient ? (
-            <>
-              <NavLink to="/patient" end>Accueil</NavLink>
-              <NavLink to="/patient/book">Prendre rendez-vous</NavLink>
-              <NavLink to="/patient/appointments">Mes rendez-vous</NavLink>
-              <NavLink to="/patient/health">Mon dossier médical</NavLink>
-              <NavLink to="/patient/invoices">Mes factures</NavLink>
-              <NavLink to="/patient/profile">Mes coordonnées</NavLink>
-            </>
-          ) : (
-            <NavLink to="/" end>Accueil</NavLink>
-          )}
-        </nav>
+        <nav aria-label="Menu principal"><NavLink to="/" end>Accueil</NavLink></nav>
         {user ? (
           <div className="row">
-            {patient ? (
-              <NavLink to="/account" className="person" style={{ color: "inherit", fontWeight: 500 }} title="Mon compte">
-                <Avatar first={user.firstName} last={user.lastName} /> <span className="hide-sm">{user.firstName} {user.lastName}</span>
-              </NavLink>
-            ) : (
-              <Link to="/app" className="btn secondary small">Espace professionnel</Link>
-            )}
-            <button className="iconbtn" onClick={() => { logout(); navigate("/"); }} aria-label="Se déconnecter" title="Se déconnecter"><LogOut size={16} /></button>
+            <Link to={homeFor(user.role)} className="btn secondary small">{user.role === "PATIENT" ? "Mon espace" : "Espace professionnel"}</Link>
+            <LogoutAction render={(open) => <button className="iconbtn" onClick={open} aria-label="Se déconnecter" title="Se déconnecter"><LogOut size={16} /></button>} />
           </div>
         ) : (
           <div className="row">

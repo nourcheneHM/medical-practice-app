@@ -7,8 +7,9 @@ import { messageFor } from "../../services/errors";
 import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
-import { ConfirmDialog, Empty, ErrorBox, Field, Loading, PageHeader } from "../../components/ui";
+import { ConfirmDialog, Empty, ErrorBox, Loading, PageHeader } from "../../components/ui";
 import { AppointmentModal } from "../../components/staff/AppointmentModal";
+import { DateField, TimeField } from "../../components/DateField";
 import type { Appointment, WorkingInterval } from "../../types/domain";
 import { addDays, doctorName, fmtDateTime, fmtDay, fmtTime, fullName, toInstantParam, todayKey } from "../../utils/format";
 
@@ -100,10 +101,10 @@ function WorkingHours({ doctor }: { doctor: string }) {
               <div className="wh-intervals">
                 {rows.length === 0 && <span className="small muted">Fermé</span>}
                 {rows.map(({ w, i }) => (
-                  <div key={i} className="row" style={{ flexWrap: "nowrap" }}>
-                    <input type="time" step={300} value={w.startTime.slice(0, 5)} onChange={(e) => update(i, { startTime: e.target.value })} aria-label={`${label} début`} />
+                  <div key={i} className="wh-interval">
+                    <TimeField label={`${label} début`} hideLabel step={5} value={w.startTime.slice(0, 5)} onChange={(v) => update(i, { startTime: v })} />
                     <span className="muted">–</span>
-                    <input type="time" step={300} value={w.endTime.slice(0, 5)} onChange={(e) => update(i, { endTime: e.target.value })} aria-label={`${label} fin`} />
+                    <TimeField label={`${label} fin`} hideLabel step={5} value={w.endTime.slice(0, 5)} onChange={(v) => update(i, { endTime: v })} />
                     <button className="iconbtn" onClick={() => setWeek(week.filter((_, j) => j !== i))} aria-label="Retirer l'intervalle"><X size={14} /></button>
                   </div>
                 ))}
@@ -185,8 +186,8 @@ function Unavailabilities({ doctor }: { doctor: string }) {
       <div className="pad form" style={{ paddingTop: 0 }}>
         {error && <div className="alert bad" role="alert">{error}</div>}
         <div className="form-grid">
-          <Field label="Du"><div className="row" style={{ flexWrap: "nowrap" }}><input type="date" min={today} value={from.date} onChange={(e) => { setFrom({ ...from, date: e.target.value }); setConflicts(null); }} /><input type="time" value={from.time} onChange={(e) => { setFrom({ ...from, time: e.target.value }); setConflicts(null); }} /></div></Field>
-          <Field label="Au"><div className="row" style={{ flexWrap: "nowrap" }}><input type="date" min={from.date || today} value={to.date} onChange={(e) => { setTo({ ...to, date: e.target.value }); setConflicts(null); }} /><input type="time" value={to.time} onChange={(e) => { setTo({ ...to, time: e.target.value }); setConflicts(null); }} /></div></Field>
+          <div className="dt-pair"><DateField label="Du" min={today} value={from.date} onChange={(v) => { setFrom({ ...from, date: v }); setConflicts(null); }} /><TimeField label="Heure de début" value={from.time} onChange={(v) => { setFrom({ ...from, time: v }); setConflicts(null); }} /></div>
+          <div className="dt-pair"><DateField label="Au" min={from.date || today} value={to.date} onChange={(v) => { setTo({ ...to, date: v }); setConflicts(null); }} /><TimeField label="Heure de fin" value={to.time} onChange={(v) => { setTo({ ...to, time: v }); setConflicts(null); }} /></div>
         </div>
         {conflicts && conflicts.length > 0 && (
           <div className="alert warn" role="alert">

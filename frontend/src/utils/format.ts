@@ -83,6 +83,18 @@ export function compareAmounts(a: string, b: string): number {
 
 export const isZeroAmount = (s: string) => compareAmounts(s, "0") === 0;
 
+const toMillimes = (s: string) => {
+  const [i, d = ""] = s.split(".");
+  return BigInt(i || "0") * 1000n + BigInt((d + "000").slice(0, 3));
+};
+const fromMillimes = (m: bigint) => `${m / 1000n}.${String(m % 1000n).padStart(3, "0")}`;
+
+/** Unit price × quantity, exactly (integer millimes): "60.000" × 2 → "120.000". Display only; the backend computes the invoice. */
+export const multiplyAmount = (unitPrice: string, quantity: number) => fromMillimes(toMillimes(unitPrice) * BigInt(Math.trunc(quantity)));
+
+/** Exact sum of decimal amounts: ["60.000", "25.5"] → "85.500". */
+export const sumAmounts = (amounts: string[]) => fromMillimes(amounts.reduce((s, a) => s + toMillimes(a), 0n));
+
 // ---------------------------------------------------------------- patient cancellation (rule of 23 nov. 2026)
 
 const DAY_MS = 24 * 3_600_000;

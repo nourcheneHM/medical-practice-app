@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AlertTriangle, Ban, Download, FilePlus2, FileSpreadsheet, Plus, Send, Trash2, Wallet } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, Download, Eye, FilePlus2, FileSpreadsheet, Plus, Send, Trash2, Wallet } from "lucide-react";
+import { FilePreview } from "../../components/FilePreview";
+import { DateField } from "../../components/DateField";
 import { billingAdminApi, invoicesApi } from "../../services/api/billing";
 import { appointmentsApi } from "../../services/api/scheduling";
 import { download } from "../../services/download";
@@ -11,7 +13,7 @@ import { useToast } from "../../contexts/ToastContext";
 import { ConfirmDialog, Empty, ErrorBox, Field, InvoiceChip, KeyValue, Loading, Modal, PageHeader, Pager, PaymentStateChip } from "../../components/ui";
 import { ALERT_TYPE, INVOICE_STATUS, PAYMENT_METHOD, PAYMENT_STATE, PAYMENT_STATUS } from "../../i18n/labels";
 import type { Appointment, DeskMethod, InvoiceDetail, InvoiceStatus, LineInput, PaymentState } from "../../types/domain";
-import { addDays, compareAmounts, doctorName, fmtDate, fmtDateTime, fmtLocalDate, fmtTnd, fullName, isZeroAmount, normalizeAmount, toInstantParam, todayKey } from "../../utils/format";
+import { addDays, compareAmounts, doctorName, fmtDate, fmtDateTime, fmtLocalDate, fmtTnd, fullName, isZeroAmount, multiplyAmount, normalizeAmount, sumAmounts, toInstantParam, todayKey } from "../../utils/format";
 
 type Tab = "invoices" | "alerts" | "export";
 
@@ -85,30 +87,70 @@ function InvoiceList() {
   );
 }
 
-type LineDraft = { itemId: string; quantity: number; unitPrice: string };
+export type LineDraft = { itemId: string; quantity: number; unitPrice: string };
 
-function LinesEditor({ lines, setLines }: { lines: LineDraft[]; setLines: (l: LineDraft[]) => void }) {
+/**
+ * Invoice lines (OBS-22): one column header, aligned rows, the amount of each line and the total right under the rows,
+ * and « Ajouter une ligne » attached to the list, the new row receiving the focus. Same data as before: item, quantity
+ * and an optional price that overrides the tariff; amounts are computed exactly for display, the backend computes the
+ * invoice.
+ */
+export function LinesEditor({ lines, setLines }: { lines: LineDraft[]; setLines: (l: LineDraft[]) => void }) {
   const items = useAsync(() => billingAdminApi.items(true), []);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [focusLast, setFocusLast] = useState(false);
+  useEffect(() => {
+    if (!focusLast) return;
+    setFocusLast(false);
+    const selects = boxRef.current?.querySelectorAll<HTMLSelectElement>("select[data-line-item]");
+    selects?.[selects.length - 1]?.focus();
+  }, [focusLast]);
   if (items.loading) return <Loading />;
   if (items.error) return <ErrorBox error={items.error} />;
   if (!items.data?.length) return <div className="alert warn">La liste des tarifs est vide : l'administrateur doit d'abord ajouter des prestations.</div>;
   const set = (i: number, patch: Partial<LineDraft>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
+  const priceOf = (l: LineDraft) => {
+    if (l.unitPrice.trim()) return normalizeAmount(l.unitPrice);
+    return items.data!.find((x) => x.id === l.itemId)?.unitPrice ?? null;
+  };
+  const amounts = lines.map((l) => (l.itemId && priceOf(l) ? multiplyAmount(priceOf(l)!, l.quantity) : null));
+  const complete = amounts.every((a) => a !== null);
   return (
-    <div className="form">
-      {lines.map((l, i) => {
-        const item = items.data!.find((x) => x.id === l.itemId);
-        return (
-          <div key={i} className="line-row">
-            <Field label="Prestation"><select value={l.itemId} onChange={(e) => set(i, { itemId: e.target.value })}><option value="">Choisir…</option>{items.data!.map((x) => <option key={x.id} value={x.id}>{x.label} · {fmtTnd(x.unitPrice)}</option>)}</select></Field>
-            <Field label="Qté"><input type="number" min={1} max={99} value={l.quantity} onChange={(e) => set(i, { quantity: Math.max(1, Number(e.target.value) || 1) })} /></Field>
-            <Field label="Prix (TND)" hint={item ? `Tarif : ${item.unitPrice}` : undefined} error={l.unitPrice && !normalizeAmount(l.unitPrice) ? "3 décimales max." : undefined}>
-              <input inputMode="decimal" placeholder={item?.unitPrice ?? ""} value={l.unitPrice} onChange={(e) => set(i, { unitPrice: e.target.value })} />
-            </Field>
-            <button className="iconbtn" onClick={() => setLines(lines.filter((_, j) => j !== i))} disabled={lines.length === 1} aria-label="Retirer"><Trash2 size={15} /></button>
-          </div>
-        );
-      })}
-      <button className="btn ghost small" style={{ alignSelf: "flex-start" }} onClick={() => setLines([...lines, { itemId: "", quantity: 1, unitPrice: "" }])}><Plus size={14} /> Ajouter une ligne</button>
+    <div className="form" ref={boxRef}>
+      <div className="lines" role="group" aria-label="Lignes de la facture">
+        <div className="line-row head" aria-hidden="true"><span>Prestation</span><span>Qté</span><span>Prix unitaire (TND)</span><span style={{ textAlign: "right" }}>Montant</span><span /></div>
+        {lines.map((l, i) => {
+          const item = items.data!.find((x) => x.id === l.itemId);
+          const badPrice = !!l.unitPrice && !normalizeAmount(l.unitPrice);
+          return (
+            <div key={i} className="line-row" data-testid="invoice-line">
+              <div className="cell item">
+                <span className="cell-label" aria-hidden="true">Prestation</span>
+                <select data-line-item value={l.itemId} onChange={(e) => set(i, { itemId: e.target.value })} aria-label={`Prestation, ligne ${i + 1}`}>
+                  <option value="">Choisir une prestation…</option>
+                  {items.data!.map((x) => <option key={x.id} value={x.id}>{x.label} · {fmtTnd(x.unitPrice)}</option>)}
+                </select>
+              </div>
+              <div className="cell">
+                <span className="cell-label" aria-hidden="true">Qté</span>
+                <input type="number" min={1} max={99} value={l.quantity} onChange={(e) => set(i, { quantity: Math.min(99, Math.max(1, Number(e.target.value) || 1)) })} aria-label={`Quantité, ligne ${i + 1}`} />
+              </div>
+              <div className="cell">
+                <span className="cell-label" aria-hidden="true">Prix unitaire (TND)</span>
+                <input inputMode="decimal" placeholder={item?.unitPrice ?? "Tarif"} value={l.unitPrice} onChange={(e) => set(i, { unitPrice: e.target.value })}
+                  aria-label={`Prix unitaire en TND, ligne ${i + 1} (vide = tarif)`} aria-invalid={badPrice} />
+                {badPrice ? <span className="error-text">3 décimales max.</span> : item && !l.unitPrice.trim() ? <span className="hint">Tarif appliqué</span> : null}
+              </div>
+              <div className="amount"><span className="cell-label" aria-hidden="true">Montant </span>{amounts[i] ? fmtTnd(amounts[i]) : "-"}</div>
+              <button type="button" className="iconbtn" onClick={() => setLines(lines.filter((_, j) => j !== i))} disabled={lines.length === 1} aria-label={`Retirer la ligne ${i + 1}`}><Trash2 size={15} /></button>
+            </div>
+          );
+        })}
+        <div className="lines-foot">
+          <button type="button" className="btn ghost small" disabled={lines.length >= 50} onClick={() => { setLines([...lines, { itemId: "", quantity: 1, unitPrice: "" }]); setFocusLast(true); }}><Plus size={14} /> Ajouter une ligne</button>
+          <span className="total" data-testid="lines-total">Total : {complete ? fmtTnd(sumAmounts(amounts as string[])) : "-"}</span>
+        </div>
+      </div>
       <p className="small muted" style={{ margin: 0 }}>Laissez le prix vide pour appliquer le tarif. Ne mentionnez jamais de diagnostic sur une facture.</p>
     </div>
   );
@@ -177,8 +219,11 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
   const [action, setAction] = useState<"issue" | "cancel" | "pay" | "lines" | null>(null);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
+  const [preview, setPreview] = useState<{ path: string; name: string; title: string } | null>(null);
+  const [recorded, setRecorded] = useState<string | null>(null);
   const d = inv.data;
   const changed = () => { inv.reload(); onChanged(); };
+  const receiptPreview = (paymentId: string) => ({ path: `/payments/${paymentId}/receipt`, name: "recu.pdf", title: "Reçu de paiement" });
 
   async function run(fn: () => Promise<unknown>, ok: string) {
     setBusy(true);
@@ -205,7 +250,10 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
   return (
     <Modal title={d ? (d.number ? `Facture ${d.number}` : "Facture (brouillon)") : "Facture"} wide onClose={onClose} footer={d && (
       <>
-        <button className="btn secondary" style={{ marginRight: "auto" }} onClick={() => get(`/invoices/${d.id}/pdf`, `${d.number ?? "brouillon"}.pdf`)}><Download size={15} /> PDF</button>
+        <div className="row" style={{ marginRight: "auto" }}>
+          <button className="btn secondary" onClick={() => setPreview({ path: `/invoices/${d.id}/pdf`, name: `${d.number ?? "brouillon"}.pdf`, title: d.number ? `Facture ${d.number}` : "Facture (brouillon)" })}><Eye size={15} /> Aperçu</button>
+          <button className="btn secondary" onClick={() => get(`/invoices/${d.id}/pdf`, `${d.number ?? "brouillon"}.pdf`)}><Download size={15} /> PDF</button>
+        </div>
         {d.status === "DRAFT" && <><button className="btn secondary" onClick={() => setAction("lines")}>Modifier les lignes</button><button className="btn secondary" onClick={() => setAction("cancel")}><Trash2 size={15} /> Abandonner</button><button className="btn" onClick={() => setAction("issue")}><Send size={15} /> Émettre</button></>}
         {d.status === "ISSUED" && isZeroAmount(d.paidTotal) && <button className="btn secondary" onClick={() => setAction("cancel")}><Ban size={15} /> Annuler la facture</button>}
         {d.status === "ISSUED" && !isZeroAmount(d.balance) && <button className="btn" onClick={() => setAction("pay")}><Wallet size={15} /> Enregistrer un paiement</button>}
@@ -216,6 +264,13 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
       {d && (
         <div className="form">
           <div className="row">{d.status === "ISSUED" ? <PaymentStateChip state={d.paymentState} /> : <InvoiceChip status={d.status} />}{d.alertFlag && <span className="chip c-warn"><AlertTriangle size={12} /> Alerte de paiement</span>}</div>
+          {recorded && d.payments.some((p) => p.id === recorded) && (
+            <div className="alert ok" role="status">
+              <CheckCircle2 size={16} />
+              <div style={{ flex: 1 }}>Paiement enregistré. Son reçu est disponible.</div>
+              <button className="btn secondary small" onClick={() => setPreview(receiptPreview(recorded))}><Eye size={14} /> Voir le reçu</button>
+            </div>
+          )}
           <KeyValue items={[
             ["Patient", `${fullName(d.patient)} (${d.patient.fileNumber})`],
             ["Médecin", d.doctor?.name ? `Dr ${d.doctor.name}` : "-"],
@@ -243,7 +298,10 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
                       <td className="num">{fmtDateTime(p.paidAt)}</td><td>{PAYMENT_METHOD[p.method]}</td><td className="muted">{p.reference ?? "-"}</td>
                       <td className="num">{fmtTnd(p.amount, p.currency)}{p.providerAmount && <div className="small muted">{p.providerAmount} {p.providerCurrency}</div>}</td>
                       <td><span className={`chip ${p.status === "VALID" ? "c-ok" : "c-grey"}`}>{PAYMENT_STATUS[p.status]}</span>{p.correction && <div className="small muted">{p.correction.reason}</div>}</td>
-                      <td style={{ textAlign: "right" }}><button className="btn ghost small" onClick={() => get(`/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button></td>
+                      <td className="cell-actions">
+                        <button className="btn ghost small" onClick={() => setPreview(receiptPreview(p.id))}><Eye size={14} /> Voir le reçu</button>
+                        <button className="btn ghost small" onClick={() => get(`/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -263,7 +321,8 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
           <Field label="Motif (obligatoire)"><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></Field>
         </ConfirmDialog>
       )}
-      {d && action === "pay" && <PaymentForm inv={d} onClose={() => setAction(null)} onDone={() => { setAction(null); changed(); }} />}
+      {d && action === "pay" && <PaymentForm inv={d} onClose={() => setAction(null)} onDone={(paymentId) => { setAction(null); setRecorded(paymentId); changed(); }} />}
+      {preview && <FilePreview path={preview.path} fallbackName={preview.name} title={preview.title} onClose={() => setPreview(null)} />}
       {d && action === "lines" && <EditLines inv={d} onClose={() => setAction(null)} onDone={() => { setAction(null); changed(); }} />}
     </Modal>
   );
@@ -295,7 +354,7 @@ function EditLines({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: () =
 }
 
 /** Desk payment: one Idempotency-Key per form (generated when it opens, reused on retry); amount sent as typed (string). */
-function PaymentForm({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: () => void; onDone: () => void }) {
+function PaymentForm({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: () => void; onDone: (paymentId: string) => void }) {
   const toast = useToast();
   const key = useMemo(() => crypto.randomUUID(), []);
   const [amount, setAmount] = useState(inv.balance);
@@ -312,9 +371,9 @@ function PaymentForm({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: ()
     setBusy(true);
     setError(null);
     try {
-      await invoicesApi.pay(inv.id, { method, amount: normalized, reference: reference.trim() || undefined }, key);
+      const payment = await invoicesApi.pay(inv.id, { method, amount: normalized, reference: reference.trim() || undefined }, key);
       toast("Paiement enregistré. Le reçu est disponible.");
-      onDone();
+      onDone(payment.id);
     } catch (e) {
       setError(e instanceof ApiError && e.fieldErrors.amount ? messageFor(new ApiError(400, "INVALID_AMOUNT", "")) : messageFor(e));
     } finally {
@@ -385,8 +444,8 @@ export function BillingExport() {
       <div className="form-grid">
         <Field label="Contenu"><select value={type} onChange={(e) => setType(e.target.value as "INVOICES" | "PAYMENTS")}><option value="INVOICES">Factures</option><option value="PAYMENTS">Paiements</option></select></Field>
         <span />
-        <Field label="Du"><input type="date" value={from} max={to} onChange={(e) => setFrom(e.target.value)} /></Field>
-        <Field label="Au" error={tooLong ? "366 jours au maximum." : undefined}><input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} /></Field>
+        <DateField label="Du" value={from} max={to || undefined} onChange={setFrom} />
+        <DateField label="Au" value={to} min={from || undefined} onChange={setTo} error={tooLong ? "366 jours au maximum." : undefined} />
       </div>
       <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !from || !to || !!tooLong} onClick={run}><Download size={15} /> Télécharger le CSV</button>
       <p className="small muted" style={{ margin: 0 }}>Fichier UTF-8, séparateur « ; », ouvrable dans un tableur. Chaque export est enregistré.</p>
