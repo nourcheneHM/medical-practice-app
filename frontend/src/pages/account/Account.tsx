@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { KeyRound, Pencil, ShieldCheck, Smartphone } from "lucide-react";
 import { meApi } from "../../services/api/account";
 import { ApiError } from "../../services/http";
@@ -11,6 +11,7 @@ import { useDocumentTitle } from "../../hooks/useAsync";
 import { Field, KeyValue, PageHeader } from "../../components/ui";
 import { PhoneVerification } from "../../components/PhoneVerification";
 import { LogoutAction, PasswordField, PasswordMatch } from "../../components/forms";
+import { PhoneNumbersHelp } from "../../components/PhoneNumbers";
 import { ROLE } from "../../i18n/labels";
 import { fmtDate, isValidE164, nameProblem, passwordProblem, toE164 } from "../../utils/format";
 import type { User } from "../../types/domain";
@@ -27,13 +28,15 @@ export function Account() {
 
   return (
     <div className={portal ? "pub-main" : undefined}>
-      <PageHeader title="Mon compte" sub="Votre identité de connexion, le téléphone de votre compte et votre mot de passe." />
+      <PageHeader title="Mon compte" sub={portal
+        ? <>Votre <b>compte de connexion</b> : identité, téléphone du compte (vérifié par SMS) et mot de passe. Les coordonnées de votre dossier patient se modifient dans <Link to="/patient/profile">Mes coordonnées</Link>.</>
+        : "Votre identité de connexion, le téléphone de votre compte et votre mot de passe."} />
       <div className="grid cols-2" style={{ alignItems: "start" }}>
         <div className="card">
           <div className="card-head"><h2>Identité</h2><div className="spacer" />{!editing && <button className="btn secondary small" onClick={() => setEditing(true)}><Pencil size={14} /> Modifier</button>}</div>
           <div className="pad" style={{ paddingTop: 4 }}>
             {editing ? (
-              <ProfileForm user={user} onCancel={() => setEditing(false)} onSaved={(u) => { updateUser(u); setEditing(false); toast(u.phone !== user.phone && u.phone ? "Enregistré. Vérifiez votre nouveau numéro." : "Enregistré."); }} />
+              <ProfileForm user={user} portal={portal} onCancel={() => setEditing(false)} onSaved={(u) => { updateUser(u); setEditing(false); toast(u.phone !== user.phone && u.phone ? "Enregistré. Vérifiez votre nouveau numéro." : "Enregistré."); }} />
             ) : (
               <KeyValue items={[
                 ["Nom", `${user.firstName} ${user.lastName}`],
@@ -48,20 +51,21 @@ export function Account() {
         <div className="stack">
           <div className="card pad form">
             <h2><Smartphone size={17} /> Téléphone du compte (vérifié par SMS)</h2>
-            <p className="muted small" style={{ margin: 0 }}>Facultatif. Ce numéro identifie votre compte ; il est distinct du téléphone de contact enregistré par le cabinet{portal ? " (« Mes coordonnées »)" : ""}.</p>
+            <p className="muted small" style={{ margin: 0 }}>Facultatif. Ce numéro identifie votre compte ; il est distinct du téléphone de contact enregistré par le cabinet{portal ? <> (« <Link to="/patient/profile">Mes coordonnées</Link> »)</> : ""}.</p>
             {!user.phone ? <div className="alert info">Ajoutez d'abord un numéro avec « Modifier ».</div>
               : user.phoneVerified ? <div className="alert ok"><ShieldCheck size={16} />Ce numéro est vérifié.</div>
               : verifying ? <PhoneVerification phone={user.phone} onVerified={async () => { setVerifying(false); await refresh(); toast("Numéro vérifié."); }} />
               : <button className="btn" onClick={() => setVerifying(true)}><Smartphone size={16} /> Vérifier {user.phone}</button>}
           </div>
           <ChangePassword />
+          {portal && <PhoneNumbersHelp here="account" />}
         </div>
       </div>
     </div>
   );
 }
 
-function ProfileForm({ user, onCancel, onSaved }: { user: User; onCancel: () => void; onSaved: (u: User) => void }) {
+function ProfileForm({ user, portal, onCancel, onSaved }: { user: User; portal: boolean; onCancel: () => void; onSaved: (u: User) => void }) {
   const [firstName, setFirst] = useState(user.firstName);
   const [lastName, setLast] = useState(user.lastName);
   const [phone, setPhone] = useState(user.phone ?? "");
@@ -97,7 +101,8 @@ function ProfileForm({ user, onCancel, onSaved }: { user: User; onCancel: () => 
         <Field label="Prénom" error={errors.firstName}><input value={firstName} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" /></Field>
         <Field label="Nom" error={errors.lastName}><input value={lastName} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" /></Field>
       </div>
-      <Field label="Téléphone du compte" hint="Vide = supprimer le numéro. Un nouveau numéro devra être vérifié." error={errors.phone}>
+      <Field label="Téléphone du compte" error={errors.phone}
+        hint={portal ? "Vide = supprimer le numéro. Un nouveau numéro devra être vérifié par SMS. Ce n'est pas le téléphone de contact de votre dossier patient (« Mes coordonnées »)." : "Vide = supprimer le numéro. Un nouveau numéro devra être vérifié."}>
         <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+216 20 123 456" autoComplete="tel" />
       </Field>
       <p className="small muted" style={{ margin: 0 }}>L'adresse e-mail ne peut pas être modifiée.</p>

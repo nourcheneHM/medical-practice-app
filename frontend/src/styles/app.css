@@ -70,7 +70,17 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .pub-head { background: var(--card); border-bottom: 1px solid var(--bd); height: 64px; display: flex; align-items: center; gap: 28px; padding: 0 40px; }
 .pub-head .brand { color: var(--ink); padding: 0; }
 .pub-head nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
-.pub-head nav a { padding: 8px 14px; border-radius: var(--radius-s); color: var(--mut); font-weight: 500; }
+.pub-head nav a { padding: 8px 14px; border-radius: var(--radius-s); color: var(--mut); font-weight: 500; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.pub-head nav a svg { flex-shrink: 0; }
+/* OBS-10/12: seven patient entries; between tablet and wide desktop the icons give way to keep a single line. */
+@media (min-width: 861px) and (max-width: 1380px) { .pub-head nav a svg { display: none; } }
+@media (min-width: 861px) and (max-width: 1100px) { header.pub-head nav a { padding: 8px 7px; font-size: 13.5px; } .pub-head .person .hide-sm { display: none; } }
+/* OBS-13: the two phone numbers side by side. */
+.phone-help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.phone-help-item { border: 1px solid var(--bd); border-radius: var(--radius-s); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.phone-help-item.here { border-color: var(--p100); background: var(--p50); }
+.phone-help-item ul { margin: 0; padding-left: 18px; }
+@media (max-width: 520px) { .phone-help-grid { grid-template-columns: minmax(0, 1fr); } }
 .pub-head nav a.active { background: var(--p50); color: var(--p-dark); font-weight: 600; }
 .pub-head nav a:hover { text-decoration: none; color: var(--ink); }
 .pub-main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }

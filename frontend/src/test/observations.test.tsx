@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "../contexts/AuthContext";
-import { LogoutAction, PasswordField, PasswordMatch } from "../components/forms";
+import { ToastProvider } from "../contexts/ToastContext";
+import { PATIENT_NAV, PortalLayout } from "../layouts/PortalLayout";
+import { MyContact } from "../pages/patient/MyContact";
+import { Account } from "../pages/account/Account";
+import { LogoutAction, PasswordField, PasswordMatch, useCooldown } from "../components/forms";
 import { ForgotPassword, ResetPassword } from "../pages/public/AccountPages";
 import { Login } from "../pages/public/Login";
 import { getSession, setSession } from "../services/session";
@@ -109,6 +113,53 @@ describe("batch 1: logout (OBS-01, OBS-03)", () => {
   });
 });
 
+const patientUser: User = { ...staff, id: "p1", email: "p@b.tn", firstName: "Yasmine", role: "PATIENT" };
+const ownFile = {
+  id: "f1", fileNumber: "P-000002", firstName: "Yasmine", lastName: "Testeur", birthDate: "1990-04-02", active: true,
+  email: "p@b.tn", phone: "+21620111222", addressLine: null, city: null, postalCode: null,
+};
+
+describe("batch 2: patient menu and the two phone numbers (OBS-10, OBS-12, OBS-13)", () => {
+  beforeEach(() => {
+    setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user: patientUser });
+    vi.stubGlobal("fetch", vi.fn((url: string) => json(String(url).endsWith("/patients/me") ? ownFile : patientUser)));
+  });
+
+  it("the patient menu lists « Mon compte » with the other entries, each with the same icon pattern as the staff menu", () => {
+    render(
+      <MemoryRouter initialEntries={["/patient"]}>
+        <AuthProvider><ToastProvider><Routes><Route element={<PortalLayout />}><Route path="/patient" element={<p>Accueil patient</p>} /></Route></Routes></ToastProvider></AuthProvider>
+      </MemoryRouter>,
+    );
+    const nav = screen.getByRole("navigation", { name: "Menu principal" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((a) => a.textContent)).toEqual(PATIENT_NAV.map((i) => i.label));
+    expect(within(nav).getByRole("link", { name: "Mon compte" }).getAttribute("href")).toBe("/account");
+    expect(within(nav).getByRole("link", { name: "Mes coordonnées" }).getAttribute("href")).toBe("/patient/profile");
+    links.forEach((a) => expect(a.querySelector("svg")).not.toBeNull());
+  });
+
+  it("« Mes coordonnées » says it is the patient-file contact phone and links to « Mon compte »", async () => {
+    render(<MemoryRouter><ToastProvider><MyContact /></ToastProvider></MemoryRouter>);
+    expect(await screen.findByText("Téléphone de contact (dossier)")).toBeTruthy();
+    const help = screen.getByRole("region", { name: "Deux numéros de téléphone distincts" });
+    expect(within(help).getByRole("link", { name: "Mon compte" }).getAttribute("href")).toBe("/account");
+    expect(within(help).getByText("sur cette page").closest(".phone-help-item")!.textContent).toContain("Téléphone de contact");
+  });
+
+  it("« Mon compte » of a patient explains the account phone and links to « Mes coordonnées »; staff see no patient wording", async () => {
+    const { unmount } = render(<MemoryRouter><AuthProvider><ToastProvider><Account /></ToastProvider></AuthProvider></MemoryRouter>);
+    const help = screen.getByRole("region", { name: "Deux numéros de téléphone distincts" });
+    expect(within(help).getByRole("link", { name: "Mes coordonnées" }).getAttribute("href")).toBe("/patient/profile");
+    expect(within(help).getByText("sur cette page").closest(".phone-help-item")!.textContent).toContain("Téléphone du compte");
+    unmount();
+    setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user: staff });
+    render(<MemoryRouter><AuthProvider><ToastProvider><Account /></ToastProvider></AuthProvider></MemoryRouter>);
+    expect(screen.queryByRole("region", { name: "Deux numéros de téléphone distincts" })).toBeNull();
+    expect(screen.queryByText(/Mes coordonnées/)).toBeNull();
+  });
+});
+
 describe("batch 1: resend countdown (OBS-11)", () => {
   it("after a request, explains the 60-second rule neutrally and counts down before allowing another", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -122,11 +173,27 @@ describe("batch 1: resend countdown (OBS-11)", () => {
     const note = screen.getByTestId("resend-note").textContent!;
     expect(note).toContain("60 secondes");
     expect(note).not.toContain("x@test.local");
-    await act(async () => { vi.advanceTimersByTime(61_000); });
+    // Let React run the effect that starts the countdown interval before moving the fake clock.
+    await act(async () => { await Promise.resolve(); });
+    await act(async () => { vi.advanceTimersByTime(30_000); });
+    expect(screen.getByRole("button", { name: /Renvoyer le lien \(dans 30 s\)/ })).toBeTruthy();
+    await act(async () => { vi.advanceTimersByTime(31_000); });
     const enabled = screen.getByRole("button", { name: "Renvoyer le lien" }) as HTMLButtonElement;
     expect(enabled.disabled).toBe(false);
     fireEvent.click(enabled);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(await screen.findByRole("button", { name: /dans 60 s/ })).toBeTruthy();
+  });
+
+  it("the countdown hook reaches zero after 60 seconds", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { result } = renderHook(() => useCooldown());
+    expect(result.current.left).toBe(0);
+    act(() => result.current.start());
+    expect(result.current.left).toBe(60);
+    await act(async () => { vi.advanceTimersByTime(5_000); });
+    expect(result.current.left).toBe(55);
+    await act(async () => { vi.advanceTimersByTime(56_000); });
+    expect(result.current.left).toBe(0);
   });
 });

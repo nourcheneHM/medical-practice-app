@@ -1,9 +1,24 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
-import { LogOut, Menu, Plus, X } from "lucide-react";
+import { CalendarDays, CalendarPlus, FileHeart, LayoutDashboard, LogOut, Menu, Plus, Receipt, UserCircle, UserRound, X } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Avatar } from "../components/ui";
 import { LogoutAction } from "../components/forms";
+
+const s = 16;
+/**
+ * Patient menu (OBS-10, OBS-12): same pattern as the staff menu (icon + label, the same icons for the same kind of
+ * screen), ending with the two account entries, « Mes coordonnées » (patient file) and « Mon compte » (login account).
+ */
+export const PATIENT_NAV: { to: string; label: string; icon: ReactNode; end?: boolean }[] = [
+  { to: "/patient", label: "Accueil", icon: <LayoutDashboard size={s} />, end: true },
+  { to: "/patient/book", label: "Prendre rendez-vous", icon: <CalendarPlus size={s} /> },
+  { to: "/patient/appointments", label: "Mes rendez-vous", icon: <CalendarDays size={s} /> },
+  { to: "/patient/health", label: "Mon dossier médical", icon: <FileHeart size={s} /> },
+  { to: "/patient/invoices", label: "Mes factures", icon: <Receipt size={s} /> },
+  { to: "/patient/profile", label: "Mes coordonnées", icon: <UserRound size={s} /> },
+  { to: "/account", label: "Mon compte", icon: <UserCircle size={s} /> },
+];
 
 /** Public site and patient portal: top navigation. */
 export function PortalLayout() {
@@ -24,14 +39,7 @@ export function PortalLayout() {
         )}
         <nav aria-label="Menu principal" className={open ? "open" : ""}>
           {patient ? (
-            <>
-              <NavLink to="/patient" end>Accueil</NavLink>
-              <NavLink to="/patient/book">Prendre rendez-vous</NavLink>
-              <NavLink to="/patient/appointments">Mes rendez-vous</NavLink>
-              <NavLink to="/patient/health">Mon dossier médical</NavLink>
-              <NavLink to="/patient/invoices">Mes factures</NavLink>
-              <NavLink to="/patient/profile">Mes coordonnées</NavLink>
-            </>
+            PATIENT_NAV.map((i) => <NavLink key={i.to} to={i.to} end={i.end}>{i.icon}{i.label}</NavLink>)
           ) : (
             <NavLink to="/" end>Accueil</NavLink>
           )}
