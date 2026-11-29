@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
 import { LogOut, Menu, Plus, X } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Avatar } from "../components/ui";
+import { LogoutAction } from "../components/forms";
 
 /** Public site and patient portal: top navigation. */
 export function PortalLayout() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const patient = user?.role === "PATIENT";
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
@@ -45,7 +45,7 @@ export function PortalLayout() {
             ) : (
               <Link to="/app" className="btn secondary small">Espace professionnel</Link>
             )}
-            <button className="iconbtn" onClick={() => { logout(); navigate("/"); }} aria-label="Se déconnecter" title="Se déconnecter"><LogOut size={16} /></button>
+            <LogoutAction render={(open) => <button className="iconbtn" onClick={open} aria-label="Se déconnecter" title="Se déconnecter"><LogOut size={16} /></button>} />
           </div>
         ) : (
           <div className="row">

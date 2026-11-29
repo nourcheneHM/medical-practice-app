@@ -10,6 +10,7 @@ import { useToast } from "../../contexts/ToastContext";
 import { useDocumentTitle } from "../../hooks/useAsync";
 import { Field, KeyValue, PageHeader } from "../../components/ui";
 import { PhoneVerification } from "../../components/PhoneVerification";
+import { LogoutAction, PasswordField, PasswordMatch } from "../../components/forms";
 import { ROLE } from "../../i18n/labels";
 import { fmtDate, isValidE164, nameProblem, passwordProblem, toE164 } from "../../utils/format";
 import type { User } from "../../types/domain";
@@ -149,9 +150,11 @@ export function ChangePassword({ forced = false }: { forced?: boolean }) {
     <form className="card pad form" onSubmit={submit} noValidate>
       <h2><KeyRound size={17} /> {forced ? "Choisissez un nouveau mot de passe" : "Mot de passe"}</h2>
       {forced && <div className="alert warn">Pour des raisons de sécurité, vous devez changer votre mot de passe avant de continuer.</div>}
-      <Field label="Mot de passe actuel" error={errors.currentPassword}><input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} /></Field>
-      <Field label="Nouveau mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={errors.newPassword}><input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
-      <Field label="Confirmez le nouveau mot de passe" error={errors.confirm}><input type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></Field>
+      <PasswordField label="Mot de passe actuel" error={errors.currentPassword} autoComplete="current-password" value={current} onChange={setCurrent} />
+      <PasswordField label="Nouveau mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={errors.newPassword}
+        autoComplete="new-password" value={next} onChange={setNext} />
+      <PasswordField label="Confirmez le nouveau mot de passe" error={errors.confirm} autoComplete="new-password" value={confirm} onChange={setConfirm}
+        footer={<PasswordMatch password={next} confirm={confirm} />} />
       <button className="btn" disabled={busy || !current || !next || !confirm} data-testid="change-password">{busy && <span className="spinner" />}Changer le mot de passe</button>
     </form>
   );
@@ -160,13 +163,12 @@ export function ChangePassword({ forced = false }: { forced?: boolean }) {
 /** /account/password: the only reachable page while `mustChangePassword` is true (bootstrap administrator). */
 export function ForcedPasswordChange() {
   useDocumentTitle("Changer le mot de passe");
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   return (
     <div className="auth-wrap">
       <div className="auth-card stack">
         <ChangePassword forced={!!user?.mustChangePassword} />
-        <button className="btn ghost" onClick={() => { logout(); navigate("/login"); }}>Se déconnecter</button>
+        <LogoutAction render={(open) => <button className="btn ghost" onClick={open}>Se déconnecter</button>} />
       </div>
     </div>
   );

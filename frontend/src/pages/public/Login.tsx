@@ -6,6 +6,7 @@ import { authApi } from "../../services/api/account";
 import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
+import { PasswordField, ResendNote, useCooldown } from "../../components/forms";
 
 export function Login() {
   useDocumentTitle("Connexion");
@@ -18,6 +19,7 @@ export function Login() {
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
+  const cooldown = useCooldown();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -40,10 +42,11 @@ export function Login() {
     setBusy(true);
     try {
       await authApi.resendVerification(email.trim());
-      setResent(true);
     } catch {
-      setResent(true); // 202 in every case; never reveal whether the address exists
+      // 202 in every case; never reveal whether the address exists
     } finally {
+      setResent(true);
+      cooldown.start();
       setBusy(false);
     }
   }
@@ -66,13 +69,20 @@ export function Login() {
             </div>
           </div>
         )}
-        {resent && <div className="alert ok"><MailCheck size={16} />Si l'adresse correspond à un compte, un nouvel e-mail de confirmation vient d'être envoyé (lien valable 24 h).</div>}
+        {resent && (
+          <div className="alert ok">
+            <MailCheck size={16} />
+            <div className="stack" style={{ gap: 6 }}>
+              <div>Si l'adresse correspond à un compte non confirmé, un nouvel e-mail de confirmation vient d'être envoyé (lien valable 24 h).</div>
+              <ResendNote left={cooldown.left} />
+              <div><button type="button" className="link-btn" onClick={resend} disabled={busy || cooldown.left > 0}>{cooldown.left > 0 ? `Renvoyer l'e-mail (dans ${cooldown.left} s)` : "Renvoyer l'e-mail"}</button></div>
+            </div>
+          </div>
+        )}
         <label className="field">Adresse e-mail
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} data-testid="login-email" />
         </label>
-        <label className="field">Mot de passe
-          <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} data-testid="login-password" />
-        </label>
+        <PasswordField label="Mot de passe" autoComplete="current-password" value={password} onChange={setPassword} testId="login-password" />
         <p className="small muted" style={{ margin: 0 }}>Email ou mot de passe incorrect ? Après plusieurs échecs, le compte est temporairement bloqué (15 minutes, ou réinitialisez votre mot de passe).</p>
         <button className="btn block" disabled={busy || !email || !password} data-testid="login-submit">{busy ? <span className="spinner" /> : <LogIn size={16} />} Se connecter</button>
         <div className="row" style={{ justifyContent: "space-between" }}>

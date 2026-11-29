@@ -6,6 +6,7 @@ import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
 import { Field } from "../../components/ui";
+import { PasswordField } from "../../components/forms";
 import { isValidE164, nameProblem, passwordProblem, toE164, todayKey } from "../../utils/format";
 
 type Form = { firstName: string; lastName: string; email: string; birthDate: string; phone: string; password: string; consent: boolean };
@@ -71,7 +72,7 @@ export function Register() {
     );
   }
 
-  const input = (k: "firstName" | "lastName" | "email" | "birthDate" | "phone" | "password", props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+  const input = (k: "firstName" | "lastName" | "email" | "birthDate" | "phone", props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <input value={form[k]} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errors[k]} {...props} />
   );
 
@@ -92,7 +93,8 @@ export function Register() {
           <Field label="Date de naissance" error={errors.birthDate}>{input("birthDate", { type: "date", min: "1900-01-01", max: todayKey() })}</Field>
           <Field label="Téléphone (facultatif)" error={errors.phone}>{input("phone", { type: "tel", autoComplete: "tel", placeholder: "+216 20 123 456" })}</Field>
         </div>
-        <Field label="Mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={errors.password}>{input("password", { type: "password", autoComplete: "new-password" })}</Field>
+        <PasswordField label="Mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={errors.password}
+          autoComplete="new-password" value={form.password} onChange={(v) => set("password", v)} />
         <label className="check">
           <input type="checkbox" checked={form.consent} onChange={(e) => set("consent", e.target.checked)} aria-invalid={!!errors.consent} />
           <span>J'ai lu et j'accepte la <Link to="/privacy" target="_blank">politique de confidentialité</Link> : le cabinet traite mes données personnelles et de santé pour assurer mes soins.</span>

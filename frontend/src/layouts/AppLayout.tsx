@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Avatar } from "../components/ui";
+import { LogoutAction } from "../components/forms";
 import type { Role } from "../types/domain";
 import { ROLE } from "../i18n/labels";
 import { fmtDay, greeting } from "../utils/format";
@@ -40,7 +41,7 @@ const NAV: Item[] = [
 
 /** Back-office shell for doctors, secretaries and the administrator. */
 export function AppLayout() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -69,7 +70,7 @@ export function AppLayout() {
             <b>{user.role === "DOCTOR" ? "Dr " : ""}{user.firstName} {user.lastName}</b>
             <small>{ROLE[user.role]}</small>
           </div>
-          <button onClick={() => { logout(); navigate("/login"); }} title="Se déconnecter" aria-label="Se déconnecter"><LogOut size={17} /></button>
+          <LogoutAction render={(open) => <button onClick={open} title="Se déconnecter" aria-label="Se déconnecter"><LogOut size={17} /></button>} />
         </div>
       </aside>
       <div className="main">
