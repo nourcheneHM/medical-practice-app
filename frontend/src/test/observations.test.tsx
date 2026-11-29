@@ -14,6 +14,13 @@ import { getSession, setSession } from "../services/session";
 import { previewKind, type FetchedFile } from "../services/download";
 import { FilePreview } from "../components/FilePreview";
 import { Modal } from "../components/ui";
+import { BirthDateField, composeDate, daysInMonth } from "../components/BirthDateField";
+import { stepText } from "../components/StepperInput";
+import { PrescriptionForm } from "../pages/staff/MedicalTabs";
+import { LinesEditor, type LineDraft } from "../pages/staff/Invoices";
+import { multiplyAmount, sumAmounts } from "../utils/format";
+import type { Consultation } from "../types/domain";
+import { useState } from "react";
 import type { User } from "../types/domain";
 
 const HOUR = 3_600_000;
@@ -247,6 +254,135 @@ describe("batch 3: in-app previews (OBS-21, OBS-23, OBS-24)", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(inner).toHaveBeenCalledTimes(1);
     expect(outer).not.toHaveBeenCalled();
+  });
+});
+
+describe("batch 4: date of birth (OBS-04)", () => {
+  it("composes a real calendar date only", () => {
+    expect(composeDate("2", "4", "1990")).toBe("1990-04-02");
+    expect(composeDate("29", "2", "2024")).toBe("2024-02-29");
+    expect(composeDate("29", "2", "2023")).toBe("");
+    expect(composeDate("31", "4", "1990")).toBe("");
+    expect(composeDate("2", "4", "199")).toBe("");
+    expect(daysInMonth(2024, 2)).toBe(29);
+    expect(daysInMonth(1990, 12)).toBe(31);
+  });
+
+  it("day and month from lists, year typed; the form receives YYYY-MM-DD, or nothing while incomplete", async () => {
+    const onChange = vi.fn();
+    render(<BirthDateField value="" onChange={onChange} />);
+    expect(screen.getByRole("group", { name: "Date de naissance" })).toBeTruthy();
+    await userEvent.selectOptions(screen.getByLabelText("Jour"), "2");
+    await userEvent.selectOptions(screen.getByLabelText("Mois"), "4");
+    expect(onChange).toHaveBeenLastCalledWith("");
+    await userEvent.type(screen.getByLabelText("Année (4 chiffres)"), "19a90");
+    expect((screen.getByLabelText("Année (4 chiffres)") as HTMLInputElement).value).toBe("1990");
+    expect(onChange).toHaveBeenLastCalledWith("1990-04-02");
+  });
+
+  it("shows an existing date and says when a day does not exist in that month", async () => {
+    const onChange = vi.fn();
+    render(<BirthDateField value="1990-01-31" onChange={onChange} />);
+    expect((screen.getByLabelText("Jour") as HTMLSelectElement).value).toBe("31");
+    expect((screen.getByLabelText("Année (4 chiffres)") as HTMLInputElement).value).toBe("1990");
+    await userEvent.selectOptions(screen.getByLabelText("Mois"), "2");
+    expect(onChange).toHaveBeenLastCalledWith("");
+    expect(screen.getByText("Le 31 février 1990 n'existe pas.")).toBeTruthy();
+  });
+});
+
+describe("batch 4: prescription form (OBS-20)", () => {
+  it("steps the leading number and keeps the rest of the free text", () => {
+    expect(stepText("500 mg", 1, "dosage")).toBe("550 mg");
+    expect(stepText("100 mg", -1, "dosage")).toBe("95 mg");
+    expect(stepText("0,5 mg", 1, "dosage")).toBe("1,5 mg");
+    expect(stepText("2 fois par jour", 1, "frequency")).toBe("3 fois par jour");
+    expect(stepText("1 jour", 1, "duration")).toBe("2 jours");
+    expect(stepText("2 jours", -1, "duration")).toBe("1 jour");
+    expect(stepText("1 jour", -1, "duration")).toBe("1 jour");
+    expect(stepText("", 1, "duration")).toBe("1 jour");
+    expect(stepText("", 1, "frequency")).toBe("1 fois par jour");
+    expect(stepText("", -1, "dosage")).toBeNull();
+    expect(stepText("matin et soir", 1, "frequency")).toBeNull();
+  });
+
+  const consultation = { id: "c1", consultedAt: "2026-11-29T10:00:00Z", status: "FINAL" } as unknown as Consultation;
+
+  it("one separated block per medication; a new one gets the focus; removing one never moves typed text", async () => {
+    render(<ToastProvider><PrescriptionForm c={consultation} onClose={() => undefined} onSaved={() => undefined} /></ToastProvider>);
+    await userEvent.type(screen.getByLabelText("Nom du médicament"), "Paracétamol");
+    await userEvent.click(screen.getByRole("button", { name: /Ajouter un médicament/ }));
+    const blocks = screen.getAllByTestId("rx-item");
+    expect(blocks).toHaveLength(2);
+    const second = within(blocks[1]).getByLabelText("Nom du médicament");
+    expect(document.activeElement).toBe(second);
+    await userEvent.type(second, "Ibuprofène");
+    await userEvent.click(screen.getByRole("button", { name: "Retirer le médicament 1" }));
+    const left = screen.getAllByTestId("rx-item");
+    expect(left).toHaveLength(1);
+    expect((within(left[0]).getByLabelText("Nom du médicament") as HTMLInputElement).value).toBe("Ibuprofène");
+    expect((screen.getByRole("button", { name: "Retirer le médicament 1" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("dosage, frequency and duration stay typeable, with − / + buttons and arrow keys", async () => {
+    render(<ToastProvider><PrescriptionForm c={consultation} onClose={() => undefined} onSaved={() => undefined} /></ToastProvider>);
+    const dosage = screen.getByLabelText("Dosage") as HTMLInputElement;
+    await userEvent.type(dosage, "500 mg");
+    expect(dosage.value).toBe("500 mg");
+    await userEvent.click(screen.getByRole("button", { name: "Augmenter : Dosage" }));
+    expect(dosage.value).toBe("550 mg");
+    const duration = screen.getByLabelText("Durée") as HTMLInputElement;
+    expect((screen.getByRole("button", { name: "Diminuer : Durée" }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Augmenter : Durée" }));
+    expect(duration.value).toBe("1 jour");
+    duration.focus();
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    expect(duration.value).toBe("3 jours");
+    const frequency = screen.getByLabelText("Fréquence") as HTMLInputElement;
+    await userEvent.type(frequency, "matin et soir");
+    expect((screen.getByRole("button", { name: "Augmenter : Fréquence" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(frequency.value).toBe("matin et soir");
+  });
+});
+
+describe("batch 4: invoice lines (OBS-22)", () => {
+  const items = [
+    { id: "i1", label: "Consultation RT", unitPrice: "60.000", active: true, updatedAt: "2026-11-29T10:00:00Z" },
+    { id: "i2", label: "ECG RT", unitPrice: "25.000", active: true, updatedAt: "2026-11-29T10:00:00Z" },
+  ];
+  beforeEach(() => {
+    setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user: staff });
+    vi.stubGlobal("fetch", vi.fn(() => json(items)));
+  });
+
+  function Harness() {
+    const [lines, setLines] = useState<LineDraft[]>([{ itemId: "", quantity: 1, unitPrice: "" }]);
+    return <LinesEditor lines={lines} setLines={setLines} />;
+  }
+
+  it("exact money helpers", () => {
+    expect(multiplyAmount("60.000", 2)).toBe("120.000");
+    expect(multiplyAmount("0.1", 3)).toBe("0.300");
+    expect(sumAmounts(["60.000", "25.5", "0.001"])).toBe("85.501");
+  });
+
+  it("aligned rows with line amounts and the total; the new row is focused; the tariff or a typed price applies", async () => {
+    render(<Harness />);
+    await userEvent.selectOptions(await screen.findByLabelText("Prestation, ligne 1"), "i1");
+    expect(screen.getByTestId("lines-total").textContent).toBe("Total : 60,000 TND");
+    await userEvent.click(screen.getByRole("button", { name: /Ajouter une ligne/ }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Prestation, ligne 2"));
+    expect(screen.getByTestId("lines-total").textContent).toBe("Total : -");
+    await userEvent.selectOptions(screen.getByLabelText("Prestation, ligne 2"), "i2");
+    expect(screen.getByTestId("lines-total").textContent).toBe("Total : 85,000 TND");
+    fireEvent.change(screen.getByLabelText("Quantité, ligne 1"), { target: { value: "2" } });
+    expect(screen.getByTestId("lines-total").textContent).toBe("Total : 145,000 TND");
+    await userEvent.type(screen.getByLabelText(/Prix unitaire en TND, ligne 2/), "30,5");
+    expect(screen.getByTestId("lines-total").textContent).toBe("Total : 150,500 TND");
+    await userEvent.type(screen.getByLabelText(/Prix unitaire en TND, ligne 2/), "1234");
+    expect(screen.getByText("3 décimales max.")).toBeTruthy();
+    expect(screen.getByTestId("lines-total").textContent).toBe("Total : -");
+    expect(screen.getAllByTestId("invoice-line")).toHaveLength(2);
   });
 });
 

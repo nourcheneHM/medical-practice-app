@@ -209,10 +209,18 @@ function ItemForm({ item, onClose, onSaved }: { item?: BillingItem; onClose: () 
   }
   return (
     <Modal title={item ? "Modifier la prestation" : "Nouvelle prestation"} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" onClick={save} disabled={busy || !amount || !lbl.trim()}>{busy && <span className="spinner" />}Enregistrer</button></>}>
+      {/* OBS-22: label and price side by side, the price with its currency and the amount as it will appear. */}
       <div className="form">
-        <Field label="Libellé"><input value={lbl} onChange={(e) => setLabel(e.target.value)} placeholder="Consultation" /></Field>
-        <Field label="Prix (TND)" error={price && !amount ? "Montant invalide (3 décimales max.)." : undefined}><input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="50.000" /></Field>
-        <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Active (proposée lors de la facturation). Une prestation n'est jamais supprimée.</label>
+        <div className="tariff-grid">
+          <Field label="Libellé de la prestation"><input value={lbl} onChange={(e) => setLabel(e.target.value)} placeholder="Ex. Consultation" maxLength={100} /></Field>
+          <Field label="Prix unitaire" hint={amount ? `Affiché : ${fmtTnd(amount)}` : "Jusqu'à 3 décimales, ex. 50 ou 50.500"} error={price && !amount ? "Montant invalide (3 décimales max.)." : undefined}>
+            <div className="input-suffix">
+              <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="50.000" aria-invalid={!!price && !amount} />
+              <span aria-hidden="true">TND</span>
+            </div>
+          </Field>
+        </div>
+        <label className="check"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> <span><b>Active</b> : proposée lors de la facturation. Une prestation n'est jamais supprimée ; désactivez-la pour ne plus la proposer.</span></label>
       </div>
     </Modal>
   );

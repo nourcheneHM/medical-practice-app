@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Download, Eye, FilePlus2, FileText, History, Lock, Pencil, Pill, Plus, Trash2 } from "lucide-react";
 import { medicalApi } from "../../services/api/medical";
 import { download } from "../../services/download";
@@ -10,6 +10,7 @@ import { useToast } from "../../contexts/ToastContext";
 import { ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, Pager } from "../../components/ui";
 import { DocumentUpload } from "../../components/DocumentUpload";
 import { FilePreview } from "../../components/FilePreview";
+import { StepperInput } from "../../components/StepperInput";
 import { PrescriptionCard } from "../patient/MyHealth";
 import { ADDENDUM_FIELD, DOCUMENT_CATEGORY, HISTORY_CATEGORY, ROLE } from "../../i18n/labels";
 import type { AddendumField, Consultation, ConsultationInput, HistoryCategory, HistoryEntry, HistoryStatus, MedicalDocument, PrescriptionItem } from "../../types/domain";
@@ -252,12 +253,28 @@ function ConsultationRevisions({ c, onClose }: { c: Consultation; onClose: () =>
 const emptyItem = (): PrescriptionItem => ({ medication: "", dosage: "", frequency: "", duration: "", instructions: "" });
 
 /** Separate prescription form on an existing consultation (author only): 1–30 items, duration as text ("7 jours"). */
-function PrescriptionForm({ c, onClose, onSaved }: { c: Consultation; onClose: () => void; onSaved: () => void }) {
+export function PrescriptionForm({ c, onClose, onSaved }: { c: Consultation; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
   const [items, setItems] = useState<PrescriptionItem[]>([emptyItem()]);
+  // Stable keys, so removing an entry never moves typed text into another one.
+  const [keys, setKeys] = useState<number[]>([0]);
+  const nextKey = useRef(1);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [focusLast, setFocusLast] = useState(false);
   const [busy, setBusy] = useState(false);
   const valid = items.length > 0 && items.length <= 30 && items.every((i) => i.medication.trim());
   const set = (i: number, k: keyof PrescriptionItem, v: string) => setItems(items.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+  const add = () => { setItems([...items, emptyItem()]); setKeys([...keys, nextKey.current++]); setFocusLast(true); };
+  const remove = (i: number) => { setItems(items.filter((_, j) => j !== i)); setKeys(keys.filter((_, j) => j !== i)); };
+  // OBS-20: a new entry appears right where the doctor is working, with the cursor in its first field.
+  useEffect(() => {
+    if (!focusLast) return;
+    setFocusLast(false);
+    const inputs = listRef.current?.querySelectorAll<HTMLInputElement>("[data-rx-medication]");
+    const last = inputs?.[inputs.length - 1];
+    last?.focus();
+    last?.closest(".rx-item")?.scrollIntoView?.({ block: "nearest" });
+  }, [focusLast]);
   async function save() {
     setBusy(true);
     const clean = items.map((i) => ({ medication: i.medication.trim(), dosage: i.dosage?.trim() || null, frequency: i.frequency?.trim() || null, duration: i.duration?.trim() || null, instructions: i.instructions?.trim() || null }));
@@ -275,18 +292,26 @@ function PrescriptionForm({ c, onClose, onSaved }: { c: Consultation; onClose: (
     <Modal title={`Ordonnance · consultation du ${fmtDate(c.consultedAt)}`} wide onClose={onClose} footer={
       <><span className="small muted" style={{ marginRight: "auto" }}>{items.length} médicament{items.length > 1 ? "s" : ""} (30 max.)</span><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" onClick={save} disabled={busy || !valid}>{busy && <span className="spinner" />}Enregistrer l'ordonnance</button></>
     }>
-      <div className="form">
+      <div className="form" ref={listRef}>
         {items.map((it, i) => (
-          <div key={i} className="rx-line">
-            <Field label="Médicament"><input maxLength={200} value={it.medication} onChange={(e) => set(i, "medication", e.target.value)} /></Field>
-            <Field label="Dosage"><input maxLength={200} value={it.dosage ?? ""} onChange={(e) => set(i, "dosage", e.target.value)} placeholder="500 mg" /></Field>
-            <Field label="Fréquence"><input maxLength={200} value={it.frequency ?? ""} onChange={(e) => set(i, "frequency", e.target.value)} placeholder="2 fois par jour" /></Field>
-            <Field label="Durée"><input maxLength={200} value={it.duration ?? ""} onChange={(e) => set(i, "duration", e.target.value)} placeholder="7 jours" /></Field>
-            <Field label="Instructions"><input maxLength={1000} value={it.instructions ?? ""} onChange={(e) => set(i, "instructions", e.target.value)} /></Field>
-            <button className="iconbtn" onClick={() => setItems(items.filter((_, j) => j !== i))} disabled={items.length === 1} aria-label="Retirer"><Trash2 size={15} /></button>
-          </div>
+          <section key={keys[i]} className="rx-item" aria-label={`Médicament ${i + 1}`} data-testid="rx-item">
+            <div className="rx-item-head">
+              <span className="rx-num" aria-hidden="true">{i + 1}</span>
+              <b>Médicament {i + 1}</b>
+              <div className="spacer" />
+              <button type="button" className="btn ghost small" onClick={() => remove(i)} disabled={items.length === 1} aria-label={`Retirer le médicament ${i + 1}`}><Trash2 size={14} /> Retirer</button>
+            </div>
+            <Field label="Nom du médicament"><input maxLength={200} value={it.medication} onChange={(e) => set(i, "medication", e.target.value)} placeholder="Ex. Paracétamol" data-rx-medication /></Field>
+            <div className="rx-dose-grid">
+              <StepperInput label="Dosage" kind="dosage" value={it.dosage ?? ""} onChange={(v) => set(i, "dosage", v)} placeholder="500 mg" />
+              <StepperInput label="Fréquence" kind="frequency" value={it.frequency ?? ""} onChange={(v) => set(i, "frequency", v)} placeholder="2 fois par jour" />
+              <StepperInput label="Durée" kind="duration" value={it.duration ?? ""} onChange={(v) => set(i, "duration", v)} placeholder="7 jours" />
+            </div>
+            <Field label="Instructions (facultatif)"><input maxLength={1000} value={it.instructions ?? ""} onChange={(e) => set(i, "instructions", e.target.value)} placeholder="Ex. après les repas" /></Field>
+          </section>
         ))}
-        <button className="btn ghost small" style={{ alignSelf: "flex-start" }} onClick={() => setItems([...items, emptyItem()])} disabled={items.length >= 30}><Plus size={14} /> Ajouter un médicament</button>
+        <button type="button" className="btn secondary add-row" onClick={add} disabled={items.length >= 30}><Plus size={15} /> Ajouter un médicament</button>
+        <p className="small muted" style={{ margin: 0 }}>Dosage, fréquence et durée se saisissent librement ; les boutons − / + et les flèches du clavier changent le nombre au début du texte.</p>
       </div>
     </Modal>
   );

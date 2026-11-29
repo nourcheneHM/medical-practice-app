@@ -7,6 +7,7 @@ import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
 import { Field } from "../../components/ui";
 import { PasswordField } from "../../components/forms";
+import { BirthDateField } from "../../components/BirthDateField";
 import { isValidE164, nameProblem, passwordProblem, toE164, todayKey } from "../../utils/format";
 
 type Form = { firstName: string; lastName: string; email: string; birthDate: string; phone: string; password: string; consent: boolean };
@@ -72,7 +73,7 @@ export function Register() {
     );
   }
 
-  const input = (k: "firstName" | "lastName" | "email" | "birthDate" | "phone", props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+  const input = (k: "firstName" | "lastName" | "email" | "phone", props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
     <input value={form[k]} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errors[k]} {...props} />
   );
 
@@ -90,7 +91,7 @@ export function Register() {
         </div>
         <Field label="Adresse e-mail" error={errors.email}>{input("email", { type: "email", autoComplete: "email" })}</Field>
         <div className="form-grid">
-          <Field label="Date de naissance" error={errors.birthDate}>{input("birthDate", { type: "date", min: "1900-01-01", max: todayKey() })}</Field>
+          <BirthDateField value={form.birthDate} onChange={(v) => set("birthDate", v)} error={errors.birthDate} />
           <Field label="Téléphone (facultatif)" error={errors.phone}>{input("phone", { type: "tel", autoComplete: "tel", placeholder: "+216 20 123 456" })}</Field>
         </div>
         <PasswordField label="Mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={errors.password}
