@@ -10,7 +10,7 @@ import { useToast } from "../../contexts/ToastContext";
 import { useDocumentTitle } from "../../hooks/useAsync";
 import { Field, KeyValue, PageHeader } from "../../components/ui";
 import { PhoneVerification } from "../../components/PhoneVerification";
-import { LogoutAction, PasswordField, PasswordMatch } from "../../components/forms";
+import { LogoutAction, PasswordField, PasswordMatch, PasswordRules } from "../../components/forms";
 import { PhoneNumbersHelp } from "../../components/PhoneNumbers";
 import { ROLE } from "../../i18n/labels";
 import { fmtDate, isValidE164, nameProblem, passwordProblem, toE164 } from "../../utils/format";
@@ -124,6 +124,9 @@ export function ChangePassword({ forced = false }: { forced?: boolean }) {
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [changed, setChanged] = useState(false);
+  // the forced screen stays forced for its success panel, even after refresh() cleared mustChangePassword
+  const [wasForced] = useState(forced);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -140,8 +143,8 @@ export function ChangePassword({ forced = false }: { forced?: boolean }) {
       replaceToken(r.accessToken, r.expiresAt);
       await refresh();
       setCurrent(""); setNext(""); setConfirm("");
-      toast("Mot de passe changé. Vos autres sessions ont été fermées.");
-      if (forced && user) navigate(homeFor(user.role), { replace: true });
+      setErrors({});
+      setChanged(true);   // OBS-14: a clear success panel; the session behaviour is OBS-15's, unchanged
     } catch (err) {
       if (err instanceof ApiError && err.code === "INVALID_CURRENT_PASSWORD") setErrors({ currentPassword: messageFor(err) });
       else if (err instanceof ApiError && Object.keys(err.fieldErrors).length) setErrors(err.fieldErrors);
@@ -151,13 +154,28 @@ export function ChangePassword({ forced = false }: { forced?: boolean }) {
     }
   }
 
+  if (changed) {
+    return (
+      <div className="card pad form" data-testid="password-changed">
+        <h2><KeyRound size={17} /> Mot de passe changé</h2>
+        <div className="alert ok" role="status">
+          <ShieldCheck size={16} />
+          <div>Votre mot de passe a été changé. Vos autres sessions ont été fermées ; celle-ci reste ouverte. Utilisez le nouveau mot de passe à votre prochaine connexion.</div>
+        </div>
+        {wasForced && user
+          ? <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => navigate(homeFor(user.role), { replace: true })}>Continuer</button>
+          : <button className="btn secondary" style={{ alignSelf: "flex-start" }} onClick={() => setChanged(false)}>Changer à nouveau</button>}
+      </div>
+    );
+  }
+
   return (
     <form className="card pad form" onSubmit={submit} noValidate>
       <h2><KeyRound size={17} /> {forced ? "Choisissez un nouveau mot de passe" : "Mot de passe"}</h2>
       {forced && <div className="alert warn">Pour des raisons de sécurité, vous devez changer votre mot de passe avant de continuer.</div>}
       <PasswordField label="Mot de passe actuel" error={errors.currentPassword} autoComplete="current-password" value={current} onChange={setCurrent} />
       <PasswordField label="Nouveau mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={errors.newPassword}
-        autoComplete="new-password" value={next} onChange={setNext} />
+        autoComplete="new-password" value={next} onChange={setNext} footer={<PasswordRules password={next} current={current} />} />
       <PasswordField label="Confirmez le nouveau mot de passe" error={errors.confirm} autoComplete="new-password" value={confirm} onChange={setConfirm}
         footer={<PasswordMatch password={next} confirm={confirm} />} />
       <button className="btn" disabled={busy || !current || !next || !confirm} data-testid="change-password">{busy && <span className="spinner" />}Changer le mot de passe</button>
