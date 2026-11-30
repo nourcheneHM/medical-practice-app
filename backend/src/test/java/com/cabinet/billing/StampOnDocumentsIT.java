@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.within;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.cabinet.support.BillingTestSupport;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 
 /**
@@ -194,20 +196,41 @@ class StampOnDocumentsIT extends BillingTestSupport {
     void theStampNeverCoversContentEvenWhenThePageIsAlmostFull() throws Exception {
         uploadStamp(png(200, 300, true));   // taller than wide: limited by the 30 mm height
         UUID item = item("Acte", "1.000");
-        List<Integer> pagesSeen = new ArrayList<>();
-        for (int lines : List.of(26, 30, 34, 38, 42)) {
-            StringBuilder json = new StringBuilder("[");
-            for (int i = 0; i < lines; i++) {
-                json.append(i == 0 ? "" : ",").append(line(item, 1));
+        // The practice settings are shared by all tests: run with a long footer (which may itself spill onto a new page,
+        // the stamp must then follow it), then without one, and put the original settings back.
+        String original = mvc.perform(authed(get("/api/v1/settings"), admin)).andReturn().getResponse().getContentAsString();
+        try {
+            for (String footer : List.of("Pied de page ligne 1\nligne 2\nligne 3\nligne 4\nligne 5\nligne 6", "")) {
+                saveSettings(original, footer);
+                List<Integer> pagesSeen = new ArrayList<>();
+                for (int lines : List.of(24, 28, 32, 36, 40, 44)) {
+                    StringBuilder json = new StringBuilder("[");
+                    for (int i = 0; i < lines; i++) {
+                        json.append(i == 0 ? "" : ",").append(line(item, 1));
+                    }
+                    UUID invoice = draft(completedAppointment(patientProfile()), json.append("]").toString());
+                    issue(invoice).andExpect(status().isOk());
+                    Layout layout = PdfInspector.inspect(invoicePdf(invoice));
+                    DrawnImage img = checkStamp(layout, 200, 300);
+                    assertThat(img.h()).isCloseTo(MAX_H, within(0.01f));
+                    if (!footer.isEmpty()) {
+                        assertThat(text(invoicePdf(invoice))).contains("ligne 6");
+                    }
+                    pagesSeen.add(layout.pages());
+                }
+                // at least one of these lengths pushed the stamp to a new page, and it still covered nothing
+                assertThat(pagesSeen).as("footer '%s'", footer).contains(1, 2);
             }
-            UUID invoice = draft(completedAppointment(patientProfile()), json.append("]").toString());
-            issue(invoice).andExpect(status().isOk());
-            Layout layout = PdfInspector.inspect(invoicePdf(invoice));
-            DrawnImage img = checkStamp(layout, 200, 300);
-            assertThat(img.h()).isCloseTo(MAX_H, within(0.01f));
-            pagesSeen.add(layout.pages());
+        } finally {
+            mvc.perform(authed(put("/api/v1/settings"), admin).contentType(MediaType.APPLICATION_JSON).content(original))
+                    .andExpect(status().isOk());
         }
-        // at least one of these lengths pushed the stamp to a new page, and it still covered nothing
-        assertThat(pagesSeen).contains(1, 2);
+    }
+
+    private void saveSettings(String originalJson, String footer) throws Exception {
+        String body = originalJson.replaceAll("\"invoiceFooter\"\\s*:\\s*(null|\"(\\\\.|[^\"\\\\])*\")",
+                "\"invoiceFooter\":" + (footer.isEmpty() ? "null" : "\"" + footer.replace("\n", "\\n") + "\""));
+        mvc.perform(authed(put("/api/v1/settings"), admin).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk());
     }
 }

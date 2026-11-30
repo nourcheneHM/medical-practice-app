@@ -237,8 +237,11 @@ Browser (manual, by the tester):
     proportions kept;
   - tests check, with PDFBox, its pixel size, its ratio, the margins, the page and that no glyph overlaps it, including
     invoices long enough to push it to a new page.
-- **Placement detail:** on invoices the stamp comes right after the total, before the footer text (D8 "after the
-  totals"); on receipts, after the amounts and any correction note.
+- **Placement detail:** the stamp is drawn after **all** the content: after the total, the footer text and the
+  cancellation note on invoices; after the amounts and any correction note on receipts. So it is always on the last
+  page (D8), even when a long footer spills onto a new page. It comes before the watermark, so a page the stamp opens
+  is watermarked too. (A first version drew it before the footer; the full test suite caught the stamp landing on
+  page 1 of 2, and the test now always runs with a long footer.)
 - **Multipart limit:** the global multipart limit (11 MB, for medical documents) is unchanged. The 512 KB limit is
   enforced by the service (413 `STAMP_FILE_TOO_LARGE`) instead of a per-endpoint multipart limit, which Spring does not
   offer simply.

@@ -95,9 +95,6 @@ public class BillingPdfService {
         }
         page.rule();
         page.columns(BOLD, 11, "Total", "", "", Money.displayTnd(inv.total()));
-        if (!isDraft) {
-            stampOf(inv.stampId()).ifPresent(page::stamp);   // OBS-30: the version frozen at issue; never on a draft
-        }
         String footer = isDraft ? draft.invoiceFooter() : inv.invoiceFooter();
         if (footer != null && !footer.isBlank()) {
             page.gap(24);
@@ -105,12 +102,20 @@ public class BillingPdfService {
                 page.wrapped(text, REGULAR, 9);
             }
         }
-        if (isDraft) {
-            page.watermark("BROUILLON");
-        } else if (inv.status() == InvoiceStatus.CANCELLED) {
-            page.watermark("ANNULÉE");
+        boolean cancelled = !isDraft && inv.status() == InvoiceStatus.CANCELLED;
+        if (cancelled) {
             page.gap(14);
             page.line("Facture annulée le " + date(inv.cancelledAt()), BOLD, 11);
+        }
+        // OBS-30: after all the content, so the stamp is on the last page and covers nothing; before the watermark,
+        // so a page the stamp opens is watermarked too. The version frozen at issue; never on a draft.
+        if (!isDraft) {
+            stampOf(inv.stampId()).ifPresent(page::stamp);
+        }
+        if (isDraft) {
+            page.watermark("BROUILLON");
+        } else if (cancelled) {
+            page.watermark("ANNULÉE");
         }
         // payments never change the invoice PDF (ISSUED and PAID give the same bytes); cancellation adds its mark
         return page.save(isDraft ? "draft-" + inv.id()

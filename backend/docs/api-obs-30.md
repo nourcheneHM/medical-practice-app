@@ -40,7 +40,8 @@ by the service, which answers `413 STAMP_FILE_TOO_LARGE`.
 
 ## In the PDFs
 
-- The stamp is drawn on the last page, right-aligned, below the totals (invoice) or the amounts (receipt).
+- The stamp is drawn on the last page, right-aligned, after all the content: the total, the footer and any
+  cancellation note on an invoice; the amounts and any correction note on a receipt.
 - It fits within 45 × 30 mm, with its proportions kept.
 - It is placed in the normal flow of the page, so it never covers text. A new page starts when the current one is too
   full.

@@ -488,4 +488,4 @@ a test-mode demonstration only. See "Phase 6" below.
 * **Implementation choices:**
   * an advisory lock serialises stamp changes;
   * the 512 KB limit is checked by the service, while the global multipart limit stays 11 MB;
-  * on invoices the stamp sits after the total, before the footer.
+  * the stamp comes after all the content (total, footer, cancellation note), so it is always on the last page.
