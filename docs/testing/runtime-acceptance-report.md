@@ -20,6 +20,7 @@ Status: **PASS** (observed as expected) · **FAIL** (observed, not as expected) 
 |---|---|---|---|---|
 | 0. Environment | 6 | 0 | 0 | 0 |
 | 1–11. Functional | 54 | 0 | 0 | 0 |
+| 12. Follow-up: remaining observations (30 Nov. 2026) | 6 | 0 | 0 | 4 |
 
 ## Final acceptance summary
 
@@ -238,6 +239,23 @@ It did not cover other browsers, the Docker Compose deployment, load or performa
 - **Nadia:** still pending and unlinked; her request is unchanged.
 - **Not traced by the system (tester-only evidence):** logins and lockout refusals, the unknown-e-mail message, the role redirects, the refused patient invoice addresses, the admin's enable/disable actions.
 - **Data left as found:** the checks changed nothing. The Stripe-test records are unchanged.
+
+## 12. Follow-up acceptance: remaining observations (30 Nov. 2026)
+
+Browser checks of the work merged into `main` as `004dd8f` (OBS-05, OBS-08, OBS-09, OBS-14, OBS-18, OBS-19, with the review fixes M1, L1–L3). On 30 Nov. 2026 the tester ran six checks covering **OBS-09/18 and OBS-14/15 only**; all six passed. Results are as reported by the tester; no step-by-step notes were provided and no database check was made for this follow-up. The other areas of that merge have **not** been browser-tested yet. Sections 0–11 above are unchanged.
+
+| ID | Check | Status | Evidence / notes |
+|---|---|---|---|
+| FU-01 | Reused password-reset link (OBS-09/18) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-02 | Expired staff set-up link (OBS-09/18) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-03 | Link verification failure and « Réessayer » (OBS-09/18, review M1) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-04 | Live password-rules checklist, including Unicode cases (OBS-14, review L2) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-05 | Successful normal password change (OBS-14; OBS-15 session behaviour) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-06 | Forced password change (OBS-14; OBS-15 session behaviour) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-07 | Doctor specialty: suggestions, free text, a doctor editing their own specialty (OBS-05) | NOT TESTED | Not browser-tested yet |
+| FU-08 | Patient linking confirmation with side-by-side comparison (OBS-19) | NOT TESTED | Not browser-tested yet |
+| FU-09 | Role change recorded in « Journal d'audit » (OBS-08) | NOT TESTED | Not browser-tested yet |
+| FU-10 | Assignment picker and list without e-mail (OBS-19) | NOT TESTED | Not browser-tested yet |
 
 ---
 
