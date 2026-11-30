@@ -8,6 +8,9 @@ import { passwordRules } from "../components/forms";
 import { Account, ChangePassword } from "../pages/account/Account";
 import { COMMON_SPECIALTIES, SpecialtyField, specialtySuggestions } from "../components/SpecialtyField";
 import { LinkComparison, PatientLinks } from "../pages/admin/PatientAdmin";
+import { AuditLog } from "../pages/admin/AdminPages";
+import { RoleChangeSummary } from "../pages/admin/Users";
+import { AUDIT_TARGET } from "../i18n/labels";
 import { getSession, setSession } from "../services/session";
 import type { User } from "../types/domain";
 import { ResetPassword } from "../pages/public/AccountPages";
@@ -319,5 +322,20 @@ describe("A4: confirmation before linking a patient account (OBS-19)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Rattacher au dossier P-000003" }));
     await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Rattacher ce compte à ce dossier ?" })).toBeNull());
     expect(screen.getByRole("dialog", { name: /Rattacher le compte de Lina Testeur/ })).toBeTruthy();
+  });
+});
+
+describe("B2: role changes in the audit log (OBS-08)", () => {
+  it("the audit log offers and names the new item; the role dialog says the change is recorded", async () => {
+    expect(AUDIT_TARGET.USER_ROLE).toBe("Rôle utilisateur");
+    login({ ...base, id: "a1", role: "ADMIN" });
+    vi.stubGlobal("fetch", vi.fn((url: string) => json(String(url).includes("/audit")
+      ? { content: [{ id: 1, occurredAt: "2026-11-30T10:00:00Z", actorId: "a1", actorRole: "ADMIN", action: "UPDATE", targetType: "USER_ROLE", targetId: "s1", patientId: null }], page: 0, size: 50, totalElements: 1 }
+      : base)));
+    render(<MemoryRouter><ToastProvider><AuditLog /></ToastProvider></MemoryRouter>);
+    expect(within(screen.getByLabelText("Élément")).getByRole("option", { name: "Rôle utilisateur" })).toBeTruthy();
+    expect(await screen.findByText("Rôle utilisateur", { selector: "td, td *" })).toBeTruthy();
+    render(<RoleChangeSummary user={{ ...base, id: "s1" }} to="DOCTOR" />);
+    expect(screen.getByTestId("role-change-summary").textContent).toContain("enregistré dans le journal d'audit");
   });
 });

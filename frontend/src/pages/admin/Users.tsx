@@ -130,7 +130,8 @@ export function Users() {
 
 /** OBS-29: who, from which role to which role, and what the change does (rules of the backend and of Phase 1). */
 export function RoleChangeSummary({ user, to }: { user: User; to: StaffRole }) {
-  const effects: string[] = ["Les nouveaux droits s'appliquent dès sa prochaine action ; ses sessions en cours restent ouvertes."];
+  const effects: string[] = ["Les nouveaux droits s'appliquent dès sa prochaine action ; ses sessions en cours restent ouvertes.",
+    "Le changement est enregistré dans le journal d'audit (qui, quand, quel compte)."];
   if (to === "DOCTOR") effects.push("Un profil médecin est créé s'il n'existe pas ; il s'ouvre ensuite pour régler spécialité et durée des rendez-vous.");
   if (user.role === "DOCTOR") effects.push("La personne perd l'accès aux dossiers médicaux et à l'agenda médecin. Ses rendez-vous et ses écrits restent enregistrés.");
   if (to === "ADMIN") effects.push("La personne pourra gérer les comptes, les rôles et les paramètres du cabinet (sans accès aux dossiers médicaux).");
