@@ -20,6 +20,8 @@ export const authApi = {
   resendVerification: (email: string) => http<void>("/auth/resend-verification", { body: { email }, auth: false }),
   forgotPassword: (email: string) => http<void>("/auth/forgot-password", { body: { email }, auth: false }),
   resetPassword: (token: string, newPassword: string) => http<void>("/auth/reset-password", { body: { token, newPassword }, auth: false }),
+  /** OBS-09/18: 204 if the link would be accepted now, 400 INVALID_TOKEN otherwise; the link is not consumed. */
+  checkResetLink: (token: string) => http<void>("/auth/reset-password/check", { body: { token }, auth: false }),
   /** Firebase ID token of the account phone, sent within 5 minutes with the user's Bearer token. */
   verifyPhone: (idToken: string) => http<{ phone: string; phoneVerified: boolean }>("/auth/phone/verify", { body: { idToken } }),
 };

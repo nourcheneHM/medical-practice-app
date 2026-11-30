@@ -145,9 +145,24 @@ export function ResetPassword() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [state, setState] = useState<"form" | "invalid" | "done">(token.trim() ? "form" : "invalid");
+  const [state, setState] = useState<"checking" | "form" | "invalid" | "done">(token.trim() ? "checking" : "invalid");
+  const [checkUnavailable, setCheckUnavailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const problem = password ? passwordProblem(password) : null;
+  const checked = useRef(false);
+
+  // OBS-09/18: the link is checked as the page opens (without being used), so the form only appears for a usable link.
+  // If the check itself cannot run (network, server), the form is shown anyway: submitting checks the link again.
+  useEffect(() => {
+    if (!token.trim() || checked.current) return;
+    checked.current = true;
+    authApi.checkResetLink(token)
+      .then(() => setState("form"))
+      .catch((err) => {
+        if (err instanceof ApiError && err.code === "INVALID_TOKEN") setState("invalid");
+        else { setCheckUnavailable(true); setState("form"); }
+      });
+  }, [token]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -177,10 +192,12 @@ export function ResetPassword() {
             <Link className="btn" to="/login">Se connecter</Link>
           </>
         )}
+        {state === "checking" && <p className="muted" role="status"><span className="spinner" /> Vérification du lien…</p>}
         {state === "invalid" && <InvalidLinkPanel setup={setup} />}
         {state === "form" && (
           <>
             {setup && <p className="muted">Bienvenue ! Choisissez le mot de passe de votre compte professionnel.</p>}
+            {checkUnavailable && <div className="alert info">Le lien n'a pas pu être vérifié pour l'instant ; il le sera à l'enregistrement.</div>}
             {error && <div className="alert bad" role="alert">{error}</div>}
             <PasswordField label="Nouveau mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={problem ?? undefined}
               autoComplete="new-password" value={password} onChange={setPassword} />

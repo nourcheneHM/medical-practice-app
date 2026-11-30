@@ -35,10 +35,22 @@ describe("A1: set-up and reset link states (OBS-09, OBS-18)", () => {
     expect(screen.getByRole("link", { name: "Se connecter" }).getAttribute("href")).toBe("/login");
   });
 
+  /** /reset-password/check answers `check()`, /reset-password answers `reset()`; every call is recorded. */
+  function route(check: () => Promise<Response>, reset: () => Promise<Response>) {
+    const calls: { url: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+      calls.push({ url: String(url), body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      return String(url).endsWith("/reset-password/check") ? check() : reset();
+    }));
+    return calls;
+  }
+  const noContent = () => Promise.resolve(new Response(null, { status: 204 }));
+  const invalid = () => json({ status: 400, code: "INVALID_TOKEN" }, 400);
+
   it("a link refused at submission replaces the form; the set-up wording explains how to get a new link", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => json({ status: 400, code: "INVALID_TOKEN" }, 400)));
+    route(noContent, invalid);
     mountReset("?token=used&setup=1");
-    await userEvent.type(screen.getByLabelText("Nouveau mot de passe"), "Abcdefgh12");
+    await userEvent.type(await screen.findByLabelText("Nouveau mot de passe"), "Abcdefgh12");
     await userEvent.type(screen.getByLabelText("Confirmez le mot de passe"), "Abcdefgh12");
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     expect(await screen.findByTestId("invalid-link")).toBeTruthy();
@@ -48,16 +60,44 @@ describe("A1: set-up and reset link states (OBS-09, OBS-18)", () => {
 
   it("other errors keep the form with their message; a valid link still succeeds", async () => {
     let answer = () => json({ status: 400, code: "VALIDATION_FAILED", errors: [{ field: "newPassword", message: "trop faible" }] }, 400);
-    vi.stubGlobal("fetch", vi.fn(() => answer()));
+    route(noContent, () => answer());
     mountReset("?token=fresh");
-    await userEvent.type(screen.getByLabelText("Nouveau mot de passe"), "Abcdefgh12");
+    await userEvent.type(await screen.findByLabelText("Nouveau mot de passe"), "Abcdefgh12");
     await userEvent.type(screen.getByLabelText("Confirmez le mot de passe"), "Abcdefgh12");
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     expect((await screen.findByRole("alert")).textContent).toBe("trop faible");
     expect(screen.getByLabelText("Nouveau mot de passe")).toBeTruthy();
-    answer = () => Promise.resolve(new Response(null, { status: 204 }));
+    answer = noContent;
     await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     expect(await screen.findByText(/Vous avez été déconnecté de tous vos appareils/)).toBeTruthy();
+  });
+
+  it("B1: the link is checked when the page opens; an unusable link never shows the form", async () => {
+    const calls = route(invalid, noContent);
+    mountReset("?token=used");
+    expect(screen.getByRole("status").textContent).toContain("Vérification du lien");
+    expect(await screen.findByTestId("invalid-link")).toBeTruthy();
+    expect(screen.queryByLabelText("Nouveau mot de passe")).toBeNull();
+    expect(calls).toEqual([{ url: expect.stringMatching(/\/api\/v1\/auth\/reset-password\/check$/), body: { token: "used" } }]);
+  });
+
+  it("B1: a usable link shows the form after the check, which is made once and consumes nothing", async () => {
+    const calls = route(noContent, noContent);
+    mountReset("?token=fresh&setup=1");
+    expect(await screen.findByLabelText("Nouveau mot de passe")).toBeTruthy();
+    expect(screen.getByText(/Bienvenue/)).toBeTruthy();
+    expect(calls.filter((c) => c.url.endsWith("/check"))).toHaveLength(1);
+    expect(calls.some((c) => c.url.endsWith("/reset-password"))).toBe(false);
+  });
+
+  it("B1: if the check cannot run, the form is shown and the link is verified at submission", async () => {
+    route(() => Promise.reject(new TypeError("Failed to fetch")), invalid);
+    mountReset("?token=maybe");
+    expect(await screen.findByText(/n'a pas pu être vérifié pour l'instant/)).toBeTruthy();
+    await userEvent.type(screen.getByLabelText("Nouveau mot de passe"), "Abcdefgh12");
+    await userEvent.type(screen.getByLabelText("Confirmez le mot de passe"), "Abcdefgh12");
+    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByTestId("invalid-link")).toBeTruthy();
   });
 });
 
