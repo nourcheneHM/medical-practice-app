@@ -36,7 +36,8 @@ public class SecurityConfig {
             "/api/v1/auth/resend-verification",
             "/api/v1/auth/login",
             "/api/v1/auth/forgot-password",
-            "/api/v1/auth/reset-password"};
+            "/api/v1/auth/reset-password",
+            "/api/v1/auth/reset-password/check"};   // OBS-09/18: link check, no login (the token is the credential)
 
     /** Stripe webhook endpoint (Phase 6), verified by signature in StripeWebhookController. */
     public static final String STRIPE_WEBHOOK = "/api/v1/payments/stripe/webhook";
