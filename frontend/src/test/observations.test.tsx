@@ -398,6 +398,7 @@ describe("batch 5: staff edit screen (OBS-06, OBS-07)", () => {
       const method = init?.method ?? "GET";
       calls.push({ url: String(url), method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       if (String(url).includes("/doctors/") && method === "PUT" && failDoctorPut) return json({ status: 400, code: "VALIDATION_FAILED", errors: [] }, 400);
+      if (String(url).endsWith("/doctors")) return json([doctorProfile]);   // the specialty suggestions (OBS-05)
       if (String(url).includes("/doctors/")) return json(doctorProfile);
       return json(doctorUser);
     }));

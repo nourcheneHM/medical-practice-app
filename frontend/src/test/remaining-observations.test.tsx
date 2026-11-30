@@ -5,7 +5,8 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "../contexts/AuthContext";
 import { ToastProvider } from "../contexts/ToastContext";
 import { passwordRules } from "../components/forms";
-import { ChangePassword } from "../pages/account/Account";
+import { Account, ChangePassword } from "../pages/account/Account";
+import { COMMON_SPECIALTIES, SpecialtyField, specialtySuggestions } from "../components/SpecialtyField";
 import { getSession, setSession } from "../services/session";
 import type { User } from "../types/domain";
 import { ResetPassword } from "../pages/public/AccountPages";
@@ -141,5 +142,71 @@ describe("A2: password change (OBS-14; OBS-15 session behaviour unchanged)", () 
     expect(await screen.findByTestId("password-changed")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Continuer" }));
     expect(await screen.findByText("Espace professionnel")).toBeTruthy();
+  });
+});
+
+describe("A3: specialty suggestions and the doctor's own specialty (OBS-05)", () => {
+  const doctorUser: User = { ...base, id: "d1", firstName: "Amine", role: "DOCTOR" };
+  const inUse = [
+    { id: "d1", firstName: "Amine", lastName: "Testeur", specialty: "cardiologie", appointmentDurationMinutes: 30 },
+    { id: "d2", firstName: "Sami", lastName: "Testeur", specialty: "Médecine du sport", appointmentDurationMinutes: 20 },
+    { id: "d3", firstName: "Lina", lastName: "Testeur", specialty: null, appointmentDurationMinutes: 30 },
+  ];
+
+  it("merges the common list with the specialties in use, without duplicates, sorted", () => {
+    const list = specialtySuggestions(["cardiologie", " Médecine du sport ", "MEDECINE GENERALE", "", null, "Médecine du sport"]);
+    expect(list).toContain("Cardiologie");                 // the common spelling wins
+    expect(list).not.toContain("cardiologie");
+    expect(list).not.toContain("MEDECINE GENERALE");       // same as « Médecine générale », accents and case ignored
+    expect(list.filter((s) => s === "Médecine du sport")).toHaveLength(1);
+    expect(list).toHaveLength(COMMON_SPECIALTIES.length + 1);
+    expect([...list]).toEqual([...list].sort((a, b) => a.localeCompare(b, "fr")));
+  });
+
+  it("the field offers the suggestions but accepts free text up to 100 characters", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => json(inUse)));
+    login();
+    const onChange = vi.fn();
+    render(<SpecialtyField value="" onChange={onChange} />);
+    const options = async () => [...(await screen.findByTestId("specialty-suggestions")).querySelectorAll("option")].map((o) => o.getAttribute("value"));
+    await vi.waitFor(async () => expect(await options()).toContain("Médecine du sport"));
+    const input = screen.getByTestId("specialty-input") as HTMLInputElement;
+    expect(input.getAttribute("list")).toBe(screen.getByTestId("specialty-suggestions").id);
+    expect(input.maxLength).toBe(100);
+    await userEvent.type(input, "Allergologie");
+    expect(onChange).toHaveBeenLastCalledWith("e");   // controlled: each keystroke is reported, nothing is forced
+  });
+
+  it("a doctor edits their own specialty in « Mon compte » with PUT /doctors/me (specialty only)", async () => {
+    login(doctorUser);
+    const calls: { url: string; method: string; body: unknown }[] = [];
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ url: String(url), method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (String(url).endsWith("/doctors/me") && method === "PUT") return json({ ...inUse[0], specialty: "Cardiologie pédiatrique" });
+      if (String(url).endsWith("/doctors/me")) return json(inUse[0]);
+      if (String(url).endsWith("/doctors")) return json(inUse);
+      return json(doctorUser);
+    }));
+    render(<MemoryRouter><AuthProvider><ToastProvider><Account /></ToastProvider></AuthProvider></MemoryRouter>);
+    const input = await screen.findByTestId("specialty-input") as HTMLInputElement;
+    await vi.waitFor(() => expect(input.value).toBe("cardiologie"));
+    expect(screen.getByText(/30 min \(réglée par l'administrateur\)/)).toBeTruthy();
+    expect((screen.getByTestId("save-specialty") as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.clear(input);
+    await userEvent.type(input, "Cardiologie pédiatrique");
+    await userEvent.click(screen.getByTestId("save-specialty"));
+    await vi.waitFor(() => expect(calls.filter((x) => x.method === "PUT")).toHaveLength(1));
+    const put = calls.find((x) => x.method === "PUT")!;
+    expect(put.url).toMatch(/\/doctors\/me$/);
+    expect(put.body).toEqual({ specialty: "Cardiologie pédiatrique" });
+  });
+
+  it("other roles have no « Ma spécialité » card", async () => {
+    login(base);
+    vi.stubGlobal("fetch", vi.fn(() => json(base)));
+    render(<MemoryRouter><AuthProvider><ToastProvider><Account /></ToastProvider></AuthProvider></MemoryRouter>);
+    await screen.findByRole("heading", { name: "Mon compte" });
+    expect(screen.queryByRole("heading", { name: /Ma spécialité/ })).toBeNull();
   });
 });

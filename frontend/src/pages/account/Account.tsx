@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { KeyRound, Pencil, ShieldCheck, Smartphone } from "lucide-react";
+import { KeyRound, Pencil, ShieldCheck, Smartphone, Stethoscope } from "lucide-react";
 import { meApi } from "../../services/api/account";
+import { doctorsApi } from "../../services/api/people";
 import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
 import { replaceToken, updateUser } from "../../services/session";
 import { useAuth, homeFor } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
-import { useDocumentTitle } from "../../hooks/useAsync";
-import { Field, KeyValue, PageHeader } from "../../components/ui";
+import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
+import { ErrorBox, Field, KeyValue, Loading, PageHeader } from "../../components/ui";
+import { SpecialtyField } from "../../components/SpecialtyField";
 import { PhoneVerification } from "../../components/PhoneVerification";
 import { LogoutAction, PasswordField, PasswordMatch, PasswordRules } from "../../components/forms";
 import { PhoneNumbersHelp } from "../../components/PhoneNumbers";
@@ -57,6 +59,7 @@ export function Account() {
               : verifying ? <PhoneVerification phone={user.phone} onVerified={async () => { setVerifying(false); await refresh(); toast("Numéro vérifié."); }} />
               : <button className="btn" onClick={() => setVerifying(true)}><Smartphone size={16} /> Vérifier {user.phone}</button>}
           </div>
+          {user.role === "DOCTOR" && <OwnSpecialty />}
           <ChangePassword />
           {portal && <PhoneNumbersHelp here="account" />}
         </div>
@@ -110,6 +113,49 @@ function ProfileForm({ user, portal, onCancel, onSaved }: { user: User; portal: 
         <button className="btn" disabled={busy}>{busy && <span className="spinner" />}Enregistrer</button>
         <button type="button" className="btn secondary" onClick={onCancel} disabled={busy}>Annuler</button>
       </div>
+    </form>
+  );
+}
+
+/**
+ * OBS-05 (approved C1): a doctor edits their own specialty (PUT /doctors/me, existing endpoint). The appointment duration
+ * is shown but stays an administrator setting.
+ */
+function OwnSpecialty() {
+  const toast = useToast();
+  const me = useAsync(() => doctorsApi.me(), []);
+  const [specialty, setSpecialty] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const value = specialty ?? me.data?.specialty ?? "";
+  const changed = !!me.data && value.trim() !== (me.data.specialty ?? "");
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      me.setData(await doctorsApi.updateMe(value.trim() || null));
+      setSpecialty(null);
+      toast("Spécialité enregistrée.");
+    } catch (err) {
+      setError(messageFor(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="card pad form" onSubmit={save} aria-labelledby="own-specialty">
+      <h2 id="own-specialty"><Stethoscope size={17} /> Ma spécialité</h2>
+      {me.loading && <Loading />}
+      {me.error && <ErrorBox error={me.error} onRetry={me.reload} />}
+      {me.data && (
+        <>
+          {error && <div className="alert bad" role="alert">{error}</div>}
+          <SpecialtyField value={value} onChange={setSpecialty} />
+          <p className="small muted" style={{ margin: 0 }}>Affichée aux patients lors de la prise de rendez-vous. Durée d'un rendez-vous : {me.data.appointmentDurationMinutes} min (réglée par l'administrateur).</p>
+          <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !changed} data-testid="save-specialty">{busy && <span className="spinner" />}Enregistrer</button>
+        </>
+      )}
     </form>
   );
 }

@@ -8,7 +8,8 @@ export const doctorsApi = {
   list: () => http<Doctor[]>("/doctors"),
   get: (id: string) => http<Doctor>(`/doctors/${id}`),
   me: () => http<Doctor>("/doctors/me"),
-  updateMe: (specialty: string) => http<Doctor>("/doctors/me", { method: "PUT", body: { specialty } }),
+  /** DOCTOR: own specialty only (the appointment duration is set by an admin); null or blank clears it. */
+  updateMe: (specialty: string | null) => http<Doctor>("/doctors/me", { method: "PUT", body: { specialty } }),
   /** ADMIN: duration 10–120, multiple of 5. */
   update: (id: string, input: { specialty?: string | null; appointmentDurationMinutes: number }) => http<Doctor>(`/doctors/${id}`, { method: "PUT", body: input }),
   /** DOCTOR: authorized, active patients only. */
