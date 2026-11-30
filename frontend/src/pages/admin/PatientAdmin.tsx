@@ -170,6 +170,8 @@ function ResolveLink({ link, onClose, onDone }: { link: PendingLink; onClose: ()
   const [patient, setPatient] = useState<PatientAdminView | null>(null);
   const [duplicate, setDuplicate] = useState(false);
   const [busy, setBusy] = useState(false);
+  // OBS-19: choosing a file only opens the comparison; nothing is linked before « Rattacher » is confirmed
+  const [confirming, setConfirming] = useState<PatientAdminView | null>(null);
   const missingBirth = link.reason === "MISSING_BIRTH_DATE";
 
   async function linkTo(p: PatientAdminView) {
@@ -177,9 +179,11 @@ function ResolveLink({ link, onClose, onDone }: { link: PendingLink; onClose: ()
     try {
       await adminPeopleApi.link(link.account.userId, p.id);
       toast(`Compte rattaché au dossier ${p.fileNumber}.`);
+      setConfirming(null);
       onDone();
     } catch (e) {
       toast(messageFor(e), true);
+      setConfirming(null);
     } finally {
       setBusy(false);
     }
@@ -206,12 +210,12 @@ function ResolveLink({ link, onClose, onDone }: { link: PendingLink; onClose: ()
           <>
             <h3>Dossiers proches</h3>
             <div className="pick-list">
-              {link.candidates.map((c) => <button key={c.id} type="button" disabled={busy || c.linked} onClick={() => linkTo(c)} data-testid="link-candidate"><PatientLabel p={c} /><span className="small muted">{c.linked ? "déjà rattaché à un autre compte" : c.maskedEmail ?? ""}</span></button>)}
+              {link.candidates.map((c) => <button key={c.id} type="button" disabled={busy || c.linked} onClick={() => setConfirming(c)} data-testid="link-candidate"><PatientLabel p={c} /><span className="small muted">{c.linked ? "déjà rattaché à un autre compte" : c.maskedEmail ?? ""}</span></button>)}
             </div>
           </>
         )}
         <h3>Autre dossier</h3>
-        {patient ? <div className="row"><PatientLabel p={patient} /><button className="btn small" disabled={busy} onClick={() => linkTo(patient)}>Rattacher</button><button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button></div> : <AdminPatientPicker onPick={setPatient} />}
+        {patient ? <div className="row"><PatientLabel p={patient} /><button className="btn small" disabled={busy} onClick={() => setConfirming(patient)}>Rattacher</button><button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button></div> : <AdminPatientPicker onPick={setPatient} />}
         {!missingBirth && (
           <>
             <h3>Aucun dossier ne correspond</h3>
@@ -221,6 +225,47 @@ function ResolveLink({ link, onClose, onDone }: { link: PendingLink; onClose: ()
           </>
         )}
       </div>
+      {confirming && (
+        <ConfirmDialog title="Rattacher ce compte à ce dossier ?" busy={busy} confirmLabel={`Rattacher au dossier ${confirming.fileNumber}`} cancelLabel="Annuler"
+          onCancel={() => setConfirming(null)} onConfirm={() => linkTo(confirming)}
+          message={<LinkComparison account={link.account} file={confirming} />} />
+      )}
     </Modal>
+  );
+}
+
+const comparable = (s: string) => s.trim().normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("fr");
+
+/**
+ * OBS-19: the pending account and the chosen file side by side, with the data the screen already has (name, birth date,
+ * masked e-mail; approved C5 keeps them because they prevent wrong links). The indicators only help the administrator:
+ * the backend still decides whether the link is allowed.
+ */
+export function LinkComparison({ account, file }: { account: PendingLink["account"]; file: PatientAdminView }) {
+  const birth = !account.birthDate ? "missing" : account.birthDate === file.birthDate ? "same" : "different";
+  const names = comparable(account.firstName) === comparable(file.firstName) && comparable(account.lastName) === comparable(file.lastName);
+  return (
+    <div className="stack" style={{ gap: 12 }} data-testid="link-comparison">
+      <div className="compare-grid">
+        <div className="compare-col">
+          <span className="small muted">Compte en attente</span>
+          <b>{account.lastName.toUpperCase()} {account.firstName}</b>
+          <span>né(e) le {account.birthDate ? fmtLocalDate(account.birthDate) : "-"}</span>
+          <span className="small muted">{account.maskedEmail ?? "-"}</span>
+        </div>
+        <div className="compare-col">
+          <FileNumber value={file.fileNumber} />
+          <b>{file.lastName.toUpperCase()} {file.firstName}</b>
+          <span>né(e) le {fmtLocalDate(file.birthDate)}</span>
+          <span className="small muted">{file.maskedEmail ?? "-"}</span>
+        </div>
+      </div>
+      <div className="row small" style={{ gap: 14 }}>
+        <span data-testid="name-match">Nom et prénom : {names ? <span className="chip c-ok">identiques</span> : <span className="chip c-warn">différents</span>}</span>
+        <span data-testid="birth-match">Date de naissance : {birth === "same" ? <span className="chip c-ok">identique</span>
+          : birth === "different" ? <span className="chip c-warn">différente</span> : <span className="chip c-grey">non renseignée sur le compte</span>}</span>
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>Vérifiez qu'il s'agit bien de la même personne : le patient verra ensuite les rendez-vous, factures et documents de ce dossier.</p>
+    </div>
   );
 }

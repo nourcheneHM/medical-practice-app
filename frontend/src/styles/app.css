@@ -367,6 +367,10 @@ table.table { width: 100%; border-collapse: collapse; }
 .stamp-preview { display: grid; place-items: center; min-height: 120px; padding: 10px; border: 1px dashed var(--bd); border-radius: var(--radius-s); background: repeating-conic-gradient(#f3f5f6 0% 25%, #fff 0% 50%) 50% / 16px 16px; }
 .stamp-preview img { max-width: 100%; max-height: 140px; object-fit: contain; }
 @media (max-width: 640px) { .stamp-current { grid-template-columns: minmax(0, 1fr); } }
+/* OBS-19: pending account and patient file side by side before linking. */
+.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.compare-col { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--bd); border-radius: var(--radius-s); min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .compare-grid { grid-template-columns: minmax(0, 1fr); } }
 .role-change { display: flex; align-items: center; gap: 10px; font-size: 15px; }
 .tariff-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .input-suffix { display: flex; align-items: stretch; }

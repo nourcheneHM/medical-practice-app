@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "../contexts/AuthContext";
@@ -7,6 +7,7 @@ import { ToastProvider } from "../contexts/ToastContext";
 import { passwordRules } from "../components/forms";
 import { Account, ChangePassword } from "../pages/account/Account";
 import { COMMON_SPECIALTIES, SpecialtyField, specialtySuggestions } from "../components/SpecialtyField";
+import { LinkComparison, PatientLinks } from "../pages/admin/PatientAdmin";
 import { getSession, setSession } from "../services/session";
 import type { User } from "../types/domain";
 import { ResetPassword } from "../pages/public/AccountPages";
@@ -208,5 +209,75 @@ describe("A3: specialty suggestions and the doctor's own specialty (OBS-05)", ()
     render(<MemoryRouter><AuthProvider><ToastProvider><Account /></ToastProvider></AuthProvider></MemoryRouter>);
     await screen.findByRole("heading", { name: "Mon compte" });
     expect(screen.queryByRole("heading", { name: /Ma spécialité/ })).toBeNull();
+  });
+});
+
+describe("A4: confirmation before linking a patient account (OBS-19)", () => {
+  const admin: User = { ...base, id: "a1", firstName: "Admin", role: "ADMIN" };
+  const account = { userId: "u9", firstName: "Lina", lastName: "Testeur", birthDate: "1991-05-06", maskedEmail: "p***@test.local" };
+  const candidate = { id: "f3", fileNumber: "P-000003", firstName: "Lina", lastName: "TESTEUR", birthDate: "1991-05-06", maskedEmail: "l***@test.local", active: true, linked: false };
+  const other = { ...candidate, id: "f7", fileNumber: "P-000007", firstName: "Léna", birthDate: "1990-01-01" };
+  let calls: { url: string; method: string; body: unknown }[];
+  let linkAnswer: () => Promise<Response>;
+
+  beforeEach(() => {
+    login(admin);
+    calls = [];
+    linkAnswer = () => json(candidate);
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      calls.push({ url: String(url), method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (String(url).includes("/patient-links/u9/link")) return linkAnswer();
+      if (String(url).includes("/patient-links")) return json({ content: [{ requestId: "r1", reason: "AMBIGUOUS_MATCH", createdAt: "2026-11-28T14:24:00Z", account, candidates: [candidate, other] }], page: 0, size: 20, totalElements: 1, totalPages: 1 });
+      return json(admin);
+    }));
+  });
+  const links = () => calls.filter((c) => c.method === "POST");
+  const open = async () => {
+    render(<MemoryRouter><ToastProvider><PatientLinks /></ToastProvider></MemoryRouter>);
+    await userEvent.click(await screen.findByRole("button", { name: /Traiter/ }));
+  };
+
+  it("indicators compare names (case and accents ignored) and birth dates", () => {
+    const { unmount } = render(<LinkComparison account={account} file={candidate} />);
+    expect(screen.getByTestId("name-match").textContent).toContain("identiques");
+    expect(screen.getByTestId("birth-match").textContent).toContain("identique");
+    unmount();
+    render(<LinkComparison account={{ ...account, birthDate: null }} file={other} />);
+    expect(screen.getByTestId("name-match").textContent).toContain("différents");
+    expect(screen.getByTestId("birth-match").textContent).toContain("non renseignée sur le compte");
+  });
+
+  it("clicking a file only opens the side-by-side comparison; « Annuler » links nothing", async () => {
+    await open();
+    await userEvent.click(screen.getAllByTestId("link-candidate")[1]);
+    const dialog = screen.getByRole("dialog", { name: "Rattacher ce compte à ce dossier ?" });
+    const cmp = within(dialog).getByTestId("link-comparison");
+    expect(cmp.textContent).toContain("Compte en attente");
+    expect(cmp.textContent).toContain("Dossier P-000007");
+    expect(cmp.textContent).toContain("p***@test.local");
+    expect(cmp.textContent).toContain("6 mai 1991");
+    expect(within(dialog).getByTestId("birth-match").textContent).toContain("différente");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+    expect(screen.queryByRole("dialog", { name: "Rattacher ce compte à ce dossier ?" })).toBeNull();
+    expect(links()).toHaveLength(0);
+  });
+
+  it("confirming sends exactly one link request for the chosen file", async () => {
+    await open();
+    await userEvent.click(screen.getAllByTestId("link-candidate")[0]);
+    await userEvent.click(screen.getByRole("button", { name: "Rattacher au dossier P-000003" }));
+    await vi.waitFor(() => expect(links()).toHaveLength(1));
+    expect(links()[0].url).toMatch(/\/patient-links\/u9\/link$/);
+    expect(links()[0].body).toEqual({ patientId: "f3" });
+  });
+
+  it("a refused link closes the confirmation and keeps the case open", async () => {
+    linkAnswer = () => json({ status: 409, code: "PATIENT_ALREADY_LINKED" }, 409);
+    await open();
+    await userEvent.click(screen.getAllByTestId("link-candidate")[0]);
+    await userEvent.click(screen.getByRole("button", { name: "Rattacher au dossier P-000003" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog", { name: "Rattacher ce compte à ce dossier ?" })).toBeNull());
+    expect(screen.getByRole("dialog", { name: /Rattacher le compte de Lina Testeur/ })).toBeTruthy();
   });
 });
