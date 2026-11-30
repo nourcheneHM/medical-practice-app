@@ -47,7 +47,20 @@ public final class PatientViews {
         }
     }
 
-    /** Admin: minimal fields for linking and assignment, e-mail masked. */
+    /**
+     * Admin, assignments only (OBS-19, approved C5): what is needed to pick and show a patient in a doctor assignment,
+     * without any e-mail (not even masked) and without the account-link flag. Linking keeps {@link AdminView}.
+     */
+    @Schema(name = "AssignmentPatientView")
+    public record AssignmentPatientView(UUID id, String fileNumber, String firstName, String lastName, LocalDate birthDate,
+                                        boolean active) {
+        public static AssignmentPatientView of(Patient p) {
+            return new AssignmentPatientView(p.getId(), p.getFileNumber(), p.getFirstName(), p.getLastName(),
+                    p.getBirthDate(), p.isActive());
+        }
+    }
+
+    /** Admin: minimal fields for account linking (and the general admin search), e-mail masked. */
     @Schema(name = "PatientAdminView")
     public record AdminView(UUID id, String fileNumber, String firstName, String lastName, LocalDate birthDate,
                             String maskedEmail, boolean active, boolean linked) {

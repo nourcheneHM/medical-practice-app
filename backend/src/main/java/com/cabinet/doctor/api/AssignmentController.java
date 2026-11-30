@@ -2,7 +2,8 @@ package com.cabinet.doctor.api;
 
 import com.cabinet.doctor.domain.DoctorPatientAssignment;
 import com.cabinet.doctor.service.AssignmentService;
-import com.cabinet.patient.api.PatientViews.AdminView;
+import com.cabinet.patient.api.PatientViews.AssignmentPatientView;
+import com.cabinet.patient.service.PatientService;
 import com.cabinet.patient.domain.PatientRepository;
 import com.cabinet.user.api.UserDtos.PageResponse;
 import com.cabinet.user.domain.UserAccountRepository;
@@ -13,6 +14,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.time.Instant;
 import java.util.UUID;
@@ -42,6 +44,8 @@ public class AssignmentController {
     private UserAccountRepository users;
     @Autowired
     private PatientRepository patients;
+    @Autowired
+    private PatientService patientSearch;
 
     public record AssignRequest(@NotNull UUID doctorId, @NotNull UUID patientId) {
     }
@@ -51,14 +55,15 @@ public class AssignmentController {
     public record DoctorRef(UUID id, String firstName, String lastName) {
     }
 
-    public record AssignmentView(UUID id, DoctorRef doctor, AdminView patient, boolean active, Instant assignedAt,
+    /** The patient is an AssignmentPatientView (OBS-19, approved C5): no e-mail in the assignment workflow. */
+    public record AssignmentView(UUID id, DoctorRef doctor, AssignmentPatientView patient, boolean active, Instant assignedAt,
                                  UUID assignedBy, Instant revokedAt, UUID revokedBy) {
     }
 
     private AssignmentView view(DoctorPatientAssignment a) {
         DoctorRef doctor = users.findById(a.getDoctorId())
                 .map(u -> new DoctorRef(u.getId(), u.getFirstName(), u.getLastName())).orElse(null);
-        AdminView patient = patients.findById(a.getPatientId()).map(AdminView::of).orElse(null);
+        AssignmentPatientView patient = patients.findById(a.getPatientId()).map(AssignmentPatientView::of).orElse(null);
         return new AssignmentView(a.getId(), doctor, patient, a.isActive(), a.getAssignedAt(), a.getAssignedBy(),
                 a.getRevokedAt(), a.getRevokedBy());
     }
@@ -89,5 +94,18 @@ public class AssignmentController {
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return PageResponse.from(assignments.search(doctorId, patientId, active, page, size).map(this::view));
+    }
+
+    @GetMapping("/patients")
+    @Transactional(readOnly = true)
+    @Operation(summary = "Patient search for a new assignment",
+            description = "Same search as /admin/patients (name or file number), returning AssignmentPatientView: "
+                    + "no e-mail and no account-link flag (OBS-19).")
+    public PageResponse<AssignmentPatientView> searchPatients(
+            @RequestParam(required = false) @Size(max = 100) String q,
+            @RequestParam(defaultValue = "true") boolean active,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(PatientService.MAX_PAGE_SIZE) int size) {
+        return PageResponse.from(patientSearch.search(q, active, page, size).map(AssignmentPatientView::of));
     }
 }
