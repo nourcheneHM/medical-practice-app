@@ -93,14 +93,44 @@ describe("A1: set-up and reset link states (OBS-09, OBS-18)", () => {
     expect(calls.some((c) => c.url.endsWith("/reset-password"))).toBe(false);
   });
 
-  it("B1: if the check cannot run, the form is shown and the link is verified at submission", async () => {
-    route(() => Promise.reject(new TypeError("Failed to fetch")), invalid);
+  it.each([
+    ["a network error", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["a 500", () => json({ status: 500, code: "INTERNAL_ERROR" }, 500)],
+    ["a 429", () => json({ status: 429, code: "TOO_MANY_REQUESTS" }, 429)],
+  ] as [string, () => Promise<Response>][])("M1: after %s the form stays hidden; « Réessayer » checks again", async (_label, failure) => {
+    let answer = failure;
+    const calls = route(() => answer(), noContent);
     mountReset("?token=maybe");
-    expect(await screen.findByText(/n'a pas pu être vérifié pour l'instant/)).toBeTruthy();
-    await userEvent.type(screen.getByLabelText("Nouveau mot de passe"), "Abcdefgh12");
-    await userEvent.type(screen.getByLabelText("Confirmez le mot de passe"), "Abcdefgh12");
-    await userEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    const box = await screen.findByTestId("link-unverified");
+    expect(box.textContent).toContain("n'a pas pu être vérifié");
+    expect(screen.queryByLabelText("Nouveau mot de passe")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Enregistrer" })).toBeNull();
+    expect(screen.queryByTestId("invalid-link")).toBeNull();
+    answer = noContent;
+    await userEvent.click(within(box).getByRole("button", { name: "Réessayer" }));
+    expect(await screen.findByLabelText("Nouveau mot de passe")).toBeTruthy();
+    expect(calls.filter((c) => c.url.endsWith("/check"))).toHaveLength(2);
+    expect(calls.some((c) => c.url.endsWith("/reset-password"))).toBe(false);   // nothing submitted while unverified
+  });
+
+  it("M1: a retry that finds the link unusable shows « Lien non valide »", async () => {
+    let answer: () => Promise<Response> = () => Promise.reject(new TypeError("Failed to fetch"));
+    route(() => answer(), noContent);
+    mountReset("?token=maybe");
+    await screen.findByTestId("link-unverified");
+    answer = invalid;
+    await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
     expect(await screen.findByTestId("invalid-link")).toBeTruthy();
+  });
+
+  it("L1: a malformed token (VALIDATION_FAILED) gets the same generic « Lien non valide » state", async () => {
+    route(() => json({ status: 400, code: "VALIDATION_FAILED", errors: [{ field: "token", message: "size must be between 0 and 128" }] }, 400), noContent);
+    mountReset(`?token=${"x".repeat(200)}`);
+    const panel = await screen.findByTestId("invalid-link");
+    expect(screen.getByRole("heading", { name: "Lien non valide" })).toBeTruthy();
+    expect(panel.textContent).not.toContain("128");
+    expect(panel.textContent).not.toContain("size");
+    expect(screen.queryByLabelText("Nouveau mot de passe")).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, KeyRound, MailQuestion } from "lucide-react";
 import { authApi } from "../../services/api/account";
@@ -145,27 +145,32 @@ export function ResetPassword() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [state, setState] = useState<"checking" | "form" | "invalid" | "done">(token.trim() ? "checking" : "invalid");
-  const [checkUnavailable, setCheckUnavailable] = useState(false);
+  const [state, setState] = useState<"checking" | "unverified" | "form" | "invalid" | "done">(token.trim() ? "checking" : "invalid");
   const [busy, setBusy] = useState(false);
   const problem = password ? passwordProblem(password) : null;
   const checked = useRef(false);
 
-  // OBS-09/18: the link is checked as the page opens (without being used), so the form only appears for a usable link.
-  // If the check itself cannot run (network, server), the form is shown anyway: submitting checks the link again.
-  useEffect(() => {
-    if (!token.trim() || checked.current) return;
-    checked.current = true;
+  // OBS-09/18 (strict): the form appears only after the server has confirmed the link (204). INVALID_TOKEN, and
+  // VALIDATION_FAILED for a malformed token, give the generic « Lien non valide » state. Any other failure (network,
+  // 500, 429…) gives a verification error with « Réessayer », still without the form.
+  const verify = useCallback(() => {
+    setState("checking");
     authApi.checkResetLink(token)
       .then(() => setState("form"))
       .catch((err) => {
-        if (err instanceof ApiError && err.code === "INVALID_TOKEN") setState("invalid");
-        else { setCheckUnavailable(true); setState("form"); }
+        if (err instanceof ApiError && (err.code === "INVALID_TOKEN" || err.code === "VALIDATION_FAILED")) setState("invalid");
+        else setState("unverified");
       });
   }, [token]);
+  useEffect(() => {
+    if (!token.trim() || checked.current) return;
+    checked.current = true;
+    verify();
+  }, [token, verify]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (state !== "form") return;   // never submitted while the link is unverified
     if (passwordProblem(password)) return setError(passwordProblem(password));
     if (password !== confirm) return setError("Les deux mots de passe sont différents.");
     setBusy(true);
@@ -193,11 +198,16 @@ export function ResetPassword() {
           </>
         )}
         {state === "checking" && <p className="muted" role="status"><span className="spinner" /> Vérification du lien…</p>}
+        {state === "unverified" && (
+          <div className="form" data-testid="link-unverified">
+            <div className="alert bad" role="alert">Le lien n'a pas pu être vérifié pour l'instant (connexion ou serveur indisponible). Réessayez dans un moment.</div>
+            <button type="button" className="btn" style={{ alignSelf: "flex-start" }} onClick={verify}>Réessayer</button>
+          </div>
+        )}
         {state === "invalid" && <InvalidLinkPanel setup={setup} />}
         {state === "form" && (
           <>
             {setup && <p className="muted">Bienvenue ! Choisissez le mot de passe de votre compte professionnel.</p>}
-            {checkUnavailable && <div className="alert info">Le lien n'a pas pu être vérifié pour l'instant ; il le sera à l'enregistrement.</div>}
             {error && <div className="alert bad" role="alert">{error}</div>}
             <PasswordField label="Nouveau mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={problem ?? undefined}
               autoComplete="new-password" value={password} onChange={setPassword} />
