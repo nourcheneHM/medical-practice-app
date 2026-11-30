@@ -311,7 +311,7 @@ All paths start with `/api/v1`.
 
 | Path | Controller | Roles |
 |---|---|---|
-| `/auth/register`, `/verify-email`, `/resend-verification`, `/login`, `/forgot-password`, `/reset-password` | [auth/api/AuthController.java](../backend/src/main/java/com/cabinet/auth/api/AuthController.java) | public |
+| `/auth/register`, `/verify-email`, `/resend-verification`, `/login`, `/forgot-password`, `/reset-password`, `/reset-password/check` | [auth/api/AuthController.java](../backend/src/main/java/com/cabinet/auth/api/AuthController.java) | public |
 | `/auth/phone/verify` | same | any authenticated |
 | `/users/me`, `/users/me/password` | [user/api/MeController.java](../backend/src/main/java/com/cabinet/user/api/MeController.java) | any authenticated |
 | `/users`, `/users/{id}`, `/users/{id}/role`, `/users/{id}/enabled` | [user/api/AdminUserController.java](../backend/src/main/java/com/cabinet/user/api/AdminUserController.java) | ADMIN |
@@ -322,7 +322,7 @@ All paths start with `/api/v1`.
 | `/admin/patients`, `/patient-links…` | [patient/api/AdminPatientController.java](../backend/src/main/java/com/cabinet/patient/api/AdminPatientController.java) | ADMIN |
 | `/doctors`, `/doctors/{id}` | [doctor/api/DoctorController.java](../backend/src/main/java/com/cabinet/doctor/api/DoctorController.java) | read: authenticated; write: ADMIN |
 | `/doctors/me`, `/doctors/me/patients` | same | DOCTOR |
-| `/assignments` | [doctor/api/AssignmentController.java](../backend/src/main/java/com/cabinet/doctor/api/AssignmentController.java) | ADMIN |
+| `/assignments`, `/assignments/patients` | [doctor/api/AssignmentController.java](../backend/src/main/java/com/cabinet/doctor/api/AssignmentController.java) | ADMIN |
 | `/doctors/{doctor}/working-hours`, `/unavailabilities`, `/unavailabilities/preview` | [scheduling/api/AvailabilityController.java](../backend/src/main/java/com/cabinet/scheduling/api/AvailabilityController.java) | DOCTOR, SECRETARY |
 | `/doctors/{doctor}/slots` | same | PATIENT, DOCTOR, SECRETARY |
 | `/appointments`, `/{id}` | [scheduling/api/AppointmentController.java](../backend/src/main/java/com/cabinet/scheduling/api/AppointmentController.java) | PATIENT, DOCTOR, SECRETARY |
@@ -494,7 +494,7 @@ Protection: `cabinet_app` lost UPDATE, DELETE and TRUNCATE on `audit_log`, and t
 owner or superuser can still bypass this; see [backend/docs/security.md](../backend/docs/security.md).
 
 Reading: admins see metadata only (`GET /audit`); patients see who accessed their record (`GET /patients/me/access-log`).
-Reading the log is itself logged. Audited: medical reads and changes, assignments, manual linking, sensitive billing
+Reading the log is itself logged. Audited: medical reads and changes, assignments, manual linking, role changes (`USER_ROLE`), sensitive billing
 actions, exports, Stripe events.
 
 ---

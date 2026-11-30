@@ -32,6 +32,7 @@ maximum per endpoint below); a value outside the limits answers 400 `VALIDATION_
 | `GET /admin/patients` | ADMIN | Page | 20 / 100 |
 | `GET /patient-links` | ADMIN | Page | 20 / 100 |
 | `GET /assignments` | ADMIN | Page | 20 / 100 |
+| `GET /assignments/patients` (OBS-19, 30 nov. 2026) | ADMIN | Page | 20 / 100 |
 | `GET /patients/{patientId}/consultations` | DOCTOR | Page | 20 / 100 |
 | `GET /patients/{patientId}/prescriptions` | DOCTOR | Page | 20 / 100 |
 | `GET /patients/{patientId}/documents` | DOCTOR | Page | 20 / 100 |

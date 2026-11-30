@@ -285,7 +285,8 @@ Format of each item: files · now · endpoint · request · response · who · U
 **G-13 Doctors, assignments, account linking** — `AdminPages.tsx` (new tabs), `Availability.tsx`, `Agenda.tsx`, `Invoices.tsx`
 * Own doctor: `GET /doctors/me` (not `doctors.find(d => d.userId === user.id)`); `{doctor}` path parameter may be `me`.
 * New admin screens: assignments (`POST /assignments {doctorId, patientId}`, `PATCH /assignments/{id}/revoke`,
-  `GET /assignments?doctorId&patientId&active&page&size`; patient picker `GET /admin/patients?q&active`), account-link
+  `GET /assignments?doctorId&patientId&active&page&size`; patient picker `GET /admin/patients?q&active`, replaced on
+  30 nov. 2026 (OBS-19) by `GET /assignments/patients?q&active`, which sends no e-mail), account-link
   queue (`GET /patient-links`, `POST /patient-links/{userId}/link {patientId}`,
   `POST /patient-links/{userId}/create-profile {confirmDuplicate?}`). Admin views show `maskedEmail`, never contact data.
 * Errors: 409 `ASSIGNMENT_EXISTS`, `PATIENT_ALREADY_LINKED`, `PATIENT_BIRTH_DATE_MISSING`, `DUPLICATE_PATIENT`, `CONFLICT`
