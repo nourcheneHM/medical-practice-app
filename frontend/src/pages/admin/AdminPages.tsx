@@ -10,6 +10,7 @@ import { useToast } from "../../contexts/ToastContext";
 import { ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pager } from "../../components/ui";
 import { BillingExport } from "../staff/Invoices";
 import { DateField } from "../../components/DateField";
+import { PracticeStampCard } from "./PracticeStampCard";
 import { ALERT_TYPE, AUDIT_ACTION, AUDIT_TARGET, PAYMENT_METHOD, PAYMENT_STATUS, ROLE, label } from "../../i18n/labels";
 import type { Alert, BillingItem, Dataset, LedgerEntry, Settings } from "../../types/domain";
 import { addDays, fmtDateTime, fmtTnd, normalizeAmount, toInstantParam, todayKey } from "../../utils/format";
@@ -72,6 +73,7 @@ export function SettingsPage() {
           <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy}>{busy && <span className="spinner" />}Enregistrer</button>
         </form>
       )}
+      <div style={{ marginTop: 18 }}><PracticeStampCard /></div>
     </div>
   );
 }

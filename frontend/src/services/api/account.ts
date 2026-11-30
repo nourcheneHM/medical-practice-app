@@ -1,5 +1,5 @@
 import { http } from "../http";
-import type { AccessTokenResponse, LoginResponse, Page, Role, Settings, User } from "../../types/domain";
+import type { AccessTokenResponse, LoginResponse, Page, PracticeStamp, Role, Settings, User } from "../../types/domain";
 
 /** Registration body (api-phase1.md): `consent` must be true; password 10–128 characters with a letter and a digit. */
 export interface RegisterInput {
@@ -44,6 +44,17 @@ export const usersApi = {
 };
 
 /** Practice settings (ADMIN only; PUT replaces all five fields). Patients never call it (403). */
+/** OBS-30, ADMIN only: the practice stamp printed on issued invoices and receipts (image: GET /settings/stamp/image). */
+export const stampApi = {
+  get: () => http<PracticeStamp>("/settings/stamp"),
+  upload: (file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return http<PracticeStamp>("/settings/stamp", { method: "PUT", body: form });
+  },
+  retire: () => http<void>("/settings/stamp", { method: "DELETE" }),
+};
+
 export const settingsApi = {
   get: () => http<Settings>("/settings"),
   save: (s: Settings) => http<Settings>("/settings", { method: "PUT", body: s }),
