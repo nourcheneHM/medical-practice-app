@@ -20,7 +20,7 @@ Status: **PASS** (observed as expected) · **FAIL** (observed, not as expected) 
 |---|---|---|---|---|
 | 0. Environment | 6 | 0 | 0 | 0 |
 | 1–11. Functional | 54 | 0 | 0 | 0 |
-| 12. Follow-up: remaining observations (30 Nov. 2026) | 6 | 0 | 0 | 4 |
+| 12. Follow-up browser acceptance (30 Nov. 2026), counted in tests | 24 | 0 | 0 | 0 |
 
 ## Final acceptance summary
 
@@ -240,9 +240,9 @@ It did not cover other browsers, the Docker Compose deployment, load or performa
 - **Not traced by the system (tester-only evidence):** logins and lockout refusals, the unknown-e-mail message, the role redirects, the refused patient invoice addresses, the admin's enable/disable actions.
 - **Data left as found:** the checks changed nothing. The Stripe-test records are unchanged.
 
-## 12. Follow-up acceptance: remaining observations (30 Nov. 2026)
+## 12. Follow-up acceptance: remaining observations and OBS-30 (30 Nov. 2026)
 
-Browser checks of the work merged into `main` as `004dd8f` (OBS-05, OBS-08, OBS-09, OBS-14, OBS-18, OBS-19, with the review fixes M1, L1–L3). On 30 Nov. 2026 the tester ran six checks covering **OBS-09/18 and OBS-14/15 only**; all six passed. Results are as reported by the tester; no step-by-step notes were provided and no database check was made for this follow-up. The other areas of that merge have **not** been browser-tested yet. Sections 0–11 above are unchanged.
+Browser checks of two merges into `main`: `28db63f` (OBS-30, practice stamp) and `004dd8f` (OBS-05, OBS-08, OBS-09, OBS-14, OBS-18, OBS-19, with the review fixes M1, L1–L3). On 30 Nov. 2026 the tester ran **24 browser tests; all passed**. These are **user-reported** results: no step-by-step notes were provided and **no independent database check** was made for this follow-up. FU-07 to FU-10 each group three tests (the description gives the scope covered); the other rows are one test each, so the 16 rows below hold 24 tests. Sections 0–11 above are unchanged.
 
 | ID | Check | Status | Evidence / notes |
 |---|---|---|---|
@@ -252,10 +252,18 @@ Browser checks of the work merged into `main` as `004dd8f` (OBS-05, OBS-08, OBS-
 | FU-04 | Live password-rules checklist, including Unicode cases (OBS-14, review L2) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
 | FU-05 | Successful normal password change (OBS-14; OBS-15 session behaviour) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
 | FU-06 | Forced password change (OBS-14; OBS-15 session behaviour) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
-| FU-07 | Doctor specialty: suggestions, free text, a doctor editing their own specialty (OBS-05) | NOT TESTED | Not browser-tested yet |
-| FU-08 | Patient linking confirmation with side-by-side comparison (OBS-19) | NOT TESTED | Not browser-tested yet |
-| FU-09 | Role change recorded in « Journal d'audit » (OBS-08) | NOT TESTED | Not browser-tested yet |
-| FU-10 | Assignment picker and list without e-mail (OBS-19) | NOT TESTED | Not browser-tested yet |
+| FU-07 | Doctor specialty (OBS-05), 3 tests: suggestions offered, free text accepted, a doctor editing their own specialty in « Mon compte » | PASS | **Tester (browser), 30 Nov. 2026:** 3 of 3 passed |
+| FU-08 | Patient linking confirmation (OBS-19), 3 tests: side-by-side comparison with the birth-date indicator, « Annuler » links nothing, confirming links the chosen file | PASS | **Tester (browser), 30 Nov. 2026:** 3 of 3 passed |
+| FU-09 | Role-change audit (OBS-08), 3 tests: confirmed role change, « Rôle utilisateur » entry in « Journal d'audit », no entry for a cancelled or refused change | PASS | **Tester (browser), 30 Nov. 2026:** 3 of 3 passed |
+| FU-10 | Assignment picker privacy (OBS-19), 3 tests: no e-mail in the patient search, none in the assignment list, linking search still shows the masked e-mail | PASS | **Tester (browser), 30 Nov. 2026:** 3 of 3 passed |
+| FU-11 | Practice stamp upload (OBS-30): the admin adds a stamp in « Paramètres du cabinet » and sees its preview | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-12 | Practice stamp replacement (OBS-30): a new stamp replaces the active one | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-13 | Practice stamp permissions (OBS-30): only the administrator can manage the stamp | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-14 | Stamp on the issued invoice PDF (OBS-30) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-15 | Stamp on the payment receipt PDF (OBS-30) | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+| FU-16 | Historical documents keep their stamp (OBS-30): a document issued before a replacement keeps its original stamp | PASS | **Tester (browser), 30 Nov. 2026:** passed |
+
+The optional OBS-30 hardening items H1 (rejecting oversized stamp uploads before the body is read) and H2 (in-memory image decoding) are **deferred and not tested**; they were not part of these checks.
 
 ---
 
