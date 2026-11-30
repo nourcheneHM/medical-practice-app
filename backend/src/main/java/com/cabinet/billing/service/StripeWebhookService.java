@@ -13,6 +13,7 @@ import com.cabinet.billing.domain.BillingRows.InvoiceRow;
 import com.cabinet.billing.domain.Money;
 import com.cabinet.common.exception.ApiException;
 import com.cabinet.common.exception.ErrorCode;
+import com.cabinet.settings.stamp.PracticeStampService;
 import com.stripe.exception.SignatureVerificationException;
 import com.stripe.net.Webhook;
 import java.nio.charset.StandardCharsets;
@@ -62,6 +63,8 @@ public class StripeWebhookService {
     private ObjectMapper json;
     @Autowired
     private Clock clock;
+    @Autowired
+    private PracticeStampService stamps;
 
     /** Signals Stripe to deliver the event again (HTTP 500, nothing stored). */
     public static class RedeliverException extends RuntimeException {
@@ -218,13 +221,15 @@ public class StripeWebhookService {
         long amount = a.expectedAmount();
         long paidTotal = invoice.paidTotal() + amount;
         long balanceAfter = invoice.total() - paidTotal;
+        // OBS-30: the receipt prints the stamp active when the payment is credited (payment is append-only)
         jdbc.update("""
                 INSERT INTO payment (id, invoice_id, method, amount, currency, paid_at, balance_after, provider_amount,
                                      provider_currency, conversion_rule, stripe_session_id, stripe_payment_intent_id,
-                                     checkout_attempt_id, created_at)
-                VALUES (?, ?, 'STRIPE_CHECKOUT', ?, 'TND', ?, ?, ?, 'USD', ?, ?, ?, ?, ?)
+                                     checkout_attempt_id, created_at, stamp_id)
+                VALUES (?, ?, 'STRIPE_CHECKOUT', ?, 'TND', ?, ?, ?, 'USD', ?, ?, ?, ?, ?, ?)
                 """, paymentId, invoice.id(), amount, Timestamp.from(paidAt), balanceAfter, cents,
-                Money.NOMINAL_1_TO_1, sessionId, paymentIntentId, a.id(), Timestamp.from(now));
+                Money.NOMINAL_1_TO_1, sessionId, paymentIntentId, a.id(), Timestamp.from(now),
+                stamps.activeId().orElse(null));
         jdbc.update("""
                 UPDATE invoice SET paid_total = ?, status = ?, updated_at = ?, version = version + 1 WHERE id = ?
                 """, paidTotal, balanceAfter == 0 ? InvoiceStatus.PAID.name() : InvoiceStatus.ISSUED.name(),

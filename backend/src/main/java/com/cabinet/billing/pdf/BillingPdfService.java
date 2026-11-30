@@ -6,6 +6,9 @@ import com.cabinet.billing.domain.BillingRows.InvoiceRow;
 import com.cabinet.billing.domain.BillingRows.LineRow;
 import com.cabinet.billing.domain.BillingRows.PaymentRow;
 import com.cabinet.billing.domain.Money;
+import com.cabinet.settings.stamp.PracticeStampService;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -16,6 +19,9 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import javax.imageio.ImageIO;
 import org.apache.pdfbox.cos.COSArray;
 import org.apache.pdfbox.cos.COSName;
 import org.apache.pdfbox.cos.COSString;
@@ -25,6 +31,8 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.util.Matrix;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -47,6 +55,13 @@ public class BillingPdfService {
 
     @Autowired
     private ZoneId zone;
+    @Autowired
+    private PracticeStampService stamps;
+
+    /** OBS-30 D8: the stamp fits in 45 mm × 30 mm (points), proportions kept. */
+    static final float STAMP_MAX_WIDTH = 45 / 25.4f * 72;
+    static final float STAMP_MAX_HEIGHT = 30 / 25.4f * 72;
+    static final float STAMP_GAP = 16;
 
     /** Live practice and patient details used for a draft preview (drafts have no snapshot yet). */
     public record DraftHeader(String patientName, String patientFileNumber, String doctorName, String practiceName,
@@ -80,6 +95,9 @@ public class BillingPdfService {
         }
         page.rule();
         page.columns(BOLD, 11, "Total", "", "", Money.displayTnd(inv.total()));
+        if (!isDraft) {
+            stampOf(inv.stampId()).ifPresent(page::stamp);   // OBS-30: the version frozen at issue; never on a draft
+        }
         String footer = isDraft ? draft.invoiceFooter() : inv.invoiceFooter();
         if (footer != null && !footer.isBlank()) {
             page.gap(24);
@@ -120,7 +138,13 @@ public class BillingPdfService {
             page.line("Paiement corrigé le " + date(p.correctedAt()) + " : ce paiement n'est plus pris en compte.",
                     BOLD, 10);
         }
+        stampOf(p.stampId()).ifPresent(page::stamp);   // OBS-30: the version active when the payment was recorded
         return page.save("receipt-" + p.id() + (p.corrected() ? "-corrected" : ""));
+    }
+
+    /** The stamp a document printed (NULL for documents created before OBS-30 or without an active stamp). */
+    private Optional<byte[]> stampOf(UUID stampId) {
+        return stampId == null ? Optional.empty() : stamps.content(stampId);
     }
 
     static String methodLabel(PaymentMethod method) {
@@ -251,6 +275,31 @@ public class BillingPdfService {
                 throw new UncheckedIOException(e);
             }
             y -= 6;
+        }
+
+        /**
+         * The practice stamp (OBS-30 D8, safeguard 3): right-aligned in the text flow, below everything written so
+         * far, so it can never cover document content; a new page is started when the rest of the page is too short.
+         * Scaled to fit 45 × 30 mm with its proportions unchanged.
+         */
+        void stamp(byte[] png) {
+            try {
+                BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
+                if (image == null) {
+                    return;   // never stored by the service; a document is still produced without it
+                }
+                float scale = Math.min(STAMP_MAX_WIDTH / image.getWidth(), STAMP_MAX_HEIGHT / image.getHeight());
+                float width = image.getWidth() * scale;
+                float height = image.getHeight() * scale;
+                ensure(STAMP_GAP + height);
+                float x = PDRectangle.A4.getWidth() - MARGIN - width;
+                float bottom = y - STAMP_GAP - height;
+                PDImageXObject xobject = LosslessFactory.createFromImage(doc, image);
+                content.drawImage(xobject, x, bottom, width, height);
+                y = bottom - 4;
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
         }
 
         void watermark(String text) {

@@ -24,7 +24,8 @@ public final class BillingRows {
                              long paidTotal, boolean alertFlag, Instant cancelledAt, UUID cancelledBy,
                              String cancelReason, String patientName, String patientFileNumber, String doctorName,
                              String practiceName, String practiceAddress, String practicePhone, String practiceTaxId,
-                             String invoiceFooter, Instant createdAt, UUID createdBy, Instant updatedAt) {
+                             String invoiceFooter, Instant createdAt, UUID createdBy, Instant updatedAt,
+                             UUID stampId) {
 
         public long balance() {
             return total - paidTotal;
@@ -52,7 +53,7 @@ public final class BillingRows {
                              Long providerAmount, String providerCurrency, String conversionRule,
                              String stripeSessionId, String stripePaymentIntentId, UUID checkoutAttemptId,
                              Instant createdAt, UUID correctionId, Instant correctedAt, UUID correctedBy,
-                             String correctionReason) {
+                             String correctionReason, UUID stampId) {
 
         public boolean corrected() {
             return correctionId != null;
