@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { KeyRound, Pencil, ShieldCheck, Smartphone } from "lucide-react";
+import { KeyRound, Pencil, ShieldCheck, Smartphone, Stethoscope } from "lucide-react";
 import { meApi } from "../../services/api/account";
+import { doctorsApi } from "../../services/api/people";
 import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
 import { replaceToken, updateUser } from "../../services/session";
 import { useAuth, homeFor } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
-import { useDocumentTitle } from "../../hooks/useAsync";
-import { Field, KeyValue, PageHeader } from "../../components/ui";
+import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
+import { ErrorBox, Field, KeyValue, Loading, PageHeader } from "../../components/ui";
+import { SpecialtyField } from "../../components/SpecialtyField";
 import { PhoneVerification } from "../../components/PhoneVerification";
-import { LogoutAction, PasswordField, PasswordMatch } from "../../components/forms";
+import { LogoutAction, PasswordField, PasswordMatch, PasswordRules } from "../../components/forms";
 import { PhoneNumbersHelp } from "../../components/PhoneNumbers";
 import { ROLE } from "../../i18n/labels";
 import { fmtDate, isValidE164, nameProblem, passwordProblem, toE164 } from "../../utils/format";
@@ -57,6 +59,7 @@ export function Account() {
               : verifying ? <PhoneVerification phone={user.phone} onVerified={async () => { setVerifying(false); await refresh(); toast("Numéro vérifié."); }} />
               : <button className="btn" onClick={() => setVerifying(true)}><Smartphone size={16} /> Vérifier {user.phone}</button>}
           </div>
+          {user.role === "DOCTOR" && <OwnSpecialty />}
           <ChangePassword />
           {portal && <PhoneNumbersHelp here="account" />}
         </div>
@@ -114,6 +117,49 @@ function ProfileForm({ user, portal, onCancel, onSaved }: { user: User; portal: 
   );
 }
 
+/**
+ * OBS-05 (approved C1): a doctor edits their own specialty (PUT /doctors/me, existing endpoint). The appointment duration
+ * is shown but stays an administrator setting.
+ */
+function OwnSpecialty() {
+  const toast = useToast();
+  const me = useAsync(() => doctorsApi.me(), []);
+  const [specialty, setSpecialty] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const value = specialty ?? me.data?.specialty ?? "";
+  const changed = !!me.data && value.trim() !== (me.data.specialty ?? "");
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      me.setData(await doctorsApi.updateMe(value.trim() || null));
+      setSpecialty(null);
+      toast("Spécialité enregistrée.");
+    } catch (err) {
+      setError(messageFor(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="card pad form" onSubmit={save} aria-labelledby="own-specialty">
+      <h2 id="own-specialty"><Stethoscope size={17} /> Ma spécialité</h2>
+      {me.loading && <Loading />}
+      {me.error && <ErrorBox error={me.error} onRetry={me.reload} />}
+      {me.data && (
+        <>
+          {error && <div className="alert bad" role="alert">{error}</div>}
+          <SpecialtyField value={value} onChange={setSpecialty} />
+          <p className="small muted" style={{ margin: 0 }}>Affichée aux patients lors de la prise de rendez-vous. Durée d'un rendez-vous : {me.data.appointmentDurationMinutes} min (réglée par l'administrateur).</p>
+          <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !changed} data-testid="save-specialty">{busy && <span className="spinner" />}Enregistrer</button>
+        </>
+      )}
+    </form>
+  );
+}
+
 /** PUT /users/me/password answers a NEW token, stored at once; 400 INVALID_CURRENT_PASSWORD keeps the user logged in. */
 export function ChangePassword({ forced = false }: { forced?: boolean }) {
   const toast = useToast();
@@ -124,6 +170,9 @@ export function ChangePassword({ forced = false }: { forced?: boolean }) {
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [changed, setChanged] = useState(false);
+  // the forced screen stays forced for its success panel, even after refresh() cleared mustChangePassword
+  const [wasForced] = useState(forced);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -140,8 +189,8 @@ export function ChangePassword({ forced = false }: { forced?: boolean }) {
       replaceToken(r.accessToken, r.expiresAt);
       await refresh();
       setCurrent(""); setNext(""); setConfirm("");
-      toast("Mot de passe changé. Vos autres sessions ont été fermées.");
-      if (forced && user) navigate(homeFor(user.role), { replace: true });
+      setErrors({});
+      setChanged(true);   // OBS-14: a clear success panel; the session behaviour is OBS-15's, unchanged
     } catch (err) {
       if (err instanceof ApiError && err.code === "INVALID_CURRENT_PASSWORD") setErrors({ currentPassword: messageFor(err) });
       else if (err instanceof ApiError && Object.keys(err.fieldErrors).length) setErrors(err.fieldErrors);
@@ -151,13 +200,28 @@ export function ChangePassword({ forced = false }: { forced?: boolean }) {
     }
   }
 
+  if (changed) {
+    return (
+      <div className="card pad form" data-testid="password-changed">
+        <h2><KeyRound size={17} /> Mot de passe changé</h2>
+        <div className="alert ok" role="status">
+          <ShieldCheck size={16} />
+          <div>Votre mot de passe a été changé. Vos autres sessions ont été fermées ; celle-ci reste ouverte. Utilisez le nouveau mot de passe à votre prochaine connexion.</div>
+        </div>
+        {wasForced && user
+          ? <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => navigate(homeFor(user.role), { replace: true })}>Continuer</button>
+          : <button className="btn secondary" style={{ alignSelf: "flex-start" }} onClick={() => setChanged(false)}>Changer à nouveau</button>}
+      </div>
+    );
+  }
+
   return (
     <form className="card pad form" onSubmit={submit} noValidate>
       <h2><KeyRound size={17} /> {forced ? "Choisissez un nouveau mot de passe" : "Mot de passe"}</h2>
       {forced && <div className="alert warn">Pour des raisons de sécurité, vous devez changer votre mot de passe avant de continuer.</div>}
       <PasswordField label="Mot de passe actuel" error={errors.currentPassword} autoComplete="current-password" value={current} onChange={setCurrent} />
       <PasswordField label="Nouveau mot de passe" hint="10 à 128 caractères, avec au moins une lettre et un chiffre." error={errors.newPassword}
-        autoComplete="new-password" value={next} onChange={setNext} />
+        autoComplete="new-password" value={next} onChange={setNext} footer={<PasswordRules password={next} current={current} />} />
       <PasswordField label="Confirmez le nouveau mot de passe" error={errors.confirm} autoComplete="new-password" value={confirm} onChange={setConfirm}
         footer={<PasswordMatch password={next} confirm={confirm} />} />
       <button className="btn" disabled={busy || !current || !next || !confirm} data-testid="change-password">{busy && <span className="spinner" />}Changer le mot de passe</button>

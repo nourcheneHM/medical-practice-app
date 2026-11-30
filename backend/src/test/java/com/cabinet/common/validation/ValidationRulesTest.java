@@ -19,6 +19,18 @@ class ValidationRulesTest {
         assertThat(PasswordPolicy.isValid(null)).isFalse();
     }
 
+    /** The samples of the frontend test (review L2): both sides must give the same answer. */
+    @Test
+    void passwordPolicyCountsCodePointsAndAcceptsAnyDecimalDigit() {
+        assertThat(PasswordPolicy.isValid("Abcdefghi١")).isTrue();                     // Arabic-Indic digit
+        assertThat(PasswordPolicy.isValid("Abcdefg1😀")).isFalse();               // 9 code points, 10 UTF-16 units
+        assertThat(PasswordPolicy.isValid("Abcdefgh1😀")).isTrue();               // 10 code points
+        String max = "a1" + "😀".repeat(126);                                      // 128 code points
+        assertThat(PasswordPolicy.isValid(max)).isTrue();
+        assertThat(PasswordPolicy.isValid(max + "x")).isFalse();
+        assertThat(PasswordPolicy.isValid("Abcdefghij")).isFalse();                         // no digit
+    }
+
     @Test
     void personNames() {
         for (String ok : new String[] {"Amira", "Ben Salah", "Jean-Pierre", "O'Brien", "N’Diaye", "St. John",

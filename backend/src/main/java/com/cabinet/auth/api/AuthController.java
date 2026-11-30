@@ -95,6 +95,17 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/reset-password/check")
+    @SecurityRequirements
+    @Operation(summary = "Check a reset or staff-setup link without using it",
+            description = "204 when the link would be accepted now; 400 INVALID_TOKEN otherwise (unknown, expired or "
+                    + "already used: one answer for all). The link is not consumed and nothing about the account is "
+                    + "returned. Submitting with POST /reset-password checks it again.")
+    public ResponseEntity<Void> checkResetLink(@Valid @RequestBody TokenRequest request) {
+        passwordReset.checkLink(request.token());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/phone/verify")
     @Operation(summary = "Store the phone number proven by a Firebase phone sign-in")
     public PhoneVerifyResponse verifyPhone(@Valid @RequestBody PhoneVerifyRequest request) {

@@ -1,5 +1,7 @@
 package com.cabinet.user.service;
 
+import com.cabinet.audit.AuditAction;
+import com.cabinet.audit.AuditService;
 import com.cabinet.auth.domain.TokenType;
 import com.cabinet.auth.service.AccountEmailEvent;
 import com.cabinet.auth.service.VerificationTokenService;
@@ -36,6 +38,11 @@ public class UserAdminService {
     private VerificationTokenService tokens;
     @Autowired
     private ApplicationEventPublisher events;
+    @Autowired
+    private AuditService audit;
+
+    /** Audit target of a role change (OBS-08); the target id is the user whose role changed. */
+    static final String ROLE_AUDIT_TARGET = "USER_ROLE";
 
     @Transactional(readOnly = true)
     public Page<UserAccount> search(Role role, Boolean enabled, String query, int page, int size) {
@@ -89,9 +96,15 @@ public class UserAdminService {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.ROLE_CHANGE_NOT_ALLOWED,
                     "Roles can only be changed between DOCTOR, SECRETARY and ADMIN.");
         }
+        boolean changed = user.getRole() != role;
         user.changeRole(role);
         users.flush();
         events.publishEvent(new UserRoleAssignedEvent(user.getId(), role));
+        if (changed) {
+            // OBS-08 (approved C2): who changed whose role, and when; the roles themselves are not stored (the audit log
+            // carries no content by design). Same transaction as the change; refused changes are not recorded.
+            audit.record(AuditAction.UPDATE, ROLE_AUDIT_TARGET, user.getId());
+        }
         return user;
     }
 

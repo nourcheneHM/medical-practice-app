@@ -8,6 +8,7 @@ import { useAsync, useDocumentTitle, usePaged } from "../../hooks/useAsync";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { ConfirmDialog, Empty, ErrorBox, Field, KeyValue, Loading, Modal, PageHeader, Pager } from "../../components/ui";
+import { SpecialtyField } from "../../components/SpecialtyField";
 import { ROLE } from "../../i18n/labels";
 import type { Role, User } from "../../types/domain";
 import { fmtDate, isValidE164, nameProblem, toE164 } from "../../utils/format";
@@ -129,7 +130,8 @@ export function Users() {
 
 /** OBS-29: who, from which role to which role, and what the change does (rules of the backend and of Phase 1). */
 export function RoleChangeSummary({ user, to }: { user: User; to: StaffRole }) {
-  const effects: string[] = ["Les nouveaux droits s'appliquent dès sa prochaine action ; ses sessions en cours restent ouvertes."];
+  const effects: string[] = ["Les nouveaux droits s'appliquent dès sa prochaine action ; ses sessions en cours restent ouvertes.",
+    "Le changement est enregistré dans le journal d'audit (qui, quand, quel compte)."];
   if (to === "DOCTOR") effects.push("Un profil médecin est créé s'il n'existe pas ; il s'ouvre ensuite pour régler spécialité et durée des rendez-vous.");
   if (user.role === "DOCTOR") effects.push("La personne perd l'accès aux dossiers médicaux et à l'agenda médecin. Ses rendez-vous et ses écrits restent enregistrés.");
   if (to === "ADMIN") effects.push("La personne pourra gérer les comptes, les rôles et les paramètres du cabinet (sans accès aux dossiers médicaux).");
@@ -266,7 +268,7 @@ export function EditUser({ u, focusDoctor = false, onClose, onSaved, onChanged }
             {doctor.error && <ErrorBox error={doctor.error} />}
             {doctor.data && (
               <div className="form-grid">
-                <Field label="Spécialité"><input maxLength={100} value={spec} onChange={(e) => setSpecialty(e.target.value)} placeholder="Médecine générale" /></Field>
+                <SpecialtyField value={spec} onChange={setSpecialty} />
                 <Field label="Durée d'un rendez-vous (minutes)" hint="Entre 10 et 120, multiple de 5." error={durationOk ? undefined : "Valeur invalide."}>
                   <input type="number" min={10} max={120} step={5} value={dur} onChange={(e) => setDuration(Number(e.target.value))} />
                 </Field>

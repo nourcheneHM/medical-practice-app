@@ -3,6 +3,7 @@ import {
   canPatientCancel, cancellableUntil, compareAmounts, fmtTnd, isValidE164, nameProblem, normalizeAmount, passwordProblem, toE164, toInstantParam,
 } from "../utils/format";
 import { validateRegistration } from "../pages/public/Register";
+import { passwordRules } from "../components/forms";
 
 describe("instants for the API (G-39)", () => {
   it("sends Tunis wall-clock times with their +01:00 offset (no daylight saving time)", () => {
@@ -66,6 +67,25 @@ describe("input rules mirror the backend (api-phase1.md)", () => {
     expect(passwordProblem("password1")).not.toBeNull(); // 9 characters
     expect(passwordProblem("abcdefghijk")).not.toBeNull(); // no digit
     expect(passwordProblem("12345678901")).not.toBeNull(); // no letter
+  });
+  it("password rules count Unicode code points and accept any decimal digit, like the backend (review L2)", () => {
+    const arabicIndic = "Abcdefghi١";            // ١ (U+0661): a decimal digit for the backend (Character.isDigit)
+    expect(passwordProblem(arabicIndic)).toBeNull();
+    expect(passwordRules(arabicIndic).every((r) => r.ok)).toBe(true);
+    const nineWithEmoji = "Abcdefg1\u{1F600}";        // 9 code points, 10 UTF-16 units
+    expect(nineWithEmoji.length).toBe(10);
+    expect([...nineWithEmoji].length).toBe(9);
+    expect(passwordProblem(nineWithEmoji)).toBe("Au moins 10 caractères.");
+    expect(passwordRules(nineWithEmoji)[0].ok).toBe(false);
+    const tenWithEmoji = "Abcdefgh1\u{1F600}";        // 10 code points
+    expect(passwordProblem(tenWithEmoji)).toBeNull();
+    expect(passwordRules(tenWithEmoji)[0].ok).toBe(true);
+    const max = "a1" + "\u{1F600}".repeat(126);       // 128 code points, 254 UTF-16 units
+    expect(passwordProblem(max)).toBeNull();
+    expect(passwordRules(max)[0].ok).toBe(true);
+    expect(passwordProblem(max + "x")).toBe("128 caractères au maximum.");
+    expect(passwordRules(max + "x")[0].ok).toBe(false);
+    expect(passwordProblem("Abcdefghij")).toBe("Au moins une lettre et un chiffre.");   // still no digit
   });
   it("names and E.164 phones", () => {
     expect(nameProblem("Ben Ali")).toBeNull();

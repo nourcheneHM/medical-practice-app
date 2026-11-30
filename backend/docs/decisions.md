@@ -489,3 +489,12 @@ a test-mode demonstration only. See "Phase 6" below.
   * an advisory lock serialises stamp changes;
   * the 512 KB limit is checked by the service, while the global multipart limit stays 11 MB;
   * the stamp comes after all the content (total, footer, cancellation note), so it is always on the last page.
+
+## OBS-05, OBS-08, OBS-09, OBS-14, OBS-18, OBS-19 (30 nov. 2026)
+* **Approved** (C1-C5, consolidated assessment):
+  * OBS-05: specialty **suggestions**, not an enforced list: common specialties plus those in use, without duplicates; free text (≤ 100) still accepted. Doctors edit their own specialty in « Mon compte » with the existing `PUT /doctors/me`.
+  * OBS-08: role changes are audited (`UPDATE` / `USER_ROLE`: actor, target user, time) with the existing audit log; no migration, no role history table, no reason; restrictions and the OBS-29 confirmation unchanged.
+  * OBS-09/18: `POST /auth/reset-password/check` (public, non-consuming, one generic `INVALID_TOKEN`, no account data); the set-up/reset page checks the link on opening and never shows the form for an unusable link.
+  * OBS-14: live password-rules checklist and a success panel on the normal and forced screens; no extra confirmation step; OBS-15 session behaviour unchanged (new token for this session, other sessions ended).
+  * OBS-19: confirmation with a side-by-side comparison before linking; the linking workflow keeps the full birth date and the masked e-mail; assignments use a smaller patient view without e-mail (`GET /assignments/patients`, assignment responses).
+* **API changes:** two additions (`POST /auth/reset-password/check`, `GET /assignments/patients`) and one narrowed response (the `patient` of assignment responses no longer carries `maskedEmail` and `linked`). No migration.

@@ -73,6 +73,18 @@ public class VerificationTokenService {
         return token.getUserId();
     }
 
+    /**
+     * OBS-09/18: tells whether a link would be accepted now, without consuming it. Same rule and same answer as
+     * {@link #redeem}: a usable link returns normally; unknown, expired or used gives 400 INVALID_TOKEN. Nothing about
+     * the account is returned or changed.
+     */
+    public void check(String rawToken, TokenType type) {
+        Instant now = clock.instant();
+        tokens.findByTokenHashAndType(TokenCodec.hash(rawToken), type)
+                .filter(t -> t.isUsableAt(now))
+                .orElseThrow(VerificationTokenService::invalid);
+    }
+
     public void consumeAllOutstanding(UUID userId, TokenType type) {
         tokens.consumeAllOutstanding(userId, type, clock.instant());
     }

@@ -1,6 +1,6 @@
 import { http } from "../http";
 import type {
-  Assignment, Doctor, Page, PatientAdminView, PatientDoctorView, PatientInput, PatientOwnView, PatientSecretaryView, PatientView, PendingLink,
+  Assignment, Doctor, Page, PatientAdminView, PatientAssignmentView, PatientDoctorView, PatientInput, PatientOwnView, PatientSecretaryView, PatientView, PendingLink,
 } from "../../types/domain";
 
 /** Doctors. `{doctor}` path parameters accept an id or `me`. */
@@ -8,7 +8,8 @@ export const doctorsApi = {
   list: () => http<Doctor[]>("/doctors"),
   get: (id: string) => http<Doctor>(`/doctors/${id}`),
   me: () => http<Doctor>("/doctors/me"),
-  updateMe: (specialty: string) => http<Doctor>("/doctors/me", { method: "PUT", body: { specialty } }),
+  /** DOCTOR: own specialty only (the appointment duration is set by an admin); null or blank clears it. */
+  updateMe: (specialty: string | null) => http<Doctor>("/doctors/me", { method: "PUT", body: { specialty } }),
   /** ADMIN: duration 10–120, multiple of 5. */
   update: (id: string, input: { specialty?: string | null; appointmentDurationMinutes: number }) => http<Doctor>(`/doctors/${id}`, { method: "PUT", body: input }),
   /** DOCTOR: authorized, active patients only. */
@@ -30,7 +31,10 @@ export const patientsApi = {
 
 /** ADMIN: patient search, doctor–patient assignments, account-link queue. */
 export const adminPeopleApi = {
+  /** Account linking: includes the masked e-mail (helps avoid a wrong link). */
   patients: (q: { q?: string; active?: boolean; page?: number; size?: number }) => http<Page<PatientAdminView>>("/admin/patients", { query: q }),
+  /** Assignments (OBS-19): the same search, without any e-mail. */
+  assignmentPatients: (q: { q?: string; active?: boolean; page?: number; size?: number }) => http<Page<PatientAssignmentView>>("/assignments/patients", { query: q }),
   assignments: (q: { doctorId?: string; patientId?: string; active?: boolean; page?: number; size?: number }) => http<Page<Assignment>>("/assignments", { query: q }),
   assign: (doctorId: string, patientId: string) => http<Assignment>("/assignments", { body: { doctorId, patientId } }),
   revoke: (id: string) => http<Assignment>(`/assignments/${id}/revoke`, { method: "PATCH" }),

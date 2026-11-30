@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Admin screens that need patients: a minimal search (for assignments) and the account-linking queue. Admins only
+ * Admin screens that need patients: a minimal search (for account linking) and the account-linking queue. Admins only
  * ever receive the minimal view (id, file number, names, birth date, masked e-mail, active, linked).
  */
 @RestController
@@ -52,7 +52,9 @@ public class AdminPatientController {
     }
 
     @GetMapping("/api/v1/admin/patients")
-    @Operation(summary = "Minimal patient search for assignments (admin)")
+    @Operation(summary = "Minimal patient search for account linking (admin)",
+            description = "Includes the masked e-mail, which helps avoid a wrong link. The assignment workflow uses "
+                    + "GET /assignments/patients instead, without any e-mail (OBS-19).")
     public PageResponse<AdminView> search(
             @RequestParam(required = false) @Size(max = 100) String q,
             @RequestParam(defaultValue = "true") boolean active,

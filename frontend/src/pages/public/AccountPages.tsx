@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, KeyRound, MailQuestion } from "lucide-react";
 import { authApi } from "../../services/api/account";
@@ -113,28 +113,74 @@ export function ForgotPassword() {
 }
 
 /** /reset-password?token=…[&setup=1]: setup=1 is a new staff member choosing a first password. */
+/**
+ * The link of an e-mail that can no longer be used (OBS-09, OBS-18): no form, a clear explanation and a way to get a
+ * new link. « Mot de passe oublié » also serves staff whose set-up link expired (the backend sends them a new one).
+ */
+export function InvalidLinkPanel({ setup }: { setup: boolean }) {
+  return (
+    <div className="form" data-testid="invalid-link">
+      <div className="alert bad" role="alert">{messageFor(new ApiError(400, "INVALID_TOKEN", ""))}</div>
+      <p className="muted" style={{ margin: 0 }}>
+        {setup
+          ? "Le lien de création de compte est valable 24 heures et ne sert qu'une fois. Demandez un nouveau lien avec votre adresse e-mail professionnelle : vous pourrez alors choisir votre mot de passe."
+          : "Un lien de réinitialisation est valable 60 minutes et ne sert qu'une fois. Demandez un nouveau lien si besoin."}
+      </p>
+      <Link className="btn" to="/forgot-password">Recevoir un nouveau lien</Link>
+      <Link to="/login">Se connecter</Link>
+    </div>
+  );
+}
+
+/**
+ * /reset-password?token=…[&setup=1]: setup=1 is a new staff member choosing a first password. A link without a token,
+ * or refused by the server (400 INVALID_TOKEN: unknown, expired or already used, one answer for all), replaces the form
+ * with InvalidLinkPanel. The server stays the only judge: the check at submission is unchanged.
+ */
 export function ResetPassword() {
   const [params] = useSearchParams();
   const setup = params.get("setup") === "1";
+  const token = params.get("token") ?? "";
   useDocumentTitle(setup ? "Définissez votre mot de passe" : "Nouveau mot de passe");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [state, setState] = useState<"checking" | "unverified" | "form" | "invalid" | "done">(token.trim() ? "checking" : "invalid");
   const [busy, setBusy] = useState(false);
   const problem = password ? passwordProblem(password) : null;
+  const checked = useRef(false);
+
+  // OBS-09/18 (strict): the form appears only after the server has confirmed the link (204). INVALID_TOKEN, and
+  // VALIDATION_FAILED for a malformed token, give the generic « Lien non valide » state. Any other failure (network,
+  // 500, 429…) gives a verification error with « Réessayer », still without the form.
+  const verify = useCallback(() => {
+    setState("checking");
+    authApi.checkResetLink(token)
+      .then(() => setState("form"))
+      .catch((err) => {
+        if (err instanceof ApiError && (err.code === "INVALID_TOKEN" || err.code === "VALIDATION_FAILED")) setState("invalid");
+        else setState("unverified");
+      });
+  }, [token]);
+  useEffect(() => {
+    if (!token.trim() || checked.current) return;
+    checked.current = true;
+    verify();
+  }, [token, verify]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (state !== "form") return;   // never submitted while the link is unverified
     if (passwordProblem(password)) return setError(passwordProblem(password));
     if (password !== confirm) return setError("Les deux mots de passe sont différents.");
     setBusy(true);
     setError(null);
     try {
-      await authApi.resetPassword(params.get("token") ?? "", password);
-      setDone(true);
+      await authApi.resetPassword(token, password);
+      setState("done");
     } catch (err) {
-      setError(err instanceof ApiError && err.fieldErrors.newPassword ? err.fieldErrors.newPassword : messageFor(err));
+      if (err instanceof ApiError && err.code === "INVALID_TOKEN") setState("invalid");
+      else setError(err instanceof ApiError && err.fieldErrors.newPassword ? err.fieldErrors.newPassword : messageFor(err));
     } finally {
       setBusy(false);
     }
@@ -144,13 +190,22 @@ export function ResetPassword() {
     <div className="auth-wrap">
       <form className="card pad auth-card form" onSubmit={submit}>
         <KeyRound size={32} color="var(--p)" />
-        <h1>{setup ? "Définissez votre mot de passe" : "Choisissez un nouveau mot de passe"}</h1>
-        {done ? (
+        <h1>{state === "invalid" ? "Lien non valide" : setup ? "Définissez votre mot de passe" : "Choisissez un nouveau mot de passe"}</h1>
+        {state === "done" && (
           <>
             <div className="alert ok">{setup ? "Votre mot de passe est enregistré. Votre compte est prêt." : "Votre mot de passe a été changé. Vous avez été déconnecté de tous vos appareils."}</div>
             <Link className="btn" to="/login">Se connecter</Link>
           </>
-        ) : (
+        )}
+        {state === "checking" && <p className="muted" role="status"><span className="spinner" /> Vérification du lien…</p>}
+        {state === "unverified" && (
+          <div className="form" data-testid="link-unverified">
+            <div className="alert bad" role="alert">Le lien n'a pas pu être vérifié pour l'instant (connexion ou serveur indisponible). Réessayez dans un moment.</div>
+            <button type="button" className="btn" style={{ alignSelf: "flex-start" }} onClick={verify}>Réessayer</button>
+          </div>
+        )}
+        {state === "invalid" && <InvalidLinkPanel setup={setup} />}
+        {state === "form" && (
           <>
             {setup && <p className="muted">Bienvenue ! Choisissez le mot de passe de votre compte professionnel.</p>}
             {error && <div className="alert bad" role="alert">{error}</div>}

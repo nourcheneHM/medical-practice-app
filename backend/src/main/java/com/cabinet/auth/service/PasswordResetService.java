@@ -59,4 +59,14 @@ public class PasswordResetService {
             events.publishEvent(new EmailVerifiedEvent(userId));   // the link reached the mailbox
         });
     }
+
+    /**
+     * OBS-09/18: is this reset or staff set-up link still usable? Read-only: the link is not consumed and the account is
+     * not touched; 400 INVALID_TOKEN otherwise (one answer for unknown, expired and used links). Submitting stays the
+     * only place where the password changes, and it checks the link again.
+     */
+    @Transactional(readOnly = true)
+    public void checkLink(String rawToken) {
+        tokens.check(rawToken, TokenType.PASSWORD_RESET);
+    }
 }

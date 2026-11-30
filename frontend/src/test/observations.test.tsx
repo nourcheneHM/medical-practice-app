@@ -71,8 +71,10 @@ describe("batch 1: password fields (OBS-02, OBS-16, OBS-17)", () => {
   });
 
   it("the reset form gives both fields a toggle and updates the match on every keystroke", async () => {
+    // the link is checked as the page opens (OBS-09/18): a usable link shows the form
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 204 }))));
     render(<MemoryRouter initialEntries={["/reset-password?token=t"]}><ResetPassword /></MemoryRouter>);
-    expect(screen.getAllByRole("button", { name: /^Afficher :/ })).toHaveLength(2);
+    expect(await screen.findAllByRole("button", { name: /^Afficher :/ })).toHaveLength(2);
     await userEvent.type(screen.getByLabelText("Nouveau mot de passe"), "Abcdefgh12");
     await userEvent.type(screen.getByLabelText("Confirmez le mot de passe"), "Abc");
     expect(screen.getByTestId("password-match").textContent).toContain("ne correspondent pas");
@@ -398,6 +400,7 @@ describe("batch 5: staff edit screen (OBS-06, OBS-07)", () => {
       const method = init?.method ?? "GET";
       calls.push({ url: String(url), method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       if (String(url).includes("/doctors/") && method === "PUT" && failDoctorPut) return json({ status: 400, code: "VALIDATION_FAILED", errors: [] }, 400);
+      if (String(url).endsWith("/doctors")) return json([doctorProfile]);   // the specialty suggestions (OBS-05)
       if (String(url).includes("/doctors/")) return json(doctorProfile);
       return json(doctorUser);
     }));

@@ -110,6 +110,11 @@ export interface PatientOwnView extends PatientBase, PatientContact {
 
 export type PatientDoctorView = PatientBase;
 
+/** Assignments only (OBS-19, approved C5): no e-mail, not even masked, and no account-link flag. */
+export interface PatientAssignmentView extends PatientBase {
+  active: boolean;
+}
+
 export interface PatientAdminView extends PatientBase {
   maskedEmail: string | null;
   active: boolean;
@@ -134,7 +139,7 @@ export interface PatientInput {
 export interface Assignment {
   id: string;
   doctor: DoctorRef;
-  patient: PatientAdminView;
+  patient: PatientAssignmentView;
   active: boolean;
   assignedAt: string;
   assignedBy: string | null;

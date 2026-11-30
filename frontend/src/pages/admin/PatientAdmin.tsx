@@ -6,13 +6,13 @@ import { messageFor } from "../../services/errors";
 import { useAsync, useDocumentTitle, usePaged } from "../../hooks/useAsync";
 import { useToast } from "../../contexts/ToastContext";
 import { ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, PageHeader, Pager } from "../../components/ui";
-import type { Assignment, PatientAdminView, PendingLink } from "../../types/domain";
+import type { Assignment, Page, PatientAdminView, PatientAssignmentView, PatientBase, PendingLink } from "../../types/domain";
 import { doctorName, fmtDate, fmtLocalDate } from "../../utils/format";
 
 /** Patient file number first and prominent (OBS-19); the other fields shown are unchanged. */
 export const FileNumber = ({ value }: { value: string }) => <span className="file-no">Dossier <b>{value}</b></span>;
 
-function PatientLabel({ p }: { p: PatientAdminView }) {
+function PatientLabel({ p }: { p: PatientBase }) {
   return (
     <span className="pick-head">
       <FileNumber value={p.fileNumber} />
@@ -22,19 +22,29 @@ function PatientLabel({ p }: { p: PatientAdminView }) {
   );
 }
 
-/** Admin patient search (/admin/patients): admin view only (masked e-mail, never contact data). */
-function AdminPatientPicker({ onPick }: { onPick: (p: PatientAdminView) => void }) {
+/** Patient search of an admin screen: the endpoint decides what is received (OBS-19), the picker only shows it. */
+function PatientPicker<T extends PatientBase>({ search, onPick, detail }: {
+  search: (q: { q: string; active: boolean; size: number }) => Promise<Page<T>>; onPick: (p: T) => void; detail?: (p: T) => string | null;
+}) {
   const [q, setQ] = useState("");
-  const found = useAsync(() => (q.trim().length < 2 ? Promise.resolve(null) : adminPeopleApi.patients({ q: q.trim(), active: true, size: 8 })), [q]);
+  const found = useAsync(() => (q.trim().length < 2 ? Promise.resolve(null) : search({ q: q.trim(), active: true, size: 8 })), [q]);
   return (
     <div className="form">
       <label className="field">Patient<div className="input-icon"><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom ou n° de dossier" autoFocus /></div></label>
       {found.data && (found.data.content.length ? (
-        <div className="pick-list">{found.data.content.map((p) => <button key={p.id} type="button" onClick={() => onPick(p)} data-testid="patient-pick"><PatientLabel p={p} />{p.maskedEmail && <span className="small muted">{p.maskedEmail}</span>}</button>)}</div>
+        <div className="pick-list">{found.data.content.map((p) => <button key={p.id} type="button" onClick={() => onPick(p)} data-testid="patient-pick"><PatientLabel p={p} />{detail?.(p) && <span className="small muted">{detail(p)}</span>}</button>)}</div>
       ) : <span className="small muted">Aucun patient trouvé.</span>)}
     </div>
   );
 }
+
+/** Account linking: /admin/patients, with the masked e-mail (approved C5: it helps avoid a wrong link). */
+const LinkingPatientPicker = ({ onPick }: { onPick: (p: PatientAdminView) => void }) =>
+  <PatientPicker search={adminPeopleApi.patients} onPick={onPick} detail={(p) => p.maskedEmail} />;
+
+/** Assignments (OBS-19): /assignments/patients, which sends no e-mail. */
+const AssignmentPatientPicker = ({ onPick }: { onPick: (p: PatientAssignmentView) => void }) =>
+  <PatientPicker search={adminPeopleApi.assignmentPatients} onPick={onPick} />;
 
 /** G-13: doctor–patient assignments (ADMIN). */
 export function Assignments() {
@@ -103,7 +113,7 @@ export function Assignments() {
 function AssignForm({ doctors, onClose, onDone }: { doctors: { id: string; firstName: string; lastName: string }[]; onClose: () => void; onDone: () => void }) {
   const toast = useToast();
   const [doctorId, setDoctorId] = useState(doctors[0]?.id ?? "");
-  const [patient, setPatient] = useState<PatientAdminView | null>(null);
+  const [patient, setPatient] = useState<PatientAssignmentView | null>(null);
   const [busy, setBusy] = useState(false);
   async function save() {
     if (!patient) return;
@@ -122,7 +132,7 @@ function AssignForm({ doctors, onClose, onDone }: { doctors: { id: string; first
     <Modal title="Attribuer un patient à un médecin" onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" onClick={save} disabled={!patient || !doctorId || busy}>{busy && <span className="spinner" />}Attribuer</button></>}>
       <div className="form">
         <Field label="Médecin"><select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>{doctors.map((d) => <option key={d.id} value={d.id}>{doctorName(d)}</option>)}</select></Field>
-        {patient ? <div className="row"><PatientLabel p={patient} /><button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button></div> : <AdminPatientPicker onPick={setPatient} />}
+        {patient ? <div className="row"><PatientLabel p={patient} /><button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button></div> : <AssignmentPatientPicker onPick={setPatient} />}
       </div>
     </Modal>
   );
@@ -170,6 +180,8 @@ function ResolveLink({ link, onClose, onDone }: { link: PendingLink; onClose: ()
   const [patient, setPatient] = useState<PatientAdminView | null>(null);
   const [duplicate, setDuplicate] = useState(false);
   const [busy, setBusy] = useState(false);
+  // OBS-19: choosing a file only opens the comparison; nothing is linked before « Rattacher » is confirmed
+  const [confirming, setConfirming] = useState<PatientAdminView | null>(null);
   const missingBirth = link.reason === "MISSING_BIRTH_DATE";
 
   async function linkTo(p: PatientAdminView) {
@@ -177,9 +189,11 @@ function ResolveLink({ link, onClose, onDone }: { link: PendingLink; onClose: ()
     try {
       await adminPeopleApi.link(link.account.userId, p.id);
       toast(`Compte rattaché au dossier ${p.fileNumber}.`);
+      setConfirming(null);
       onDone();
     } catch (e) {
       toast(messageFor(e), true);
+      setConfirming(null);
     } finally {
       setBusy(false);
     }
@@ -206,12 +220,12 @@ function ResolveLink({ link, onClose, onDone }: { link: PendingLink; onClose: ()
           <>
             <h3>Dossiers proches</h3>
             <div className="pick-list">
-              {link.candidates.map((c) => <button key={c.id} type="button" disabled={busy || c.linked} onClick={() => linkTo(c)} data-testid="link-candidate"><PatientLabel p={c} /><span className="small muted">{c.linked ? "déjà rattaché à un autre compte" : c.maskedEmail ?? ""}</span></button>)}
+              {link.candidates.map((c) => <button key={c.id} type="button" disabled={busy || c.linked} onClick={() => setConfirming(c)} data-testid="link-candidate"><PatientLabel p={c} /><span className="small muted">{c.linked ? "déjà rattaché à un autre compte" : c.maskedEmail ?? ""}</span></button>)}
             </div>
           </>
         )}
         <h3>Autre dossier</h3>
-        {patient ? <div className="row"><PatientLabel p={patient} /><button className="btn small" disabled={busy} onClick={() => linkTo(patient)}>Rattacher</button><button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button></div> : <AdminPatientPicker onPick={setPatient} />}
+        {patient ? <div className="row"><PatientLabel p={patient} /><button className="btn small" disabled={busy} onClick={() => setConfirming(patient)}>Rattacher</button><button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button></div> : <LinkingPatientPicker onPick={setPatient} />}
         {!missingBirth && (
           <>
             <h3>Aucun dossier ne correspond</h3>
@@ -221,6 +235,47 @@ function ResolveLink({ link, onClose, onDone }: { link: PendingLink; onClose: ()
           </>
         )}
       </div>
+      {confirming && (
+        <ConfirmDialog title="Rattacher ce compte à ce dossier ?" busy={busy} confirmLabel={`Rattacher au dossier ${confirming.fileNumber}`} cancelLabel="Annuler"
+          onCancel={() => setConfirming(null)} onConfirm={() => linkTo(confirming)}
+          message={<LinkComparison account={link.account} file={confirming} />} />
+      )}
     </Modal>
+  );
+}
+
+const comparable = (s: string) => s.trim().normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("fr");
+
+/**
+ * OBS-19: the pending account and the chosen file side by side, with the data the screen already has (name, birth date,
+ * masked e-mail; approved C5 keeps them because they prevent wrong links). The indicators only help the administrator:
+ * the backend still decides whether the link is allowed.
+ */
+export function LinkComparison({ account, file }: { account: PendingLink["account"]; file: PatientAdminView }) {
+  const birth = !account.birthDate ? "missing" : account.birthDate === file.birthDate ? "same" : "different";
+  const names = comparable(account.firstName) === comparable(file.firstName) && comparable(account.lastName) === comparable(file.lastName);
+  return (
+    <div className="stack" style={{ gap: 12 }} data-testid="link-comparison">
+      <div className="compare-grid">
+        <div className="compare-col">
+          <span className="small muted">Compte en attente</span>
+          <b>{account.lastName.toUpperCase()} {account.firstName}</b>
+          <span>né(e) le {account.birthDate ? fmtLocalDate(account.birthDate) : "-"}</span>
+          <span className="small muted">{account.maskedEmail ?? "-"}</span>
+        </div>
+        <div className="compare-col">
+          <FileNumber value={file.fileNumber} />
+          <b>{file.lastName.toUpperCase()} {file.firstName}</b>
+          <span>né(e) le {fmtLocalDate(file.birthDate)}</span>
+          <span className="small muted">{file.maskedEmail ?? "-"}</span>
+        </div>
+      </div>
+      <div className="row small" style={{ gap: 14 }}>
+        <span data-testid="name-match">Nom et prénom : {names ? <span className="chip c-ok">identiques</span> : <span className="chip c-warn">différents</span>}</span>
+        <span data-testid="birth-match">Date de naissance : {birth === "same" ? <span className="chip c-ok">identique</span>
+          : birth === "different" ? <span className="chip c-warn">différente</span> : <span className="chip c-grey">non renseignée sur le compte</span>}</span>
+      </div>
+      <p className="small muted" style={{ margin: 0 }}>Vérifiez qu'il s'agit bien de la même personne : le patient verra ensuite les rendez-vous, factures et documents de ce dossier.</p>
+    </div>
   );
 }

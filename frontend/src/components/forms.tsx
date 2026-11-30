@@ -48,6 +48,36 @@ export function PasswordMatch({ password, confirm }: { password: string; confirm
   );
 }
 
+/**
+ * Live password rules (OBS-14): the same rules as utils/format passwordProblem and the backend (10–128 characters, a
+ * letter, a digit), plus "different from the current one" when it is known. Says which rule is met, never the value.
+ */
+export function passwordRules(password: string, current?: string): { label: string; ok: boolean }[] {
+  const length = [...password].length;   // Unicode code points, as the backend counts them
+  const rules = [
+    { label: "10 à 128 caractères", ok: length >= 10 && length <= 128 },
+    { label: "Au moins une lettre", ok: /\p{L}/u.test(password) },
+    { label: "Au moins un chiffre", ok: /\p{Nd}/u.test(password) },
+  ];
+  if (current !== undefined) rules.push({ label: "Différent du mot de passe actuel", ok: password.length > 0 && password !== current });
+  return rules;
+}
+
+export function PasswordRules({ password, current }: { password: string; current?: string }) {
+  const rules = passwordRules(password, current);
+  return (
+    <ul className="pw-rules" aria-label="Règles du mot de passe" data-testid="password-rules">
+      {rules.map((r) => (
+        <li key={r.label} className={r.ok ? "ok" : "todo"}>
+          {r.ok ? <Check size={13} aria-hidden="true" /> : <X size={13} aria-hidden="true" />}
+          <span>{r.label}</span>
+          <span className="sr-only">{r.ok ? " : respectée" : " : pas encore respectée"}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Where every logout lands (OBS-03): the public home page, for patients and staff alike. */
 export const LOGOUT_DESTINATION = "/";
 
