@@ -78,6 +78,7 @@ Rates are rounded to 4 decimals.
 * `patients_monthly`: "with online account" and "inactive" are the current state of the files created that month.
 * Amounts are as recorded now (an invoice issued in March and paid in May counts as paid in March's invoicing row; the
   payment itself is in May in `payments_monthly`).
+* The practice stamp (`practice_stamp`, OBS-30) is not exposed: `metabase_ro` has no privilege on it, and no view reads it.
 
 ---
 

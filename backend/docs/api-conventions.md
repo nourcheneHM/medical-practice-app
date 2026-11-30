@@ -166,6 +166,14 @@ Phase 6 (billing and payments):
 | 503 | `BILLING_NOT_CONFIGURED` | `APP_BILLING_CURRENCY` is not set on the server |
 | 503 | `PAYMENT_PROVIDER_UNAVAILABLE` | Stripe is not configured or did not answer while it was needed |
 
+OBS-30 (practice stamp, `api-obs-30.md`):
+
+| HTTP | `code` | When |
+|---|---|---|
+| 400 | `STAMP_FILE_INVALID` | Stamp not a readable PNG/JPEG of 50-2000 px (at most 4 MP); body `reason`: `EMPTY`, `TYPE`, `DIMENSIONS`, `UNREADABLE` |
+| 413 | `STAMP_FILE_TOO_LARGE` | Stamp above 512 KB, as sent or after conversion to PNG |
+| 404 | `STAMP_NOT_SET` | No active practice stamp |
+
 A 404 on a patient, an appointment or a medical item also covers "not in your scope" (existence is not revealed).
-Endpoints per phase: `api-phase1.md` … `api-phase6.md`. `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
+Endpoints per phase: `api-phase1.md` … `api-phase6.md`, and `api-obs-30.md`. `ACCOUNT_LOCKED` was removed in Phase 1 (a locked account answers `INVALID_CREDENTIALS`).
 Each phase documents its new codes here.

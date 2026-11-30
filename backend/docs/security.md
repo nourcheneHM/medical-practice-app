@@ -248,6 +248,27 @@ Details: `reporting.md`; design: `project-reference/phase-7-approved-plan.md`.
 * **Superuser and owner.** As for `audit_log`, the superuser scripts and `cabinet_owner` can bypass all of this; the
   demo removal script disables triggers for its own transaction (development only).
 
+## 5h. Practice stamp (OBS-30)
+
+Details: `api-obs-30.md`; design: `project-reference/obs-30-approved-plan.md`.
+
+* **Access.** Upload, preview, replacement and retirement are ADMIN only (class-level `@PreAuthorize`, tested for every
+  role and anonymous). Others meet the image only inside the PDFs they can already download: an issued invoice or a
+  receipt. The image can be used to forge documents, so it never appears in logs, exports, Metabase or audit rows.
+* **Uploads.** The type is decided from the file's bytes (PNG or JPEG signature) and decoded with that format's reader
+  only; the dimensions are read from the header before decoding (decompression-bomb guard: 50-2,000 px, at most
+  4 MP) and checked again on the decoded image; the pixels are re-encoded as a new PNG (no chunk, profile or metadata
+  of the uploaded file is kept); 512 KB at most, also after conversion. Declared Content-Type and file name are ignored.
+* **Integrity.** `practice_stamp` (V27): one active row (partial unique index), content and upload data locked by a
+  trigger, retired once, never deleted (DELETE and TRUNCATE revoked from `cabinet_app`, trigger as well). Changes are
+  serialised by a transaction-scoped advisory lock. `invoice.stamp_id` is locked once the invoice leaves DRAFT
+  (`invoice_guard`, V27) and drafts cannot carry one (CHECK); `payment.stamp_id` is written at INSERT and `payment`
+  stays append-only. Each document therefore keeps the version it printed.
+* **Audit.** `CREATE` / `REVOKE` on `PRACTICE_STAMP`, in the change's transaction, without content.
+* **Metabase.** `metabase_ro` has no privilege on `practice_stamp` (tested).
+* **Not an electronic signature.** The stamp is an image; it proves nothing cryptographically and no legal value is
+  claimed. As elsewhere, the superuser and `cabinet_owner` can bypass the database protections.
+
 ## 6. Encryption of sensitive data at rest
 
 Infrastructure built in Phase 1, used by the medical entities from Phase 4.

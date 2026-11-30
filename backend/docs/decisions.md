@@ -471,3 +471,21 @@ a test-mode demonstration only. See "Phase 6" below.
 * Three records are called `DoctorRef`; the OpenAPI document kept one schema for all. The invoice and assignment ones are
   now published as `InvoiceDoctorRef` and `AssignmentDoctorRef`; `DoctorRef` stays the appointment and medical one.
   Annotations only: the JSON answers are unchanged. Test: `OpenApiSchemaNamesTest`.
+
+## OBS-30: practice stamp (30 nov. 2026)
+* **Approved** (`project-reference/obs-30-approved-plan.md`, D1–D10 as proposed):
+  * D1: each document keeps the version current when it became final (issue, or payment recording); replacing never
+    changes an issued document.
+  * D2: documents created before V27 have none.
+  * D3: named « Cachet du cabinet (image) », with no electronic-signature or legal claim.
+  * D4: only invoices and receipts (prescriptions are out of scope).
+  * D5: stored in the database (bytea, at most 512 KB, not encrypted: not medical data).
+  * D6: cancelled invoices keep their stamp and the watermark.
+  * D7: PNG/JPEG, 50–2,000 px, at most 4 MP, re-encoded as PNG.
+  * D8: last page, bottom right, at most 45 × 30 mm, proportions kept, no caption.
+  * D9: ADMIN only.
+  * D10: one active stamp; old versions are retired, never deleted.
+* **Implementation choices:**
+  * an advisory lock serialises stamp changes;
+  * the 512 KB limit is checked by the service, while the global multipart limit stays 11 MB;
+  * on invoices the stamp sits after the total, before the footer.
