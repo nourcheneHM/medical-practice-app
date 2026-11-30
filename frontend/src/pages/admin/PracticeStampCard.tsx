@@ -31,6 +31,8 @@ export function PracticeStampCard() {
   const [stamp, setStamp] = useState<PracticeStamp | null | undefined>(undefined);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [retiring, setRetiring] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -42,16 +44,31 @@ export function PracticeStampCard() {
     setImageUrl(url);
   };
 
+  // The details decide what is shown: « no stamp » only on STAMP_NOT_SET; any other failure leaves the state unknown
+  // (error + retry, no upload). A failed preview never hides an active stamp or its actions.
   const load = useCallback(async () => {
+    setLoadError(null);
+    setPreviewFailed(false);
+    let current: PracticeStamp;
     try {
-      const current = await stampApi.get();
-      setStamp(current);
-      const file = await fetchFile("/settings/stamp/image", undefined, "cachet.png");
-      showImage(URL.createObjectURL(new Blob([file.blob], { type: "image/png" })));
+      current = await stampApi.get();
     } catch (e) {
       showImage(null);
-      if (e instanceof ApiError && e.code === "STAMP_NOT_SET") setStamp(null);
-      else { setStamp(null); setError(messageFor(e)); }
+      if (e instanceof ApiError && e.code === "STAMP_NOT_SET") {
+        setStamp(null);
+      } else {
+        setStamp(undefined);
+        setLoadError(messageFor(e));
+      }
+      return;
+    }
+    setStamp(current);
+    try {
+      const file = await fetchFile("/settings/stamp/image", undefined, "cachet.png");
+      showImage(URL.createObjectURL(new Blob([file.blob], { type: "image/png" })));
+    } catch {
+      showImage(null);
+      setPreviewFailed(true);
     }
   }, []);
 
@@ -102,11 +119,21 @@ export function PracticeStampCard() {
         Imprimé automatiquement sur les factures émises et les reçus de paiement, quel que soit le membre du personnel ou le patient qui les télécharge. Les documents déjà émis gardent le cachet de leur émission.
       </p>
       {error && <div className="alert bad" role="alert">{error}</div>}
-      {stamp === undefined && <Loading label="Chargement du cachet…" />}
+      {loadError && (
+        <div className="alert bad" role="alert" data-testid="stamp-load-error">
+          <div style={{ flex: 1 }}>Impossible de savoir si un cachet est enregistré : {loadError}</div>
+          <button type="button" className="btn secondary small" onClick={() => load()}>Réessayer</button>
+        </div>
+      )}
+      {stamp === undefined && !loadError && <Loading label="Chargement du cachet…" />}
       {stamp === null && <div className="alert info">Aucun cachet : les documents sont émis sans cachet.</div>}
       {stamp && (
         <div className="stamp-current">
-          <div className="stamp-preview">{imageUrl ? <img src={imageUrl} alt="Cachet du cabinet actuel" /> : <span className="spinner" />}</div>
+          <div className="stamp-preview">
+            {imageUrl ? <img src={imageUrl} alt="Cachet du cabinet actuel" />
+              : previewFailed ? <span className="small muted" data-testid="stamp-preview-unavailable">Aperçu indisponible</span>
+                : <span className="spinner" />}
+          </div>
           <KeyValue items={[
             ["Dimensions", `${stamp.widthPx} × ${stamp.heightPx} px`],
             ["Taille", fmtBytes(stamp.sizeBytes)],

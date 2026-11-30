@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "../contexts/AuthContext";
@@ -104,6 +104,39 @@ describe("OBS-30: practice stamp card (admin)", () => {
     await userEvent.click(screen.getByTestId("confirm-action"));
     await waitFor(() => expect(calls.filter((c) => c.method === "DELETE")).toHaveLength(1));
     expect(await screen.findByText(/Aucun cachet/)).toBeTruthy();
+  });
+
+  it("a failed preview keeps the active stamp, its details and its actions", async () => {
+    stub(true);
+    const inner = globalThis.fetch as typeof fetch;
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) =>
+      String(url).endsWith("/settings/stamp/image") ? json({ status: 500, code: "INTERNAL_ERROR" }, 500) : inner(url, init)));
+    mount();
+    expect(await screen.findByTestId("stamp-preview-unavailable")).toBeTruthy();
+    expect(screen.getByText("Aperçu indisponible")).toBeTruthy();
+    expect(screen.getByText("400 × 200 px")).toBeTruthy();
+    expect(screen.getByText("Admin Testeur")).toBeTruthy();
+    expect(screen.queryByText(/Aucun cachet/)).toBeNull();
+    expect(screen.queryByAltText("Cachet du cabinet actuel")).toBeNull();
+    expect((screen.getByRole("button", { name: /Remplacer le cachet/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: /Retirer le cachet/ }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("when the details cannot be loaded, says so, offers a retry and never shows the empty state", async () => {
+    stub(true);
+    const inner = globalThis.fetch as typeof fetch;
+    let failing = true;
+    vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) =>
+      failing && String(url).endsWith("/settings/stamp") ? json({ status: 500, code: "INTERNAL_ERROR" }, 500) : inner(url, init)));
+    mount();
+    const error = await screen.findByTestId("stamp-load-error");
+    expect(error.textContent).toContain("Impossible de savoir si un cachet est enregistré");
+    expect(screen.queryByText(/Aucun cachet/)).toBeNull();
+    expect((screen.getByRole("button", { name: /Ajouter un cachet/ }) as HTMLButtonElement).disabled).toBe(true);
+    failing = false;
+    await userEvent.click(within(error).getByRole("button", { name: "Réessayer" }));
+    expect(await screen.findByAltText("Cachet du cabinet actuel")).toBeTruthy();
+    expect(screen.queryByTestId("stamp-load-error")).toBeNull();
   });
 
   it("only the administrator reaches the settings page", async () => {
