@@ -53,10 +53,11 @@ export function PasswordMatch({ password, confirm }: { password: string; confirm
  * letter, a digit), plus "different from the current one" when it is known. Says which rule is met, never the value.
  */
 export function passwordRules(password: string, current?: string): { label: string; ok: boolean }[] {
+  const length = [...password].length;   // Unicode code points, as the backend counts them
   const rules = [
-    { label: "10 à 128 caractères", ok: password.length >= 10 && password.length <= 128 },
+    { label: "10 à 128 caractères", ok: length >= 10 && length <= 128 },
     { label: "Au moins une lettre", ok: /\p{L}/u.test(password) },
-    { label: "Au moins un chiffre", ok: /\d/.test(password) },
+    { label: "Au moins un chiffre", ok: /\p{Nd}/u.test(password) },
   ];
   if (current !== undefined) rules.push({ label: "Différent du mot de passe actuel", ok: password.length > 0 && password !== current });
   return rules;

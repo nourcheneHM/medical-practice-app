@@ -142,9 +142,11 @@ export const isValidE164 = (phone: string) => /^\+[1-9]\d{7,14}$/.test(phone);
 
 /** Backend rule (api-phase1.md): 10–128 characters, at least one letter and one digit. */
 export function passwordProblem(password: string): string | null {
-  if (password.length < 10) return "Au moins 10 caractères.";
-  if (password.length > 128) return "128 caractères au maximum.";
-  if (!/\p{L}/u.test(password) || !/\d/.test(password)) return "Au moins une lettre et un chiffre.";
+  // Same as the backend PasswordPolicy: length in Unicode code points, any letter (\p{L}), any decimal digit (\p{Nd}).
+  const length = [...password].length;
+  if (length < 10) return "Au moins 10 caractères.";
+  if (length > 128) return "128 caractères au maximum.";
+  if (!/\p{L}/u.test(password) || !/\p{Nd}/u.test(password)) return "Au moins une lettre et un chiffre.";
   return null;
 }
 
