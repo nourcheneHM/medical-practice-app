@@ -81,5 +81,13 @@ public enum ErrorCode {
     PAYMENT_NOT_CORRECTABLE,
     ALERT_ALREADY_RESOLVED,
     INVALID_AMOUNT,
-    CARD_NUMBER_NOT_ALLOWED
+    CARD_NUMBER_NOT_ALLOWED,
+
+    // OBS-30: practice stamp
+    /** The uploaded stamp is not a readable PNG/JPEG within the allowed dimensions (field "reason" says why). */
+    STAMP_FILE_INVALID,
+    /** The uploaded stamp (or its re-encoded PNG) is above 512 KB. */
+    STAMP_FILE_TOO_LARGE,
+    /** No active practice stamp. */
+    STAMP_NOT_SET
 }

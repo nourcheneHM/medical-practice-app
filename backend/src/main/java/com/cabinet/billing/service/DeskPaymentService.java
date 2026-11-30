@@ -12,6 +12,7 @@ import com.cabinet.billing.domain.Money;
 import com.cabinet.common.exception.ApiException;
 import com.cabinet.common.exception.ErrorCode;
 import com.cabinet.common.security.Role;
+import com.cabinet.settings.stamp.PracticeStampService;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
@@ -54,6 +55,8 @@ public class DeskPaymentService {
     @Autowired
     private Clock clock;
     @Autowired
+    private PracticeStampService stamps;
+    @Autowired
     private ZoneId zone;
 
     public record Recorded(PaymentView payment, boolean created) {
@@ -92,12 +95,13 @@ public class DeskPaymentService {
             UUID paymentId = UUID.randomUUID();
             long paidTotal = invoice.paidTotal() + amount;
             long balanceAfter = invoice.total() - paidTotal;
+            // OBS-30: the receipt prints the stamp active when the payment is recorded (payment is append-only)
             jdbc.update("""
                     INSERT INTO payment (id, invoice_id, method, amount, currency, paid_at, reference, balance_after,
-                                         recorded_by, client_request_id, created_at)
-                    VALUES (?, ?, ?, ?, 'TND', ?, ?, ?, ?, ?, ?)
+                                         recorded_by, client_request_id, created_at, stamp_id)
+                    VALUES (?, ?, ?, ?, 'TND', ?, ?, ?, ?, ?, ?, ?)
                     """, paymentId, invoiceId, request.method().name(), amount, Timestamp.from(paidAt), reference,
-                    balanceAfter, by, requestId, Timestamp.from(now));
+                    balanceAfter, by, requestId, Timestamp.from(now), stamps.activeId().orElse(null));
             jdbc.update("""
                     UPDATE invoice SET paid_total = ?, status = ?, updated_at = ?, updated_by = ?, version = version + 1
                      WHERE id = ?

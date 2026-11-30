@@ -7,6 +7,7 @@ import com.cabinet.billing.domain.BillingEnums.InvoiceEventType;
 import com.cabinet.billing.domain.BillingEnums.InvoiceStatus;
 import com.cabinet.billing.domain.BillingRows.InvoiceRow;
 import com.cabinet.billing.domain.Money;
+import com.cabinet.settings.stamp.PracticeStampService;
 import com.cabinet.billing.service.BillingItemService.ItemRow;
 import com.cabinet.common.exception.ApiException;
 import com.cabinet.common.exception.ErrorCode;
@@ -54,6 +55,8 @@ public class InvoiceService {
     private Clock clock;
     @Autowired
     private ZoneId zone;
+    @Autowired
+    private PracticeStampService stamps;
 
     private record NewLine(UUID itemId, String label, int quantity, long unitPrice) {
         long total() {
@@ -180,13 +183,13 @@ public class InvoiceService {
                 UPDATE invoice SET status = 'ISSUED', number = ?, issued_at = ?,
                        patient_name = ?, patient_file_number = ?, doctor_name = ?, practice_name = ?,
                        practice_address = ?, practice_phone = ?, practice_tax_id = ?, invoice_footer = ?,
-                       updated_at = ?, updated_by = ?, version = version + 1
+                       stamp_id = ?, updated_at = ?, updated_by = ?, version = version + 1
                  WHERE id = ?
                 """, number, ts(now),
                 patient.get("first_name") + " " + patient.get("last_name"), patient.get("file_number"),
                 doctor.get("first_name") + " " + doctor.get("last_name"), settings.get("practice_name"),
                 settings.get("practice_address"), settings.get("practice_phone"), settings.get("practice_tax_id"),
-                settings.get("invoice_footer"), ts(now), by, invoiceId);
+                settings.get("invoice_footer"), stamps.activeId().orElse(null), ts(now), by, invoiceId);
         store.event(invoiceId, InvoiceEventType.ISSUED, by, null, now);
         audit.record(AuditAction.ISSUE, AUDIT_TARGET, invoiceId);
     }

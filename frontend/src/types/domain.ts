@@ -49,6 +49,17 @@ export interface AuditPage<T> {
   totalElements: number;
 }
 
+/** OBS-30: the active practice stamp (metadata; the image is fetched separately, admin only). */
+export interface PracticeStamp {
+  id: string;
+  widthPx: number;
+  heightPx: number;
+  sizeBytes: number;
+  uploadedAt: string;
+  uploadedById: string;
+  uploadedByName: string;
+}
+
 export interface Settings {
   practiceName: string | null;
   practiceAddress: string | null;

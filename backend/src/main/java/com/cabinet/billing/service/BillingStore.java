@@ -38,13 +38,13 @@ public class BillingStore {
             i.id, i.patient_id, i.appointment_id, i.doctor_id, i.service_date, i.currency, i.status, i.number,
             i.issued_at, i.total, i.paid_total, i.alert_flag, i.cancelled_at, i.cancelled_by, i.cancel_reason,
             i.patient_name, i.patient_file_number, i.doctor_name, i.practice_name, i.practice_address,
-            i.practice_phone, i.practice_tax_id, i.invoice_footer, i.created_at, i.created_by, i.updated_at
+            i.practice_phone, i.practice_tax_id, i.invoice_footer, i.created_at, i.created_by, i.updated_at, i.stamp_id
             """;
 
     static final String PAYMENT_COLUMNS = """
             p.id, p.invoice_id, p.method, p.amount, p.paid_at, p.reference, p.balance_after, p.recorded_by,
             p.client_request_id, p.provider_amount, p.provider_currency, p.conversion_rule, p.stripe_session_id,
-            p.stripe_payment_intent_id, p.checkout_attempt_id, p.created_at,
+            p.stripe_payment_intent_id, p.checkout_attempt_id, p.created_at, p.stamp_id,
             c.id AS correction_id, c.corrected_at, c.corrected_by, c.reason AS correction_reason
             """;
 
@@ -68,7 +68,7 @@ public class BillingStore {
             rs.getString("patient_file_number"), rs.getString("doctor_name"), rs.getString("practice_name"),
             rs.getString("practice_address"), rs.getString("practice_phone"), rs.getString("practice_tax_id"),
             rs.getString("invoice_footer"), instant(rs, "created_at"), rs.getObject("created_by", UUID.class),
-            instant(rs, "updated_at"));
+            instant(rs, "updated_at"), rs.getObject("stamp_id", UUID.class));
 
     static final RowMapper<LineRow> LINE = (rs, i) -> new LineRow(rs.getObject("id", UUID.class),
             rs.getInt("position"), rs.getObject("item_id", UUID.class), rs.getString("label"), rs.getInt("quantity"),
@@ -82,7 +82,8 @@ public class BillingStore {
             rs.getString("conversion_rule"), rs.getString("stripe_session_id"),
             rs.getString("stripe_payment_intent_id"), rs.getObject("checkout_attempt_id", UUID.class),
             instant(rs, "created_at"), rs.getObject("correction_id", UUID.class), instant(rs, "corrected_at"),
-            rs.getObject("corrected_by", UUID.class), rs.getString("correction_reason"));
+            rs.getObject("corrected_by", UUID.class), rs.getString("correction_reason"),
+            rs.getObject("stamp_id", UUID.class));
 
     static final RowMapper<AttemptRow> ATTEMPT = (rs, i) -> new AttemptRow(rs.getObject("id", UUID.class),
             rs.getObject("invoice_id", UUID.class), AttemptStatus.valueOf(rs.getString("status")),

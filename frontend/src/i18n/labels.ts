@@ -61,7 +61,7 @@ export const AUDIT_TARGET: Record<string, string> = {
   CONSULTATION_LIST: "Consultations (liste)", CONSULTATION_ADDENDUM: "Addendum", PRESCRIPTION: "Ordonnance", PRESCRIPTION_LIST: "Ordonnances (liste)",
   MEDICAL_DOCUMENT: "Document", MEDICAL_DOCUMENT_LIST: "Documents (liste)", AUDIT_LOG: "Journal d'audit", PATIENT_ACCESS_LOG: "Journal d'accès patient",
   PATIENT: "Dossier patient", DOCTOR_PATIENT_ASSIGNMENT: "Attribution", INVOICE: "Facture", PAYMENT: "Paiement", PAYMENT_CORRECTION: "Correction de paiement",
-  BILLING_ALERT: "Alerte de paiement", BILLING_EXPORT: "Export facturation", REPORTING_EXPORT: "Export statistiques",
+  BILLING_ALERT: "Alerte de paiement", BILLING_EXPORT: "Export facturation", REPORTING_EXPORT: "Export statistiques", PRACTICE_STAMP: "Cachet du cabinet",
 };
 
 export const label = (map: Record<string, string>, key: string | null | undefined) => (key ? map[key] ?? key : "-");

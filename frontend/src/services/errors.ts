@@ -48,6 +48,9 @@ const MESSAGES: Record<string, string> = {
   MEDICAL_RECORD_READ_ONLY: "Ce dossier est archivé : il est en lecture seule.",
   DOCUMENT_TYPE_NOT_ALLOWED: "Seuls les fichiers PDF, JPEG ou PNG sont acceptés.",
   DOCUMENT_TOO_LARGE: "Le fichier dépasse 10 Mo.",
+  STAMP_FILE_INVALID: "Image refusée : PNG ou JPEG lisible, de 50 à 2000 pixels de côté.",
+  STAMP_FILE_TOO_LARGE: "L'image du cachet dépasse 512 Ko (aussi après conversion en PNG).",
+  STAMP_NOT_SET: "Aucun cachet n'est enregistré.",
   DOCUMENT_INTEGRITY_FAILED: "Ce document ne peut pas être ouvert, le cabinet a été prévenu.",
   // notifications
   NOTIFICATION_NOT_RESENDABLE: "Cet e-mail ne peut plus être renvoyé : il ne correspondrait plus au rendez-vous.",
