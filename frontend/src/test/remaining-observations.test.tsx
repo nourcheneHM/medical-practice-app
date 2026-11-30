@@ -7,7 +7,7 @@ import { ToastProvider } from "../contexts/ToastContext";
 import { passwordRules } from "../components/forms";
 import { Account, ChangePassword } from "../pages/account/Account";
 import { COMMON_SPECIALTIES, SpecialtyField, specialtySuggestions } from "../components/SpecialtyField";
-import { LinkComparison, PatientLinks } from "../pages/admin/PatientAdmin";
+import { Assignments, LinkComparison, PatientLinks } from "../pages/admin/PatientAdmin";
 import { AuditLog } from "../pages/admin/AdminPages";
 import { RoleChangeSummary } from "../pages/admin/Users";
 import { AUDIT_TARGET } from "../i18n/labels";
@@ -337,5 +337,50 @@ describe("B2: role changes in the audit log (OBS-08)", () => {
     expect(await screen.findByText("Rôle utilisateur", { selector: "td, td *" })).toBeTruthy();
     render(<RoleChangeSummary user={{ ...base, id: "s1" }} to="DOCTOR" />);
     expect(screen.getByTestId("role-change-summary").textContent).toContain("enregistré dans le journal d'audit");
+  });
+});
+
+describe("B3: no e-mail in the assignment workflow (OBS-19)", () => {
+  const admin: User = { ...base, id: "a1", firstName: "Admin", role: "ADMIN" };
+  const smaller = { id: "f3", fileNumber: "P-000003", firstName: "Lina", lastName: "Testeur", birthDate: "1991-05-06", active: true };
+  const withEmail = { ...smaller, maskedEmail: "l***@test.local", linked: false };
+  let urls: string[];
+  beforeEach(() => {
+    login(admin);
+    urls = [];
+    vi.stubGlobal("fetch", vi.fn((url: string) => {
+      const u = String(url);
+      urls.push(u);
+      if (u.includes("/assignments/patients")) return json({ content: [smaller], page: 0, size: 8, totalElements: 1, totalPages: 1 });
+      if (u.includes("/admin/patients")) return json({ content: [withEmail], page: 0, size: 8, totalElements: 1, totalPages: 1 });
+      if (u.includes("/assignments")) return json({ content: [{ id: "as1", doctor: { id: "d1", firstName: "Amine", lastName: "Testeur" }, patient: smaller, active: true, assignedAt: "2026-11-29T10:00:00Z", assignedBy: "a1", revokedAt: null, revokedBy: null }], page: 0, size: 20, totalElements: 1, totalPages: 1 });
+      if (u.endsWith("/doctors")) return json([{ id: "d1", firstName: "Amine", lastName: "Testeur", specialty: null, appointmentDurationMinutes: 30 }]);
+      if (u.includes("/patient-links")) return json({ content: [{ requestId: "r1", reason: "AMBIGUOUS_MATCH", createdAt: "2026-11-28T14:24:00Z", account: { userId: "u9", firstName: "Lina", lastName: "Testeur", birthDate: "1991-05-06", maskedEmail: "p***@test.local" }, candidates: [] }], page: 0, size: 20, totalElements: 1, totalPages: 1 });
+      return json(admin);
+    }));
+  });
+
+  it("the assignment list and the assignment patient search show no e-mail", async () => {
+    render(<MemoryRouter><ToastProvider><Assignments /></ToastProvider></MemoryRouter>);
+    expect(await screen.findByText("P-000003")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /Attribuer un patient/ }));
+    const dialog = screen.getByRole("dialog", { name: "Attribuer un patient à un médecin" });
+    await userEvent.type(within(dialog).getByPlaceholderText("Nom ou n° de dossier"), "Testeur");
+    const pick = await within(dialog).findByTestId("patient-pick");
+    expect(pick.textContent).toContain("P-000003");
+    expect(pick.textContent).not.toContain("@");
+    expect(urls.some((u) => u.includes("/assignments/patients?"))).toBe(true);
+    expect(urls.some((u) => u.includes("/admin/patients"))).toBe(false);
+    expect(document.body.textContent).not.toContain("@test.local");
+  });
+
+  it("the linking search still uses /admin/patients and shows the masked e-mail", async () => {
+    render(<MemoryRouter><ToastProvider><PatientLinks /></ToastProvider></MemoryRouter>);
+    await userEvent.click(await screen.findByRole("button", { name: /Traiter/ }));
+    await userEvent.type(screen.getByPlaceholderText("Nom ou n° de dossier"), "Testeur");
+    const pick = await screen.findByTestId("patient-pick");
+    expect(pick.textContent).toContain("l***@test.local");
+    expect(urls.some((u) => u.includes("/admin/patients?"))).toBe(true);
+    expect(urls.some((u) => u.includes("/assignments/patients"))).toBe(false);
   });
 });
