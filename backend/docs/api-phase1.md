@@ -17,7 +17,7 @@ Audience: Member 2 (frontend), Member 3 (API review). Live, always-current contr
 6. **Phone inputs** use an international phone field and send **E.164**: `+` then digits, e.g. `+21612345678` (no spaces).
 7. **Two routes for e-mailed links** (French e-mails):
    * `/verify-email?token=…` → call `POST /auth/verify-email` with the token.
-   * `/reset-password?token=…` → form with a new password → `POST /auth/reset-password`. If the URL also has `&setup=1`, it is a new staff member choosing a first password: adapt the wording ("Définissez votre mot de passe"). The backend ignores `setup`.
+   * `/reset-password?token=…` → `POST /auth/reset-password/check` on opening (OBS-09/18): 204 shows the form, 400 `INVALID_TOKEN` shows « Lien non valide » with a way to request a new link → form with a new password → `POST /auth/reset-password`. If the URL also has `&setup=1`, it is a new staff member choosing a first password: adapt the wording ("Définissez votre mot de passe"). The backend ignores `setup`.
 
 ## Objects
 
@@ -54,6 +54,7 @@ Audience: Member 2 (frontend), Member 3 (API review). Live, always-current contr
 | `POST /auth/resend-verification` | `email` | **202** always (at most one e-mail per minute) | 400 `VALIDATION_FAILED` |
 | `POST /auth/login` | `email, password` | **200** `{ accessToken, tokenType: "Bearer", expiresAt, user: User }` | 401 `INVALID_CREDENTIALS`; 403 `EMAIL_NOT_VERIFIED`; 403 `ACCOUNT_DISABLED` |
 | `POST /auth/forgot-password` | `email` | **202** always. Reset e-mail, link valid 60 min | 400 `VALIDATION_FAILED` |
+| `POST /auth/reset-password/check` | `token` | **204** if the link would be accepted now. Public; the link is **not** consumed and nothing about the account is returned (added for OBS-09/18) | 400 `INVALID_TOKEN` (unknown, expired or used: one answer), 400 `VALIDATION_FAILED` |
 | `POST /auth/reset-password` | `token, newPassword` | **204**. Ends all sessions, does **not** log in (go to the login page). Also used by staff setup links | 400 `INVALID_TOKEN`, 400 `VALIDATION_FAILED` |
 | `POST /auth/phone/verify` *(authenticated)* | `idToken` (Firebase) | **200** `{ phone, phoneVerified: true }`. Calling it again for the same number is fine | 400 `PHONE_VERIFICATION_FAILED`; 409 `PHONE_ALREADY_VERIFIED`; 503 `PHONE_VERIFICATION_UNAVAILABLE` |
 

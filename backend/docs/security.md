@@ -309,7 +309,7 @@ Encryption uses the active key; decryption uses the key named in the header. Sta
 
 ## 7. Audit log
 
-`audit_log` records reads and modifications of medical data (from Phase 4): time, actor id and role, action, target type and id, patient id, IP. The entry joins the audited transaction, so a failed request leaves no entry. One row per request (a list is one `…_LIST` row, a download one `DOWNLOAD` row); never any medical content. Authentication events are not audited (the cahier requires medical access only).
+`audit_log` records reads and modifications of medical data (from Phase 4): time, actor id and role, action, target type and id, patient id, IP. The entry joins the audited transaction, so a failed request leaves no entry. One row per request (a list is one `…_LIST` row, a download one `DOWNLOAD` row); never any medical content. Authentication events are not audited (the cahier requires medical access only). Exception for user management (OBS-08): a role change writes `UPDATE` on target `USER_ROLE` (target id = the user whose role changed; actor, time, IP; the roles themselves are not stored); refused or unchanged roles write nothing.
 
 Two read-only views (Phase 4): admins `GET /api/v1/audit` (actor id, role, action, timestamp, target ids only: no IP, no
 names, no content); patients `GET /api/v1/patients/me/access-log` (accesses to their own record, with the doctor's name or
