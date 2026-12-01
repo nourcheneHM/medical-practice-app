@@ -484,3 +484,33 @@ table.table { width: 100%; border-collapse: collapse; }
   .pub-head .brand { font-size: 16px; }
   .slot-grid { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
 }
+
+/* ---------------------------------------------------------------- statistics (OBS-25) */
+.stats-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+.period-select { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--mut); font-size: 13px; }
+.period-select select { width: auto; min-width: 170px; }
+.stats-body { display: flex; flex-direction: column; gap: 26px; min-width: 0; transition: opacity 0.15s; }
+.stats-body.is-busy { opacity: 0.55; }
+.stats-section { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.stats-section > h2 { font-size: 17px; margin: 0; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 14px; }
+.stat-tile { min-width: 0; }
+.stat-label { color: var(--mut); font-size: 12.5px; font-weight: 600; }
+.stat-value { font-size: 24px; font-weight: 700; margin-top: 6px; overflow-wrap: anywhere; }
+.stat-hint { color: var(--mut); font-size: 12.5px; margin-top: 4px; }
+.stats-sub { margin: -4px 20px 10px; }
+.chart { height: 280px; padding: 4px 14px 0 4px; min-width: 0; }
+.chart-table { padding: 4px 20px 14px; }
+.chart-table summary { cursor: pointer; color: var(--p); font-weight: 600; font-size: 13px; padding: 6px 0; }
+.chart-table .table-wrap { padding: 0; }
+.stats-table th.num, .stats-table td.num { text-align: right; white-space: nowrap; }
+.stats-pair { align-items: start; }
+.next-appt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.next-appt b { font-size: 16px; }
+@media (max-width: 640px) {
+  .chart { height: 230px; padding-right: 6px; }
+  .stats-sub { margin-left: 14px; margin-right: 14px; }
+  .chart-table { padding-left: 14px; padding-right: 14px; }
+  .stats-actions { margin-left: 0; width: 100%; }
+  .period-select select { min-width: 0; flex: 1; }
+}

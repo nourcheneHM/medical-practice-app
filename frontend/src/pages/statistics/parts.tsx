@@ -1,0 +1,244 @@
+import type { ReactNode } from "react";
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Card, Empty } from "../../components/ui";
+import { PERIODS, type Months } from "../../services/api/statistics";
+import type { AppointmentStatus } from "../../types/domain";
+import { APPOINTMENT_STATUS } from "../../i18n/labels";
+
+// ---------------------------------------------------------------- formatting (French, never a hidden value as 0)
+
+const nf = new Intl.NumberFormat("fr-FR");
+const pf = new Intl.NumberFormat("fr-FR", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const hf = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+
+/** 1234 → "1 234". */
+export const fmtCount = (n: number) => nf.format(n);
+/** 0.25 → "25,0 %"; null (no denominator) → "-". */
+export const fmtRate = (r: number | null | undefined) => (r === null || r === undefined ? "-" : pf.format(r));
+/** 48 → "48 h"; null → "-". */
+export const fmtHours = (h: number | null | undefined) => (h === null || h === undefined ? "-" : `${hf.format(h)} h`);
+/** numerator / denominator, or null when the denominator is 0 (same rule as the backend). */
+export const rate = (num: number, den: number) => (den === 0 ? null : num / den);
+
+/** "2026-11-01" → "nov. 2026" (a calendar month, no time-zone shift). */
+export function fmtMonth(key: string): string {
+  const [y, m] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", month: "short", year: "numeric" }).format(new Date(Date.UTC(y, m - 1, 1)));
+}
+
+/** "2026-11-23" (a Monday) → "23 nov." */
+export function fmtWeek(key: string): string {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(Date.UTC(y, m - 1, d)));
+}
+
+/** Every month key ("YYYY-MM-01") from `from` to `to` included, so that a month without data shows as such. */
+export function monthsBetween(from: string, to: string): string[] {
+  const out: string[] = [];
+  let [y, m] = from.split("-").map(Number);
+  const [ty, tm] = to.split("-").map(Number);
+  while (y < ty || (y === ty && m <= tm)) {
+    out.push(`${y}-${String(m).padStart(2, "0")}-01`);
+    m += 1;
+    if (m > 12) { m = 1; y += 1; }
+  }
+  return out;
+}
+
+export const sum = <T,>(rows: T[], pick: (r: T) => number) => rows.reduce((s, r) => s + pick(r), 0);
+
+// ---------------------------------------------------------------- appointment statuses (fixed colour per status)
+
+/**
+ * Stack order and colour of each status: the validated categorical order (dataviz reference palette, slots 1–5), so
+ * a status keeps its colour on every chart, whatever statuses a period contains. Four slots are below 3:1 contrast on
+ * white: every chart has a legend and its data table.
+ */
+export const STATUS_SERIES: { key: AppointmentStatus; color: string }[] = [
+  { key: "TERMINE", color: "#257de0" },
+  { key: "CONFIRME", color: "#f47230" },
+  { key: "PLANIFIE", color: "#00b894" },
+  { key: "ABSENT", color: "#f2a600" },
+  { key: "ANNULE", color: "#ee7fac" },
+];
+export const SERIES_1 = "#257de0";
+export const SERIES_2 = "#f47230";
+
+// ---------------------------------------------------------------- page pieces
+
+export function PeriodSelect({ value, onChange }: { value: Months; onChange: (m: Months) => void }) {
+  return (
+    <label className="period-select">
+      <span>Période</span>
+      <select value={value} onChange={(e) => onChange(Number(e.target.value) as Months)} aria-label="Période">
+        {PERIODS.map((m) => <option key={m} value={m}>{m} derniers mois</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function StatTile({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+  return (
+    <div className="card pad stat-tile">
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{value}</div>
+      {hint && <div className="stat-hint">{hint}</div>}
+    </div>
+  );
+}
+
+export function StatGrid({ children }: { children: ReactNode }) {
+  return <div className="stat-grid">{children}</div>;
+}
+
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="stats-section" aria-label={title}>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export interface Column { label: string; num?: boolean }
+
+/** A plain data table, scrollable inside its card on small screens (never the page). */
+export function DataTable({ caption, columns, rows }: { caption: string; columns: Column[]; rows: ReactNode[][] }) {
+  return (
+    <div className="table-wrap">
+      <table className="table stats-table">
+        <caption className="sr-only">{caption}</caption>
+        <thead><tr>{columns.map((c) => <th key={c.label} scope="col" className={c.num ? "num" : undefined}>{c.label}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>{r.map((cell, j) => <td key={j} className={columns[j]?.num ? "num" : undefined}>{cell}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** A table in a card, or an empty message when there are no rows. */
+export function TableCard({ title, sub, columns, rows, empty = "Aucune donnée sur la période." }: {
+  title: string; sub?: ReactNode; columns: Column[]; rows: ReactNode[][]; empty?: string;
+}) {
+  return (
+    <Card title={title}>
+      {sub && <p className="muted small stats-sub">{sub}</p>}
+      {rows.length === 0 ? <Empty text={empty} /> : <DataTable caption={title} columns={columns} rows={rows} />}
+    </Card>
+  );
+}
+
+/**
+ * A chart with its table alternative (the same figures, exact values) under « Voir le tableau ». When `isEmpty`, only
+ * the empty message is shown.
+ */
+export function ChartCard({ title, sub, isEmpty, chart, columns, rows, note }: {
+  title: string; sub?: ReactNode; isEmpty: boolean; chart: ReactNode; columns: Column[]; rows: ReactNode[][]; note?: ReactNode;
+}) {
+  return (
+    <Card title={title}>
+      {sub && <p className="muted small stats-sub">{sub}</p>}
+      {isEmpty ? <Empty text="Aucune donnée sur la période." /> : (
+        <>
+          <div className="chart" role="img" aria-label={`${title} (graphique ; les valeurs sont dans le tableau)`}>{chart}</div>
+          {note && <p className="muted small stats-sub">{note}</p>}
+          <details className="chart-table">
+            <summary>Voir le tableau</summary>
+            <DataTable caption={title} columns={columns} rows={rows} />
+          </details>
+        </>
+      )}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------- charts (Recharts)
+
+const AXIS = { fontSize: 12, fill: "#5d6e7e" };
+const GRID = "#e7e7e7";
+
+export interface Series { key: string; label: string; color: string; format?: (row: Record<string, unknown>) => string }
+
+/**
+ * Vertical bars, stacked (one stack per category) or side by side. `data` rows hold the plotted numbers under each
+ * series key and the axis label under `label`. A null value draws no bar (it is never drawn as 0).
+ */
+export function Bars({ data, series, stacked = false, integer = true }: {
+  data: Record<string, unknown>[]; series: Series[]; stacked?: boolean; integer?: boolean;
+}) {
+  const last = series.length - 1;
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
+        <CartesianGrid vertical={false} stroke={GRID} />
+        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#c2c2c2" }} interval="preserveStartEnd" minTickGap={8} />
+        <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={!integer} width={56} tickFormatter={(v: number) => nf.format(v)} />
+        <Tooltip cursor={{ fill: "rgba(16, 34, 49, 0.05)" }} formatter={tooltipFormatter(series)} />
+        {series.length > 1 && <Legend iconType="square" wrapperStyle={{ fontSize: 12.5 }} />}
+        {series.map((s, i) => (
+          <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} stackId={stacked ? "s" : undefined} maxBarSize={36}
+            stroke="#ffffff" strokeWidth={stacked ? 1 : 0} radius={!stacked || i === last ? [4, 4, 0, 0] : undefined} isAnimationActive={false} />
+        ))}
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** One or more lines over time (2 px, ≥ 8 px markers). */
+export function Lines({ data, series, percent = false }: { data: Record<string, unknown>[]; series: Series[]; percent?: boolean }) {
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <CartesianGrid vertical={false} stroke={GRID} />
+        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#c2c2c2" }} interval="preserveStartEnd" minTickGap={12} />
+        <YAxis tick={AXIS} tickLine={false} axisLine={false} width={56} tickFormatter={(v: number) => (percent ? pf.format(v) : nf.format(v))} />
+        <Tooltip formatter={tooltipFormatter(series)} />
+        {series.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: 12.5 }} />}
+        {series.map((s) => (
+          <Line key={s.key} dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
+        ))}
+      </LineChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Tooltip values: the series' own exact formatter (e.g. fmtTnd of the decimal string), else a French number. */
+function tooltipFormatter(series: Series[]) {
+  return (value: unknown, _name: unknown, item: { dataKey?: unknown; payload?: Record<string, unknown> }) => {
+    const s = series.find((x) => x.key === item.dataKey);
+    if (s?.format && item.payload) return s.format(item.payload);
+    return typeof value === "number" ? nf.format(value) : String(value ?? "-");
+  };
+}
+
+/** Rows of « Rendez-vous par mois et par statut »: one row per month of the period, one column per status. */
+export function statusByMonth(rows: { month: string; status: AppointmentStatus; appointments: number }[], months: string[]) {
+  return months.map((month) => {
+    const row: Record<string, unknown> = { month, label: fmtMonth(month) };
+    for (const s of STATUS_SERIES) row[s.key] = 0;
+    for (const r of rows) if (r.month === month) row[r.status] = (row[r.status] as number) + r.appointments;
+    return row;
+  });
+}
+
+export const STATUS_LABELLED: Series[] = STATUS_SERIES.map((s) => ({ ...s, label: APPOINTMENT_STATUS[s.key] }));
+
+/** Chart and table of appointments per month and status (staff pages). */
+export function AppointmentsByStatusCard({ rows, months, sub }: {
+  rows: { month: string; status: AppointmentStatus; appointments: number }[]; months: string[]; sub?: ReactNode;
+}) {
+  const data = statusByMonth(rows, months);
+  return (
+    <ChartCard title="Rendez-vous par mois et par statut" sub={sub} isEmpty={rows.length === 0}
+      chart={<Bars data={data} series={STATUS_LABELLED} stacked />}
+      columns={[{ label: "Mois" }, ...STATUS_LABELLED.map((s) => ({ label: s.label, num: true })), { label: "Total", num: true }]}
+      rows={data.map((r) => [
+        r.label as string,
+        ...STATUS_SERIES.map((s) => fmtCount(r[s.key] as number)),
+        fmtCount(sum(STATUS_SERIES, (s) => r[s.key] as number)),
+      ])} />
+  );
+}

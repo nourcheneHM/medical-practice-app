@@ -2,11 +2,29 @@
 
 Audience: practice admins and Member 4 (Metabase, Docker), Member 3 (testing). Design and decisions:
 `project-reference/phase-7-approved-plan.md`, `decisions.md` (Phase 7). Security model: `security.md` §5g. Admin CSV
-export API: `api-phase7.md`.
+export API: `api-phase7.md`. In-app statistics API: `api-obs-25.md`.
 
-All statistics dashboards are in **Metabase** (open-source edition, pinned **v0.65.3**). There is no analytics page in
-the React application. Three dashboards exist: **ADMIN** (whole practice), **DOCTOR** (each doctor's own activity) and
-**SECRETARY** (each secretary's own activity). Patients have no Metabase access.
+> **Since OBS-25 (1 Dec. 2026), every role has its statistics inside the application**, with its usual account. There
+> are four pages:
+>
+> - **ADMIN:** the whole practice, from the `reporting` views below.
+> - **DOCTOR:** their own figures, filtered on their `doctor_id`, with the columns of §1.2.
+> - **SECRETARY:** practice-wide operations, with no amounts.
+> - **PATIENT:** their own records.
+>
+> The backend reads the views as `cabinet_app` and takes the scope only from the access token. k = 5 is unchanged.
+> Metabase is now an **optional back-office tool of the administrator**: the application links to it only from the
+> admin statistics page (« Ouvrir Metabase »). Everything below still applies to Metabase and is unchanged. This includes
+> the personal connections of §3.3, which stay available but are no longer linked from the application.
+
+Phase 7 put all statistics dashboards in **Metabase** (open-source edition, pinned **v0.65.3**), with no analytics page
+in the React application (decision D1, superseded for the in-app pages by OBS-25). Three dashboards exist:
+
+- **ADMIN:** the whole practice.
+- **DOCTOR:** each doctor's own activity.
+- **SECRETARY:** each secretary's own activity.
+
+Patients have no Metabase access.
 
 **The restriction is enforced in PostgreSQL, not in Metabase.** Each doctor and secretary has their own database role
 and their own Metabase connection; that role can only read views that return that person's rows. Metabase groups and
@@ -157,6 +175,9 @@ Production belongs to Member 4 and must use the same settings.
 5. **Admin collection** "Admin": Administrators only. ADMIN dashboard there (§3.4).
 
 ### 3.3 Each doctor or secretary
+
+*Optional since OBS-25.* Doctors and secretaries have their statistics in the application. Provision a personal
+Metabase access only when the practice decides to give one; the application does not link to it.
 
 1. `add-metabase-user.sh <email>`; note the role name and password.
 2. **Connection** "Dr <name> – personal" / "<name> – personal": user = the role, password = the printed one, schema

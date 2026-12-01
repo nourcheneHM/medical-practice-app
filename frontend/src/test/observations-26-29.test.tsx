@@ -239,9 +239,11 @@ describe("OBS-28: one sidebar for every role, collapsible", () => {
     expect(screen.getByTestId("sidebar-collapse")).toBeTruthy();
   });
 
-  it("the patient sidebar has no staff screen, no patient search and no statistics link", () => {
+  it("the patient sidebar has no staff screen, no patient search and only its own in-app statistics (OBS-25)", () => {
     mountShell("PATIENT");
-    expect(labels().some((l) => l.startsWith("Statistiques"))).toBe(false);
+    const nav = within(screen.getByRole("navigation", { name: "Menu principal" }));
+    expect(nav.getByRole("link", { name: "Statistiques" }).getAttribute("href")).toBe("/patient/statistics");
+    expect(nav.getAllByRole("link").some((a) => a.getAttribute("target") === "_blank")).toBe(false);
     expect(labels().some((l) => ["Agenda", "Patients", "Utilisateurs"].includes(l))).toBe(false);
     expect(screen.queryByRole("search")).toBeNull();
   });

@@ -265,6 +265,17 @@ Browser checks of two merges into `main`: `28db63f` (OBS-30, practice stamp) and
 
 The optional OBS-30 hardening items H1 (rejecting oversized stamp uploads before the body is read) and H2 (in-memory image decoding) are **deferred and not tested**; they were not part of these checks.
 
+## 13. Follow-up acceptance: in-app statistics, OBS-25 (1 Dec. 2026)
+
+Browser checks of the « Statistiques » pages on the branch `feat/obs-25-statistics`, one per role. These are **user-reported** results: the tester confirmed that browser acceptance passed for all four roles. Only role-level results were reported: no individual test cases or step-by-step notes were provided, and **no independent verification** (database or otherwise) was made. Sections 0–12 above are unchanged.
+
+| ID | Check | Status | Evidence / notes |
+|---|---|---|---|
+| ST-01 | « Statistiques » as ADMIN (OBS-25) | PASS | **Tester (browser), 1 Dec. 2026:** passed |
+| ST-02 | « Statistiques » as DOCTOR (OBS-25) | PASS | **Tester (browser), 1 Dec. 2026:** passed |
+| ST-03 | « Statistiques » as SECRETARY (OBS-25) | PASS | **Tester (browser), 1 Dec. 2026:** passed |
+| ST-04 | « Statistiques » as PATIENT (OBS-25) | PASS | **Tester (browser), 1 Dec. 2026:** passed |
+
 ---
 
 ## Defects found

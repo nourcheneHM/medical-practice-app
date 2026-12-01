@@ -5,8 +5,11 @@ Audience: Member 2 (frontend), Member 3 (API review). Live contract: Swagger UI 
 
 ## What changes for the frontend
 
-* **No new screen is needed.** The statistics dashboards are in Metabase (ADMIN, DOCTOR, SECRETARY), not in the React
-  application (decision D1). No existing endpoint changes.
+* Phase 7 as approved: no new screen was needed. The statistics dashboards were in Metabase (ADMIN, DOCTOR, SECRETARY),
+  not in the React application (decision D1). No existing endpoint changes.
+* **Later change, OBS-25 (1 Dec. 2026):** every role now has a « Statistiques » page inside the application, with one
+  endpoint per role (`api-obs-25.md`). Metabase stays an optional back-office tool of the administrator. The two
+  endpoints below are unchanged.
 * Optional, admin only: a "Télécharger les statistiques (CSV)" action using the two endpoints below.
 
 ## `GET /api/v1/reporting/datasets`

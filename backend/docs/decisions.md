@@ -498,3 +498,40 @@ a test-mode demonstration only. See "Phase 6" below.
   * OBS-14: live password-rules checklist and a success panel on the normal and forced screens; no extra confirmation step; OBS-15 session behaviour unchanged (new token for this session, other sessions ended).
   * OBS-19: confirmation with a side-by-side comparison before linking; the linking workflow keeps the full birth date and the masked e-mail; assignments use a smaller patient view without e-mail (`GET /assignments/patients`, assignment responses).
 * **API changes:** two additions (`POST /auth/reset-password/check`, `GET /assignments/patients`) and one narrowed response (the `patient` of assignment responses no longer carries `maskedEmail` and `linked`). No migration.
+
+## OBS-25: in-app statistics for every role (approved 1 Dec. 2026)
+
+This is a later approved change of the Phase 7 scope. Phase 7 decision D1 ("dashboards in Metabase only, no React
+analytics page") described the original scope and stays recorded above. For the statistics pages, OBS-25 supersedes it.
+API: `api-obs-25.md`.
+
+* **Architecture (option B):**
+  * Native endpoints, one per role, and React pages inside the application layout. There is no Metabase embedding.
+  * Metabase is unchanged, including embedding and public sharing off and checks C1–C10. It is now an optional
+    back-office tool of the administrator only: « Ouvrir Metabase » on the admin statistics page, and no Metabase item
+    in any role's menu.
+* **Identity and scope:**
+  * Taken only from the token (`CurrentUser`). No request carries a user, doctor, patient, role or dashboard
+    identifier, and any parameter other than `months` (1–24) is refused.
+  * `@PreAuthorize` and a service-level role check apply on every endpoint.
+* **Doctor and admin figures:**
+  * **ADMIN** reads the `reporting` views as `cabinet_app`, with the same figures as the CSV export. k = 5 is applied by
+    `patient_age_bands` and passed through unchanged.
+  * **DOCTOR** reads the same views filtered on their own `doctor_id`, with the columns of the `reporting_doctor` views
+    (no amounts).
+* **Secretary figures:**
+  * **SECRETARY** sees practice-wide monthly totals only: scheduling, patient files and e-mail delivery.
+  * Decision 1: no personal-action figures for now.
+  * Decision 2: no billing counts or amounts (D13 kept). The page also has no medical activity, no age bands and no
+    doctor breakdown.
+* **Patient figures (decision 3):**
+  * **PATIENT** sees counts and totals of their own records: upcoming appointment and count, appointments by status per
+    year, completed visits, invoice totals (issued, paid, outstanding) and available document count.
+  * These are the records already listed on their pages. There is no clinical content.
+* **Implementation choices:**
+  * **Lead time:** the secretary's practice-wide lead time is computed on `appointment` with the formula of the Phase 7
+    view, because per-doctor medians cannot be combined.
+  * **No writes:** statistics reads are not audited (aggregates, like other list pages) and write nothing.
+  * **No migrations or new permissions:** no migration, no new grant, no Docker or Metabase change.
+  * **Frontend:** Recharts 3.10.1 (with `react-is` 19.3.1, matching React 19), loaded only with the statistics pages.
+    Every chart has its data table.

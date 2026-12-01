@@ -19,6 +19,10 @@ import { Loading } from "../components/ui";
 
 // FullCalendar and its time-zone plugin are loaded only with the agenda.
 const Agenda = lazy(() => import("../pages/staff/Agenda").then((m) => ({ default: m.Agenda })));
+// OBS-25: the statistics pages and Recharts are loaded only with « Statistiques ».
+const StaffStatistics = lazy(() => import("../pages/statistics/StatisticsPage").then((m) => ({ default: m.StaffStatisticsPage })));
+const PatientStatistics = lazy(() => import("../pages/statistics/StatisticsPage").then((m) => ({ default: m.PatientStatisticsPage })));
+const statsFallback = <Loading label="Chargement des statistiques…" />;
 import { Patients } from "../pages/staff/Patients";
 import { PatientDetail } from "../pages/staff/PatientDetail";
 import { Availability } from "../pages/staff/Availability";
@@ -55,6 +59,7 @@ export function AppRoutes() {
         <Route path="invoices" element={<MyInvoices />} />
         <Route path="invoices/:id" element={<MyInvoice />} />
         <Route path="profile" element={<MyContact />} />
+        <Route path="statistics" element={<Suspense fallback={statsFallback}><PatientStatistics /></Suspense>} />
         <Route path="*" element={<Navigate to="/patient" replace />} />
       </Route>
 
@@ -77,6 +82,7 @@ export function AppRoutes() {
         <Route path="settings" element={<RequireRole roles={["ADMIN"]}><SettingsPage /></RequireRole>} />
         <Route path="billing" element={<RequireRole roles={["ADMIN"]}><BillingAdmin /></RequireRole>} />
         <Route path="reporting" element={<RequireRole roles={["ADMIN"]}><ReportingExport /></RequireRole>} />
+        <Route path="statistics" element={<Suspense fallback={statsFallback}><StaffStatistics /></Suspense>} />
         <Route path="*" element={<Navigate to="/app" replace />} />
       </Route>
     </Routes>
