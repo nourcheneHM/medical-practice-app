@@ -108,6 +108,17 @@ describe("public landing page", () => {
     renderHome();
     const svg = document.querySelector("svg.lp-illustration")!;
     expect(svg.getAttribute("aria-hidden")).toBe("true");
-    expect(document.querySelectorAll("img").length).toBe(0);
+    expect(document.querySelectorAll(".lp img").length).toBe(0);
+  });
+
+  it("header and footer show the practice's logo, decorative next to the name", () => {
+    renderHome();
+    const logos = Array.from(document.querySelectorAll<HTMLImageElement>(".brand .logo img"));
+    expect(logos).toHaveLength(2);
+    for (const img of logos) {
+      expect(img.getAttribute("src")).toMatch(/logo\.png$/);
+      expect(img.getAttribute("alt")).toBe("");
+      expect(img.closest(".brand")!.textContent).toContain("CabinetCare");
+    }
   });
 });
