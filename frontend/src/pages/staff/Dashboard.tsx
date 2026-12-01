@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, BarChart3, ClipboardList, ExternalLink, Link2, MailWarning, Receipt, Settings, UserCog, UsersRound } from "lucide-react";
+import { AlertTriangle, BarChart3, ClipboardList, Link2, MailWarning, Receipt, Settings, UserCog, UsersRound } from "lucide-react";
 import { appointmentsApi } from "../../services/api/scheduling";
 import { billingAdminApi, notificationsApi } from "../../services/api/billing";
 import { adminPeopleApi } from "../../services/api/people";
@@ -10,9 +10,8 @@ import { AppointmentChip, Empty, ErrorBox, Loading } from "../../components/ui";
 import { AppointmentModal } from "../../components/staff/AppointmentModal";
 import type { Appointment } from "../../types/domain";
 import { addDays, fmtTime, toInstantParam, todayKey } from "../../utils/format";
-import { config } from "../../config";
 
-/** Operational home (G-32: no statistics in the application; dashboards live in Metabase). */
+/** Operational home; the statistics have their own page, « Statistiques » (OBS-25). */
 export function Dashboard() {
   useDocumentTitle("Accueil");
   const { user } = useAuth();
@@ -22,12 +21,10 @@ export function Dashboard() {
       <TodayAgenda />
       <div className="stack">
         {user?.role === "SECRETARY" && <SecretaryTasks />}
-        {config.metabaseUrl && (
-          <a className="card pad tile" href={config.metabaseUrl} target="_blank" rel="noopener noreferrer">
-            <div className="row"><BarChart3 size={18} color="var(--p)" /><b>Statistiques</b><ExternalLink size={14} className="right" /></div>
-            <p className="muted" style={{ marginTop: 8 }}>Vos tableaux de bord dans Metabase (connexion avec votre compte Metabase).</p>
-          </a>
-        )}
+        <Link className="card pad tile" to="/app/statistics">
+          <div className="row"><BarChart3 size={18} color="var(--p)" /><b>Statistiques</b></div>
+          <p className="muted" style={{ marginTop: 8 }}>{user?.role === "DOCTOR" ? "Votre activité en chiffres : rendez-vous, occupation, consultations." : "Rendez-vous, dossiers patients et e-mails du cabinet, en chiffres."}</p>
+        </Link>
       </div>
     </div>
   );
@@ -101,12 +98,10 @@ function AdminHome() {
             <p className="muted" style={{ marginTop: 8 }}>{text}</p>
           </Link>
         ))}
-        {config.metabaseUrl && (
-          <a className="card pad tile" href={config.metabaseUrl} target="_blank" rel="noopener noreferrer">
-            <div className="row"><BarChart3 size={18} color="var(--p)" /><b>Statistiques</b><ExternalLink size={14} className="right" /></div>
-            <p className="muted" style={{ marginTop: 8 }}>Tableau de bord du cabinet dans Metabase.</p>
-          </a>
-        )}
+        <Link className="card pad tile" to="/app/statistics">
+          <div className="row"><BarChart3 size={18} color="var(--p)" /><b>Statistiques</b></div>
+          <p className="muted" style={{ marginTop: 8 }}>Rendez-vous, patients, activité médicale (nombres) et finances du cabinet.</p>
+        </Link>
       </div>
     </div>
   );

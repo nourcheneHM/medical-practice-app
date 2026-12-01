@@ -367,7 +367,7 @@ export function ReportingExport() {
 
   return (
     <div>
-      <PageHeader title="Export statistiques" sub="Données agrégées et anonymes du cabinet, au format CSV. Les tableaux de bord sont dans Metabase." />
+      <PageHeader title="Export statistiques" sub="Données agrégées et anonymes du cabinet, au format CSV. Les graphiques sont dans « Statistiques »." />
       {datasets.loading && <Loading />}
       {datasets.error && <ErrorBox error={datasets.error} onRetry={datasets.reload} />}
       {datasets.data && ds && (

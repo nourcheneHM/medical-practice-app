@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  BarChart3, Bell, CalendarDays, CalendarPlus, ChevronsLeft, ChevronsRight, ClipboardList, Clock, ExternalLink, FileHeart, FileSpreadsheet, FileText,
+  BarChart3, Bell, CalendarDays, CalendarPlus, ChevronsLeft, ChevronsRight, ClipboardList, Clock, FileHeart, FileSpreadsheet, FileText,
   LayoutDashboard, Link2, LogOut, Menu, Plus, Receipt, Search, Settings, UserCircle, UserCog, UserRound, Users, UsersRound, X,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
@@ -10,7 +10,6 @@ import { LogoutAction } from "../components/forms";
 import type { Role } from "../types/domain";
 import { ROLE } from "../i18n/labels";
 import { fmtDay, greeting } from "../utils/format";
-import { config } from "../config";
 
 export interface NavItem {
   to: string;
@@ -33,11 +32,14 @@ export const NAV: NavItem[] = [
   { to: "/patient/appointments", label: "Mes rendez-vous", icon: <CalendarDays size={s} />, roles: ["PATIENT"] },
   { to: "/patient/health", label: "Mon dossier médical", icon: <FileHeart size={s} />, roles: ["PATIENT"] },
   { to: "/patient/invoices", label: "Mes factures", icon: <Receipt size={s} />, roles: ["PATIENT"] },
+  { to: "/patient/statistics", label: "Statistiques", icon: <BarChart3 size={s} />, roles: ["PATIENT"] },
   { to: "/app", label: "Accueil", icon: <LayoutDashboard size={s} />, roles: STAFF, end: true },
   { to: "/app/agenda", label: "Agenda", icon: <CalendarDays size={s} />, roles: ["DOCTOR", "SECRETARY"] },
   { to: "/app/patients", label: "Patients", icon: <Users size={s} />, roles: ["DOCTOR", "SECRETARY"] },
   { to: "/app/availability", label: "Horaires et absences", icon: <Clock size={s} />, roles: ["DOCTOR", "SECRETARY"] },
   { to: "/app/notifications", label: "Suivi des e-mails", icon: <Bell size={s} />, roles: ["SECRETARY"] },
+  // OBS-25: in-app statistics of each role (the external Metabase item is gone; Metabase stays an admin option on the page).
+  { to: "/app/statistics", label: "Statistiques", icon: <BarChart3 size={s} />, roles: STAFF },
   { to: "/app/invoices", label: "Factures", icon: <FileText size={s} />, roles: ["SECRETARY"], group: "Facturation" },
   { to: "/app/users", label: "Utilisateurs", icon: <UserCog size={s} />, roles: ["ADMIN"], group: "Administration" },
   { to: "/app/assignments", label: "Attributions", icon: <UsersRound size={s} />, roles: ["ADMIN"], group: "Administration" },
@@ -88,7 +90,6 @@ export function AppLayout() {
   if (!user) return null;
   const items = NAV.filter((i) => i.roles.includes(user.role));
   const canSearch = user.role === "DOCTOR" || user.role === "SECRETARY";
-  const staff = user.role !== "PATIENT";
   const toggleCollapsed = () => setCollapsed((c) => { writeCollapsed(!c); return !c; });
   let lastGroup: string | undefined;
 
@@ -113,11 +114,6 @@ export function AppLayout() {
               </NavLink>
             )];
           })}
-          {staff && config.metabaseUrl && (
-            <a href={config.metabaseUrl} target="_blank" rel="noopener noreferrer" title={collapsed ? "Statistiques (nouvel onglet)" : undefined}>
-              <BarChart3 size={s} /><span className="nav-label">Statistiques <span className="sr-only">(nouvel onglet)</span></span><ExternalLink size={13} className="nav-ext" aria-hidden="true" />
-            </a>
-          )}
         </nav>
         <div className="me">
           <Avatar first={user.firstName} last={user.lastName} />

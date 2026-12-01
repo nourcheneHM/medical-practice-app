@@ -7,7 +7,7 @@ export const config = {
   /** Backend origin; every endpoint is under /api/v1. */
   apiUrl,
   apiBase: `${apiUrl}/api/v1`,
-  /** Metabase (statistics), opened in a new tab: each person logs in with their own Metabase account (decision D1). */
+  /** Metabase: optional back-office of the administrator only, « Ouvrir Metabase » on the admin statistics page (OBS-25). */
   metabaseUrl: (env.VITE_METABASE_URL ?? "").trim(),
   /** Practice phone shown to patients (decision B-03): public value, set per environment, never committed. */
   practicePhone: (env.VITE_PRACTICE_PHONE ?? "").trim(),

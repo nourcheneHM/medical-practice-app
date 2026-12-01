@@ -623,9 +623,12 @@ Invoice life: `DRAFT → ISSUED → PAID`, or `CANCELLED` (only if nothing was p
 | [reporting/ReportingController.java](../backend/src/main/java/com/cabinet/reporting/ReportingController.java), [reporting/ReportingExportService.java](../backend/src/main/java/com/cabinet/reporting/ReportingExportService.java) | Admin CSV export, logged and audited |
 | [reporting/ReportingDataset.java](../backend/src/main/java/com/cabinet/reporting/ReportingDataset.java) | The 14 allowed datasets: only these names reach SQL |
 | [reporting/ReportingCsv.java](../backend/src/main/java/com/cabinet/reporting/ReportingCsv.java) | CSV format, protection against spreadsheet formulas |
+| [reporting/stats/StatisticsController.java](../backend/src/main/java/com/cabinet/reporting/stats/StatisticsController.java), [reporting/stats/StatisticsService.java](../backend/src/main/java/com/cabinet/reporting/stats/StatisticsService.java), [reporting/stats/StatisticsViews.java](../backend/src/main/java/com/cabinet/reporting/stats/StatisticsViews.java) | In-app statistics (OBS-25): one endpoint per role, scope from the token only; staff figures from the `reporting` views, patient figures from their own records ([api-obs-25.md](../backend/docs/api-obs-25.md)) |
 | [reporting/check/MetabaseConfigCheck.java](../backend/src/main/java/com/cabinet/reporting/check/MetabaseConfigCheck.java), [reporting/check/MetabaseApi.java](../backend/src/main/java/com/cabinet/reporting/check/MetabaseApi.java), [reporting/check/Provisioning.java](../backend/src/main/java/com/cabinet/reporting/check/Provisioning.java) | Command-line verification of the Metabase configuration (C1–C10). Not part of the running web application |
 
-Dashboards are in Metabase, not in the React application ([§9.4](#94-metabase)).
+Since OBS-25 (1 Dec. 2026) every role has its « Statistiques » page in the React application: ADMIN (practice),
+DOCTOR (own figures), SECRETARY (practice-wide operations, no amounts), PATIENT (own records). Metabase remains an
+optional back-office tool of the administrator ([§9.4](#94-metabase)). Phase 7 had kept dashboards in Metabase only.
 
 ---
 
@@ -686,7 +689,7 @@ PostgresContainerSupport          starts ONE postgres:18.6 container, runs the r
 | Medical | [medical/MedicalAccessIT.java](../backend/src/test/java/com/cabinet/medical/MedicalAccessIT.java), [medical/MedicalLifecycleIT.java](../backend/src/test/java/com/cabinet/medical/MedicalLifecycleIT.java), [medical/PatientMedicalViewIT.java](../backend/src/test/java/com/cabinet/medical/PatientMedicalViewIT.java), [medical/MedicalEncryptionIT.java](../backend/src/test/java/com/cabinet/medical/MedicalEncryptionIT.java), [medical/MedicalDocumentIT.java](../backend/src/test/java/com/cabinet/medical/MedicalDocumentIT.java), [medical/service/DocumentTypesTest.java](../backend/src/test/java/com/cabinet/medical/service/DocumentTypesTest.java) |
 | Notifications | [notification/NotificationOutboxIT.java](../backend/src/test/java/com/cabinet/notification/NotificationOutboxIT.java), [notification/NotificationDispatcherIT.java](../backend/src/test/java/com/cabinet/notification/NotificationDispatcherIT.java), [notification/ReminderIT.java](../backend/src/test/java/com/cabinet/notification/ReminderIT.java), [notification/NotificationApiIT.java](../backend/src/test/java/com/cabinet/notification/NotificationApiIT.java), [notification/service/AppointmentEmailComposerTest.java](../backend/src/test/java/com/cabinet/notification/service/AppointmentEmailComposerTest.java) |
 | Billing | [billing/InvoiceLifecycleIT.java](../backend/src/test/java/com/cabinet/billing/InvoiceLifecycleIT.java), [billing/DeskPaymentIT.java](../backend/src/test/java/com/cabinet/billing/DeskPaymentIT.java), [billing/CheckoutIT.java](../backend/src/test/java/com/cabinet/billing/CheckoutIT.java), [billing/StripeWebhookIT.java](../backend/src/test/java/com/cabinet/billing/StripeWebhookIT.java), [billing/PaymentAlertIT.java](../backend/src/test/java/com/cabinet/billing/PaymentAlertIT.java), [billing/BillingPermissionsIT.java](../backend/src/test/java/com/cabinet/billing/BillingPermissionsIT.java), [billing/BillingDatabaseIT.java](../backend/src/test/java/com/cabinet/billing/BillingDatabaseIT.java), [billing/BillingExportIT.java](../backend/src/test/java/com/cabinet/billing/BillingExportIT.java), [billing/BillingLoggingIT.java](../backend/src/test/java/com/cabinet/billing/BillingLoggingIT.java), [billing/BillingUnitTest.java](../backend/src/test/java/com/cabinet/billing/BillingUnitTest.java), [billing/domain/MoneyTest.java](../backend/src/test/java/com/cabinet/billing/domain/MoneyTest.java) |
-| Reporting | [reporting/ReportingViewsIT.java](../backend/src/test/java/com/cabinet/reporting/ReportingViewsIT.java), [reporting/ReportingIsolationIT.java](../backend/src/test/java/com/cabinet/reporting/ReportingIsolationIT.java), [reporting/ReportingRevocationIT.java](../backend/src/test/java/com/cabinet/reporting/ReportingRevocationIT.java), [reporting/ReportingExportIT.java](../backend/src/test/java/com/cabinet/reporting/ReportingExportIT.java), [reporting/ReportingCsvTest.java](../backend/src/test/java/com/cabinet/reporting/ReportingCsvTest.java), [reporting/MetabaseIT.java](../backend/src/test/java/com/cabinet/reporting/MetabaseIT.java) |
+| Reporting | [reporting/ReportingViewsIT.java](../backend/src/test/java/com/cabinet/reporting/ReportingViewsIT.java), [reporting/ReportingIsolationIT.java](../backend/src/test/java/com/cabinet/reporting/ReportingIsolationIT.java), [reporting/ReportingRevocationIT.java](../backend/src/test/java/com/cabinet/reporting/ReportingRevocationIT.java), [reporting/ReportingExportIT.java](../backend/src/test/java/com/cabinet/reporting/ReportingExportIT.java), [reporting/ReportingCsvTest.java](../backend/src/test/java/com/cabinet/reporting/ReportingCsvTest.java), [reporting/MetabaseIT.java](../backend/src/test/java/com/cabinet/reporting/MetabaseIT.java), [reporting/StatisticsIT.java](../backend/src/test/java/com/cabinet/reporting/StatisticsIT.java) (OBS-25) |
 
 ### 7.4 Running tests
 
@@ -735,7 +738,7 @@ page → useAsync(() => someApi.something()) → services/api/*.ts → services/
 | File | Responsibility | Where to modify / debug |
 |---|---|---|
 | [main.tsx](../frontend/src/main.tsx), [App.tsx](../frontend/src/App.tsx) | Start React, install router and providers. | — |
-| [config.ts](../frontend/src/config.ts) | Reads `VITE_*`: API address, Metabase link, practice phone, Firebase. | wrong address |
+| [config.ts](../frontend/src/config.ts) | Reads `VITE_*`: API address, optional Metabase link (admin statistics page only), practice phone, Firebase. | wrong address |
 | [routes/AppRoutes.tsx](../frontend/src/routes/AppRoutes.tsx) | Every URL and the roles allowed. | adding a page |
 | [routes/guards.tsx](../frontend/src/routes/guards.tsx) | `RequireRole`, `GuestOnly`; sends a forced password change to `/account/password`. Navigation comfort only, not security. | wrong redirect |
 | [contexts/AuthContext.tsx](../frontend/src/contexts/AuthContext.tsx) | `useAuth()`: `user`, `ready`, `login`, `logout`, `refresh`; `homeFor(role)`. | login state |
@@ -782,12 +785,13 @@ page → useAsync(() => someApi.something()) → services/api/*.ts → services/
 | [pages/admin/Users.tsx](../frontend/src/pages/admin/Users.tsx) | Staff accounts, roles, doctor settings | `usersApi`, `doctorsApi` |
 | [pages/admin/PatientAdmin.tsx](../frontend/src/pages/admin/PatientAdmin.tsx) | Assignments, accounts to link | `adminPeopleApi` |
 | [pages/admin/AdminPages.tsx](../frontend/src/pages/admin/AdminPages.tsx) | Settings, audit, billing administration, statistics CSV | `settingsApi`, `auditApi`, `billingAdminApi`, `reportingApi`, `download` |
+| [pages/statistics/](../frontend/src/pages/statistics/) | « Statistiques » of each role (OBS-25): `AdminStatistics`, `ClinicStatistics` (doctor, secretary), `PatientStatistics`; charts (Recharts) with their data tables in `parts.tsx`; loaded on demand | `statisticsApi` ([services/api/statistics.ts](../frontend/src/services/api/statistics.ts)) |
 
 ### 8.4 Components and layouts
 
 | File | Role |
 |---|---|
-| [layouts/PortalLayout.tsx](../frontend/src/layouts/PortalLayout.tsx), [layouts/AppLayout.tsx](../frontend/src/layouts/AppLayout.tsx) | Public and patient frame; staff frame with menu by role and Metabase link |
+| [layouts/PortalLayout.tsx](../frontend/src/layouts/PortalLayout.tsx), [layouts/AppLayout.tsx](../frontend/src/layouts/AppLayout.tsx) | Public frame; signed-in frame of every role with its menu (« Statistiques » for all four roles, no external Metabase item) |
 | [components/ui.tsx](../frontend/src/components/ui.tsx) | Modal, ConfirmDialog, Field, Pager, Loading, ErrorBox, chips, `PracticePhone` |
 | [components/SlotPicker.tsx](../frontend/src/components/SlotPicker.tsx) | One week of free slots (`schedulingApi.slots`) |
 | [components/PhoneVerification.tsx](../frontend/src/components/PhoneVerification.tsx) | OTP form → `phoneAuth.ts` → `authApi.verifyPhone` |
@@ -822,7 +826,7 @@ History of the alignment and its verification: [frontend/docs/REMEDIATION-STATUS
 
 [test/http.test.ts](../frontend/src/test/http.test.ts) (HTTP, session, downloads), [test/logic.test.ts](../frontend/src/test/logic.test.ts) (dates, money, rules),
 [test/components.test.tsx](../frontend/src/test/components.test.tsx) (patient cancellation, pagination), [test/corrections.test.tsx](../frontend/src/test/corrections.test.tsx) (phone verification,
-365-day visibility, Stripe return, agenda), [test/setup.ts](../frontend/src/test/setup.ts). They use a simulated `fetch`; none calls a running
+365-day visibility, Stripe return, agenda), [test/statistics.test.tsx](../frontend/src/test/statistics.test.tsx) (OBS-25 pages, navigation), [test/setup.ts](../frontend/src/test/setup.ts). They use a simulated `fetch`; none calls a running
 backend. Booking, staff, medical and administration screens have no automated test yet, except the agenda hours.
 
 ---
@@ -856,7 +860,9 @@ file → startup fails.
 
 Open-source v0.65.3, optional. It connects **directly to PostgreSQL** through restricted roles and reads views only; it
 never calls the backend. Metabase OSS has no row-level security, so each doctor or secretary gets a personal PostgreSQL
-role, and the views filter on that role.
+role, and the views filter on that role. Since OBS-25 the application links to Metabase only from the admin statistics
+page (« Ouvrir Metabase », when `VITE_METABASE_URL` is set); every role has its statistics inside the application.
+Metabase itself, its configuration and checks C1–C10 are unchanged.
 
 | File | Role |
 |---|---|
@@ -1076,12 +1082,12 @@ invoice; inserts the payment; updates the total; audits.
 
 | State | Items |
 |---|---|
-| **Implemented and tested (backend)** | accounts, e-mail verification, lockout, reset, phone verification, users, settings, consent recording, patients and linking, doctors, assignments, scheduling, 24 h patient cancellation, medical record with encryption and audit, documents, notifications, invoices, PDFs, desk and Stripe test payments, corrections, alerts, CSV exports, reporting views, Metabase provisioning and check |
+| **Implemented and tested (backend)** | accounts, e-mail verification, lockout, reset, phone verification, users, settings, consent recording, patients and linking, doctors, assignments, scheduling, 24 h patient cancellation, medical record with encryption and audit, documents, notifications, invoices, PDFs, desk and Stripe test payments, corrections, alerts, CSV exports, reporting views, in-app statistics of each role (OBS-25), Metabase provisioning and check |
 | **Implemented in the frontend, connected to the backend** | all the screens of [§8.3](#83-pages), for the four roles |
 | **Incomplete** | live check of Firebase SMS and Stripe test payments from the frontend; automated end-to-end tests; frontend tests of most staff screens; Compose file for the whole application; Phase 8 hardening |
 | **Present in the backend, not used by the frontend** | doctor's own specialty (`PUT /doctors/me`), `appointmentId` and date when creating a consultation, the two record summaries, a chosen date for a desk payment, date and method filters of the ledger |
 | **Open team decisions** | G-33 AI assistants, G-34 consents and data requests |
-| **Removed or deferred by decision** | SMS reminders, AI assistant, waiting list, refunds, payment opt-out, mock payment gateway in the backend, localization, in-app dashboard |
+| **Removed or deferred by decision** | SMS reminders, AI assistant, waiting list, refunds, payment opt-out, mock payment gateway in the backend, localization (the in-app dashboard, removed for Phase 7, was approved again as OBS-25 on 1 Dec. 2026) |
 | **Not available** | Stripe live mode, refresh tokens, server-side logout, key-rotation job, account-e-mail retry, hard deletion of patients |
 
 ---

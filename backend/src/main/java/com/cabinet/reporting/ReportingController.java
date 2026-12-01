@@ -20,7 +20,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Anonymised CSV export of the ADMIN reporting views (approved plan §8; docs/api-phase7.md). Dashboards are in Metabase. */
+/**
+ * Anonymised CSV export of the ADMIN reporting views (approved plan §8; docs/api-phase7.md). The in-app statistics of
+ * each role are in {@code stats} (OBS-25).
+ */
 @RestController
 @RequestMapping("/api/v1/reporting")
 @Tag(name = "Reporting")
