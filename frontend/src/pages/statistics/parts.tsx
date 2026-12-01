@@ -50,19 +50,21 @@ export const sum = <T,>(rows: T[], pick: (r: T) => number) => rows.reduce((s, r)
 // ---------------------------------------------------------------- appointment statuses (fixed colour per status)
 
 /**
- * Stack order and colour of each status: the validated categorical order (dataviz reference palette, slots 1–5), so
- * a status keeps its colour on every chart, whatever statuses a period contains. Four slots are below 3:1 contrast on
- * white: every chart has a legend and its data table.
+ * Stack order and colour of each status, so a status keeps its colour on every chart, whatever statuses a period
+ * contains. Hues derived from the visual identity (Sapphire teal, Bubblegum coral, Lace amber) plus a blue and a violet,
+ * saturated enough for marks; checked with the dataviz palette validator (lightness band, chroma floor, colour-blind and
+ * normal-vision separation of neighbours: pass). Two slots are below 3:1 contrast on white: every chart has a legend
+ * and its data table.
  */
 export const STATUS_SERIES: { key: AppointmentStatus; color: string }[] = [
-  { key: "TERMINE", color: "#257de0" },
-  { key: "CONFIRME", color: "#f47230" },
-  { key: "PLANIFIE", color: "#00b894" },
-  { key: "ABSENT", color: "#f2a600" },
-  { key: "ANNULE", color: "#ee7fac" },
+  { key: "TERMINE", color: "#008a7e" },
+  { key: "CONFIRME", color: "#4170c8" },
+  { key: "PLANIFIE", color: "#eb7a62" },
+  { key: "ABSENT", color: "#9567c2" },
+  { key: "ANNULE", color: "#d9a033" },
 ];
-export const SERIES_1 = "#257de0";
-export const SERIES_2 = "#f47230";
+export const SERIES_1 = "#008a7e";
+export const SERIES_2 = "#4170c8";
 
 // ---------------------------------------------------------------- page pieces
 
@@ -157,8 +159,8 @@ export function ChartCard({ title, sub, isEmpty, chart, columns, rows, note }: {
 
 // ---------------------------------------------------------------- charts (Recharts)
 
-const AXIS = { fontSize: 12, fill: "#5d6e7e" };
-const GRID = "#e7e7e7";
+const AXIS = { fontSize: 12, fill: "#566b69" };
+const GRID = "#e3eeed";
 
 export interface Series { key: string; label: string; color: string; format?: (row: Record<string, unknown>) => string }
 
@@ -174,7 +176,7 @@ export function Bars({ data, series, stacked = false, integer = true }: {
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#c2c2c2" }} interval="preserveStartEnd" minTickGap={8} />
+        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#b9cbc9" }} interval="preserveStartEnd" minTickGap={8} />
         <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={!integer} width={56} tickFormatter={(v: number) => nf.format(v)} />
         <Tooltip cursor={{ fill: "rgba(16, 34, 49, 0.05)" }} formatter={tooltipFormatter(series)} />
         {series.length > 1 && <Legend iconType="square" wrapperStyle={{ fontSize: 12.5 }} />}
@@ -193,7 +195,7 @@ export function Lines({ data, series, percent = false }: { data: Record<string, 
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#c2c2c2" }} interval="preserveStartEnd" minTickGap={12} />
+        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#b9cbc9" }} interval="preserveStartEnd" minTickGap={12} />
         <YAxis tick={AXIS} tickLine={false} axisLine={false} width={56} tickFormatter={(v: number) => (percent ? pf.format(v) : nf.format(v))} />
         <Tooltip formatter={tooltipFormatter(series)} />
         {series.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: 12.5 }} />}
