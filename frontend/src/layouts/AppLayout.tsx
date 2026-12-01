@@ -2,10 +2,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3, Bell, CalendarDays, CalendarPlus, ChevronsLeft, ChevronsRight, ClipboardList, Clock, FileHeart, FileSpreadsheet, FileText,
-  LayoutDashboard, Link2, LogOut, Menu, Plus, Receipt, Search, Settings, UserCircle, UserCog, UserRound, Users, UsersRound, X,
+  LayoutDashboard, Link2, LogOut, Menu, Receipt, Search, Settings, UserCircle, UserCog, UserRound, Users, UsersRound, X,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Avatar } from "../components/ui";
+import { LogoMark } from "../components/Logo";
 import { LogoutAction } from "../components/forms";
 import type { Role } from "../types/domain";
 import { ROLE } from "../i18n/labels";
@@ -97,7 +98,7 @@ export function AppLayout() {
     <div className={`shell${collapsed ? " side-collapsed" : ""}`}>
       <aside className={`side${open ? " open" : ""}${collapsed ? " collapsed" : ""}`} id="sidebar" aria-label="Navigation">
         <div className="side-top">
-          <div className="brand"><div className="logo"><Plus size={18} strokeWidth={3} /></div><span className="nav-label">CabinetCare</span></div>
+          <div className="brand"><div className="logo"><LogoMark /></div><span className="nav-label">CabinetCare</span></div>
           <button type="button" className="side-collapse" onClick={toggleCollapsed} aria-expanded={!collapsed} aria-controls="sidebar-nav"
             aria-label={collapsed ? "Déplier le menu" : "Réduire le menu"} title={collapsed ? "Déplier le menu" : "Réduire le menu"} data-testid="sidebar-collapse">
             {collapsed ? <ChevronsRight size={17} /> : <ChevronsLeft size={17} />}
