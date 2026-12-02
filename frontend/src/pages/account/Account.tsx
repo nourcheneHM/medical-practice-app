@@ -153,7 +153,6 @@ function OwnSpecialty() {
         <>
           {error && <div className="alert bad" role="alert">{error}</div>}
           <SpecialtyField value={value} onChange={setSpecialty} />
-          <p className="small muted" style={{ margin: 0 }}>{t("Affichée aux patients lors de la prise de rendez-vous. Durée d'un rendez-vous :")} {me.data.appointmentDurationMinutes} {t("min (réglée par l'administrateur).")}</p>
           <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !changed} data-testid="save-specialty">{busy && <span className="spinner" />}{t("Enregistrer")}</button>
         </>
       )}

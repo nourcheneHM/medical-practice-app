@@ -57,7 +57,6 @@ export function Login() {
       <form className="card pad auth-card form" onSubmit={submit} noValidate>
         <div>
           <h1>{t("Connexion")}</h1>
-          <p className="muted">{t("Patients, médecins, secrétariat et administration utilisent la même page.")}</p>
         </div>
         {state?.expired && !error && <div className="alert info">{t("Votre session a expiré. Reconnectez-vous.")}</div>}
         {error && (

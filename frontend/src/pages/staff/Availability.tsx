@@ -115,7 +115,6 @@ function WorkingHours({ doctor }: { doctor: string }) {
             </div>
           );
         })}
-        <p className="small muted" style={{ margin: 0 }}>{t("Une pause = l'écart entre deux intervalles du même jour (ex. 08:00–12:00 et 13:00–18:00).")}</p>
       </div>
     </div>
   );

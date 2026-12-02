@@ -83,7 +83,6 @@ export function Register() {
       <form className="card pad auth-card form" onSubmit={submit} noValidate style={{ maxWidth: 580 }}>
         <div>
           <h1>{t("Créer un compte patient")}</h1>
-          <p className="muted">{t("Les comptes du personnel sont créés par l'administrateur.")}</p>
         </div>
         {error && <div className="alert bad" role="alert">{error}</div>}
         <div className="form-grid">

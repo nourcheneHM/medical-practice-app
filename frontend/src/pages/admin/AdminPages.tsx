@@ -70,7 +70,6 @@ export function SettingsPage() {
             {input("practiceTaxId", t("Matricule fiscal"))}
           </div>
           {input("invoiceFooter", t("Pied de page des factures"), t("Texte simple, 500 caractères max."))}
-          <p className="small muted" style={{ margin: 0 }}>{t("Le numéro affiché aux patients sur le site est réglé séparément (variable VITE_PRACTICE_PHONE).")}</p>
           <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy}>{busy && <span className="spinner" />}{t("Enregistrer")}</button>
         </form>
       )}

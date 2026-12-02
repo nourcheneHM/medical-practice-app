@@ -189,7 +189,6 @@ function CreateStaff({ onClose, onCreated }: { onClose: () => void; onCreated: (
         </div>
         <Field label={t("Adresse e-mail")} hint={t("Elle ne pourra plus être modifiée : vérifiez-la.")} error={errors.email}><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         <Field label={t("Rôle")}><select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as StaffRole })}>{STAFF.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select></Field>
-        {f.role === "DOCTOR" && <p className="small muted" style={{ margin: 0 }}>{t("Le profil médecin (spécialité, durée des rendez-vous) s'ouvre juste après la création ; il reste modifiable avec « Modifier · profil médecin ».")}</p>}
       </div>
     </Modal>
   );
@@ -264,7 +263,6 @@ export function EditUser({ u, focusDoctor = false, onClose, onSaved, onChanged }
         {isDoctor && (
           <section className="edit-section" aria-labelledby="edit-doctor" ref={doctorRef}>
             <h3 id="edit-doctor"><Stethoscope size={16} /> {t("Profil médecin")}</h3>
-            <p className="small muted" style={{ margin: 0 }}>{t("Affiché aux patients et utilisé par l'agenda : la durée définit la grille des créneaux de prise de rendez-vous.")}</p>
             {doctor.loading && <Loading />}
             {doctor.error && <ErrorBox error={doctor.error} />}
             {doctor.data && (

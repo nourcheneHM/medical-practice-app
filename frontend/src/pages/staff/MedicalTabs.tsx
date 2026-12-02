@@ -312,7 +312,6 @@ export function PrescriptionForm({ c, onClose, onSaved }: { c: Consultation; onC
           </section>
         ))}
         <button type="button" className="btn secondary add-row" onClick={add} disabled={items.length >= 30}><Plus size={15} /> {t("Ajouter un médicament")}</button>
-        <p className="small muted" style={{ margin: 0 }}>{t("Dosage, fréquence et durée se saisissent librement ; les boutons − / + et les flèches du clavier changent le nombre au début du texte.")}</p>
       </div>
     </Modal>
   );
