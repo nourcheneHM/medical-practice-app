@@ -12,6 +12,8 @@ import com.cabinet.medical.domain.MedicalEnums.PrescriptionStatus;
 import com.cabinet.medical.domain.Prescription;
 import com.cabinet.medical.domain.PrescriptionRepository;
 import com.cabinet.patient.domain.Patient;
+import com.cabinet.settings.service.SettingsService;
+import com.cabinet.settings.stamp.PracticeStampService;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
@@ -28,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Prescriptions (approved plan §6): issued by the consultation's author, never edited, cancelled (kept) when wrong.
  * Doctors see those of consultations visible to them; patients those of finalized consultations. All audited.
+ * Printable PDF (approved 2 Dec. 2026): doctors, any prescription they can see (a cancelled one watermarked); patients,
+ * their own active prescriptions of finalized consultations. Each download is audited as an EXPORT.
  */
 @Service
 public class PrescriptionService {
@@ -51,6 +55,16 @@ public class PrescriptionService {
     private EntityManager em;
     @Autowired
     private Clock clock;
+    @Autowired
+    private PracticeStampService stamps;
+    @Autowired
+    private PrescriptionPdfService pdf;
+    @Autowired
+    private SettingsService settings;
+
+    /** A generated prescription PDF and its download name. */
+    public record PdfFile(String filename, byte[] content) {
+    }
 
     @Transactional
     public PrescriptionView create(UUID consultationId, List<PrescriptionItem> items) {
@@ -63,8 +77,9 @@ public class PrescriptionService {
         MedicalAccessGuard.requireAuthor(c.getDoctorId(), "consultation");
         MedicalAccessGuard.requireWritable(patient);
         UUID id = UUID.randomUUID();
+        // V28: the stamp active now is the one this prescription prints, for good (NULL without an active stamp)
         Prescription p = new Prescription(id, c.getId(), c.getPatientId(), c.getDoctorId(), clock.instant(),
-                mapper.sealItems(items, id));
+                mapper.sealItems(items, id), stamps.activeId().orElse(null));
         em.persist(p);
         audit.record(AuditAction.CREATE, TARGET, id, c.getPatientId());
         em.flush();
@@ -96,6 +111,39 @@ public class PrescriptionService {
         consultationService.visibleToCurrentDoctor(p.getConsultationId());
         audit.record(AuditAction.READ, TARGET, p.getId(), p.getPatientId());
         return mapper.prescription(p, mapper.doctors(Set.of(p.getDoctorId())));
+    }
+
+    /** Doctor: the PDF of a prescription they can see (same rule as reading it); a cancelled one is watermarked. */
+    @Transactional
+    public PdfFile pdfForDoctor(UUID id) {
+        Prescription p = prescriptions.findById(id).orElseThrow(() -> ApiException.notFound("Prescription"));
+        consultationService.visibleToCurrentDoctor(p.getConsultationId());
+        Patient patient = guard.doctorPatient(p.getPatientId());
+        return render(p, patient);
+    }
+
+    /**
+     * Patient: the PDF of their own active prescription of a finalized consultation. Another patient's, one of a draft
+     * consultation and a cancelled one are all 404 (a cancelled prescription must not reach a pharmacy).
+     */
+    @Transactional
+    public PdfFile pdfOwn(UUID id) {
+        Patient patient = guard.ownPatient();
+        Prescription p = prescriptions.findById(id)
+                .filter(x -> x.getPatientId().equals(patient.getId()))
+                .filter(x -> x.getStatus() == PrescriptionStatus.ACTIVE)
+                .filter(x -> consultations.findById(x.getConsultationId()).map(Consultation::isFinalized).orElse(false))
+                .orElseThrow(() -> ApiException.notFound("Prescription"));
+        return render(p, patient);
+    }
+
+    private PdfFile render(Prescription p, Patient patient) {
+        PrescriptionView view = mapper.prescription(p, mapper.doctors(Set.of(p.getDoctorId())));
+        byte[] content = pdf.render(new PrescriptionPdfService.Content(p.getId(), p.getIssuedAt(), p.getStatus(),
+                p.getCancelledAt(), p.getStampId(), view.items(), view.doctor(), patient.getFirstName(),
+                patient.getLastName(), patient.getBirthDate(), settings.get()));
+        audit.record(AuditAction.EXPORT, TARGET, p.getId(), p.getPatientId());
+        return new PdfFile(pdf.filename(p.getIssuedAt()), content);
     }
 
     /** Idempotent: cancelling a cancelled prescription changes nothing. */

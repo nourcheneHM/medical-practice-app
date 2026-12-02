@@ -35,6 +35,8 @@ export const medicalApi = {
   prescriptions: (patientId: string, page = 0, size = 20) => http<Page<Prescription>>(`/patients/${patientId}/prescriptions`, { query: { page, size } }),
   prescribe: (consultationId: string, items: PrescriptionItem[]) => http<Prescription>(`/consultations/${consultationId}/prescriptions`, { body: { items } }),
   cancelPrescription: (id: string) => http<Prescription>(`/prescriptions/${id}/cancel`, { method: "PATCH" }),
+  /** Printable prescription (PDF), for FilePreview; a cancelled one is watermarked « ANNULÉE ». */
+  prescriptionPdfPath: (id: string) => `/prescriptions/${id}/pdf`,
 
   documents: (patientId: string, page = 0, size = 20) => http<Page<MedicalDocument>>(`/patients/${patientId}/documents`, { query: { page, size } }),
   upload: (patientId: string, file: File, category: DocumentCategory, title: string) =>
@@ -48,6 +50,8 @@ export const myRecordApi = {
   history: () => http<PatientHistoryEntry[]>("/patients/me/history-entries"),
   consultations: (page = 0, size = 20) => http<Page<PatientConsultation>>("/patients/me/consultations", { query: { page, size } }),
   prescriptions: (page = 0, size = 20) => http<Page<Prescription>>("/patients/me/prescriptions", { query: { page, size } }),
+  /** Printable prescription (PDF), own active prescriptions only (404 for a cancelled one). */
+  prescriptionPdfPath: (id: string) => `/patients/me/prescriptions/${id}/pdf`,
   documents: (page = 0, size = 20) => http<Page<PatientDocument>>("/patients/me/documents", { query: { page, size } }),
   upload: (file: File, category: DocumentCategory, title: string) => http<PatientDocument>("/patients/me/documents", { body: documentForm(file, category, title) }),
   withdraw: (id: string) => http<PatientDocument>(`/patients/me/documents/${id}/withdraw`, { method: "PATCH" }),

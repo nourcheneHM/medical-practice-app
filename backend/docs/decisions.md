@@ -535,3 +535,18 @@ API: `api-obs-25.md`.
   * **No migrations or new permissions:** no migration, no new grant, no Docker or Metabase change.
   * **Frontend:** Recharts 3.10.1 (with `react-is` 19.3.1, matching React 19), loaded only with the statistics pages.
     Every chart has its data table.
+
+## Printable prescriptions (approved 2 Dec. 2026)
+
+Doctors and patients can preview, print and download a prescription as a PDF (`api-phase4.md`).
+
+* **Stamp frozen at issue:** the stamp active when the prescription is issued is recorded in `prescription.stamp_id`
+  (migration V28) and printed for good, like the stamp of an issued invoice (OBS-30 D1). A trigger refuses any change of
+  `stamp_id`. Prescriptions issued before V28 keep `NULL` and print without a stamp (as OBS-30 D2).
+* **Cancelled prescriptions:** the doctor can still download one, watermarked « ANNULÉE »; the patient cannot (404, no
+  button), so a cancelled prescription cannot reach a pharmacy.
+* **Patient identification:** name and age on the issue date only.
+* **Audit:** each download is one `EXPORT` / `PRESCRIPTION` row with the patient, visible in the patient's access log.
+* **Practice header:** the current practice settings (unlike invoices, prescriptions have no issue-time snapshot of them).
+* **Code:** the A4 page writer of the invoice PDFs moved to `common.pdf.PdfPage` and is shared; invoice and receipt PDFs
+  are unchanged.

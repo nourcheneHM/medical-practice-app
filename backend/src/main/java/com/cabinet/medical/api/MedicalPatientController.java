@@ -96,6 +96,14 @@ public class MedicalPatientController {
         return PageResponse.from(prescriptions.listOwn(page, size));
     }
 
+    @GetMapping(value = "/prescriptions/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @Operation(summary = "My printable prescription (PDF)",
+            description = "Own active prescriptions of finalized consultations only: any other id, including a "
+                    + "cancelled prescription, is 404. Audited as an EXPORT.")
+    public ResponseEntity<byte[]> prescriptionPdf(@PathVariable UUID id) {
+        return MedicalFiles.pdf(prescriptions.pdfOwn(id));
+    }
+
     @GetMapping("/documents")
     public PageResponse<PatientDocumentView> documents(@RequestParam(defaultValue = "0") @Min(0) int page,
                                                        @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {

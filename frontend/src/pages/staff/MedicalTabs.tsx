@@ -12,7 +12,7 @@ import { ConfirmDialog, Empty, ErrorBox, Field, Loading, Modal, Pager } from "..
 import { DocumentUpload } from "../../components/DocumentUpload";
 import { FilePreview } from "../../components/FilePreview";
 import { StepperInput } from "../../components/StepperInput";
-import { PrescriptionCard } from "../patient/MyHealth";
+import { PrescriptionCard, PrintButton, prescriptionPreview } from "../patient/MyHealth";
 import { ADDENDUM_FIELD, DOCUMENT_CATEGORY, HISTORY_CATEGORY, ROLE } from "../../i18n/labels";
 import type { AddendumField, Consultation, ConsultationInput, HistoryCategory, HistoryEntry, HistoryStatus, MedicalDocument, PrescriptionItem } from "../../types/domain";
 import { doctorName, fmtBytes, fmtDate, fmtDateTime } from "../../utils/format";
@@ -324,6 +324,7 @@ export function PrescriptionsTab({ patientId }: { patientId: string }) {
   const list = usePaged((page) => medicalApi.prescriptions(patientId, page, 10), [patientId]);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<{ path: string; name: string; title: string } | null>(null);
   async function cancel() {
     if (!cancelling) return;
     setBusy(true);
@@ -346,11 +347,15 @@ export function PrescriptionsTab({ patientId }: { patientId: string }) {
       {list.data && (
         <div className="pad stack" style={{ paddingTop: 0, gap: 10 }}>
           {list.data.content.length ? list.data.content.map((p) => (
-            <PrescriptionCard key={p.id} p={p} actions={p.status === "ACTIVE" && p.doctor.id === user?.id ? <button className="btn ghost small" onClick={() => setCancelling(p.id)}>{t("Annuler")}</button> : null} />
+            <PrescriptionCard key={p.id} p={p} actions={<>
+              <PrintButton onClick={() => setPreview(prescriptionPreview(p, medicalApi.prescriptionPdfPath(p.id)))} />
+              {p.status === "ACTIVE" && p.doctor.id === user?.id && <button className="btn ghost small" onClick={() => setCancelling(p.id)}>{t("Annuler")}</button>}
+            </>} />
           )) : <Empty text={t("Aucune ordonnance.")} />}
         </div>
       )}
       {list.data && <Pager {...list.data} onPage={list.setPage} />}
+      {preview && <FilePreview path={preview.path} fallbackName={preview.name} title={preview.title} onClose={() => setPreview(null)} />}
       {cancelling && <ConfirmDialog title={t("Annuler cette ordonnance ?")} danger busy={busy} confirmLabel={t("Annuler l'ordonnance")} onCancel={() => setCancelling(null)} onConfirm={cancel} message={t("Rien n'est supprimé : l'ordonnance reste dans le dossier avec le statut « Annulée ».")} />}
     </div>
   );

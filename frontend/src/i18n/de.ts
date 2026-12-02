@@ -1255,4 +1255,8 @@ export const de: Record<string, string> = {
   "État": "Zustand",
   "Événement invalide rejeté": "Ungültiges Ereignis abgelehnt",
   "à": "um",
+  "Imprimer": "Drucken",
+  "Imprimer / télécharger": "Drucken / herunterladen",
+  "Aperçu, impression et téléchargement": "Vorschau, Drucken und Herunterladen",
+  "Ordonnance du {date}": "Rezept vom {date}",
 };

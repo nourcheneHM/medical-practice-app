@@ -62,6 +62,7 @@ Pages use the Phase 2 shape `{content, page, size, totalElements, totalPages}` (
 | `GET /patients/{patientId}/prescriptions` | `page`, `size` | page of `PrescriptionView` |
 | `GET /prescriptions/{id}` | – | `PrescriptionView` |
 | `PATCH /prescriptions/{id}/cancel` | – | `PrescriptionView` (CANCELLED); author only; repeating is harmless |
+| `GET /prescriptions/{id}/pdf` | – | Printable prescription (`application/pdf`, attachment `ordonnance-YYYY-MM-DD.pdf`); any prescription the doctor can see; a cancelled one is watermarked « ANNULÉE ». Added 2 Dec. 2026, see below |
 | `POST /patients/{patientId}/documents` | multipart `file`, `category`, `title` (≤ 200) | 201 `DocumentView` |
 | `GET /patients/{patientId}/documents` | `page`, `size` | page of `DocumentView` (withdrawn included) |
 | `GET /documents/{id}` | – | `DocumentView` |
@@ -92,6 +93,7 @@ Phase 3).
 | `GET /patients/me/consultations` | page of `{id, consultedAt, doctor, reason, diagnosis, patientSummary, addenda: [{field, content, createdAt}]}` (finalized only) |
 | `GET /patients/me/consultations/{id}` | same view; 404 for drafts |
 | `GET /patients/me/prescriptions` | page of `PrescriptionView` (finalized consultations only) |
+| `GET /patients/me/prescriptions/{id}/pdf` | Printable prescription (PDF): own **active** prescriptions of finalized consultations only; any other id, a cancelled prescription included, is 404 |
 | `GET /patients/me/documents` | page of `{id, category, title, originalFilename, contentType, sizeBytes, uploadedAt, uploaderRole, uploadedByMe}` (available only) |
 | `POST /patients/me/documents` | multipart `file`, `category`, `title` → 201 (same view) |
 | `GET /patients/me/documents/{id}/content` | the file |
@@ -105,7 +107,8 @@ Phase 3).
   `"vous"` for the patient's own accesses and `"Dr <first> <last>"` for doctors. No medical content.
 * **Admin** `GET /audit?from=&to=&patientId=&actorId=&action=&targetType=&page=&size=`: `{content: [{occurredAt, actorId,
   actorRole, action, targetType, targetId, patientId}], ...}`. Metadata only (no IP, no names, no content). `action`:
-  `READ`, `CREATE`, `UPDATE`, `DELETE`, `DOWNLOAD`, `ASSIGN`, `REVOKE`, `LINK`, `INTEGRITY_FAILURE`.
+  `READ`, `CREATE`, `UPDATE`, `DELETE`, `DOWNLOAD`, `ASSIGN`, `REVOKE`, `LINK`, `INTEGRITY_FAILURE`, `EXPORT`
+  (prescription PDF).
 * **Consulting the audit is itself recorded**: each successful call adds one `READ` row with `targetType` `AUDIT_LOG`
   (admin view; `targetId` = the `patientId` filter used, if any) or `PATIENT_ACCESS_LOG` (patient view; `targetId` = the
   patient). These rows have no `patientId`, so they never appear in a patient's access log, and a response never
@@ -114,6 +117,16 @@ Phase 3).
 `targetType` values: `MEDICAL_RECORD`, `MEDICAL_HISTORY_LIST`, `MEDICAL_HISTORY_ENTRY`, `CONSULTATION`,
 `CONSULTATION_LIST`, `CONSULTATION_ADDENDUM`, `PRESCRIPTION`, `PRESCRIPTION_LIST`, `MEDICAL_DOCUMENT`,
 `MEDICAL_DOCUMENT_LIST`, `AUDIT_LOG`, `PATIENT_ACCESS_LOG`, plus the Phase 2 types.
+
+**Printable prescriptions (added 2 Dec. 2026).** The PDF prints the practice name, address and phone (current
+settings), the prescribing doctor and specialty, the issue date (Africa/Tunis), the patient's name and age on the issue
+date (nothing else about the patient: no file number, no contact details), the items, and « Signature et cachet du
+médecin » with the practice stamp **active when the prescription was issued** (`prescription.stamp_id`, V28, locked by
+a trigger). Prescriptions issued before V28, or while no stamp was active, print without a stamp and leave room for a
+handwritten signature. Never the consultation notes, reason or diagnosis. Same prescription and status: same bytes.
+Response headers as the invoice PDFs (`nosniff`, `Cache-Control: no-store`). Each download records one `EXPORT` row,
+target `PRESCRIPTION`, with the patient, so it appears in the patient's access log. SECRETARY and ADMIN: 403 on both
+endpoints; a doctor without access to the patient: 404.
 
 **Integrity failures**: if a stored document fails its integrity check, the download answers `500
 DOCUMENT_INTEGRITY_FAILED` with no content, and an `INTEGRITY_FAILURE` row (actor, document, patient) is recorded; the
