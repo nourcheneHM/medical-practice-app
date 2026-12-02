@@ -58,7 +58,7 @@ export function PortalLayout() {
         <div className="pub-foot-grid">
           <div className="pub-foot-brand">
             <div className="brand"><div className="logo"><LogoMark /></div>{t("CabinetCare")}</div>
-            <p>{t("Prise de rendez-vous, dossier patient, rappels et facturation du cabinet médical.")}</p>
+            <p>{t("Prise de rendez-vous, dossier patient, rappels et facturation du cabinet CabinetCare.")}</p>
           </div>
           <nav aria-label={t("Liens du site")}>
             <h2>{t("Navigation")}</h2>

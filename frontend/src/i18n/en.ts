@@ -852,7 +852,7 @@ export const en: Record<string, string> = {
   "Prestations et tarifs": "Services and prices",
   "Pris": "Booked",
   "Prise de rendez-vous en ligne": "Online booking",
-  "Prise de rendez-vous, dossier patient, rappels et facturation du cabinet médical.": "Booking, patient records, reminders and invoicing for the medical practice.",
+  "Prise de rendez-vous, dossier patient, rappels et facturation du cabinet CabinetCare.": "Booking, patient records, reminders and invoicing at CabinetCare.",
   "Prix": "Price",
   "Prix unitaire": "Unit price",
   "Prix unitaire (TND)": "Unit price (TND)",

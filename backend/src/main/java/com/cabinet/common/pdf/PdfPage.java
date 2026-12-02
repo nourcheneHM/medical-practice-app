@@ -82,7 +82,7 @@ public final class PdfPage {
 
     /** Practice name (bold), address lines, phone and tax identifier, each only when set. */
     public void practiceHeader(String name, String address, String phone, String taxId) {
-        line(name == null || name.isBlank() ? "Cabinet médical" : name, BOLD, 14);
+        line(name == null || name.isBlank() ? "CabinetCare" : name, BOLD, 14);
         if (address != null && !address.isBlank()) {
             for (String text : address.split("\\R")) {
                 wrapped(text, REGULAR, 10);

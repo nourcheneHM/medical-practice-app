@@ -17,7 +17,7 @@ public class OpenApiConfig {
     public OpenAPI cabinetOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Cabinet médical - API")
+                        .title("CabinetCare - API")
                         .version("v1")
                         .description("Backend API of the medical practice management application. "
                                 + "Authenticate with 'Authorization: Bearer <token>'. "

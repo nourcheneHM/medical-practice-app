@@ -64,7 +64,7 @@ public class AppointmentEmailComposer {
 
     private static String signature(SettingsDto practice) {
         StringBuilder sb = new StringBuilder("\n\nCordialement,\n");
-        String name = practice == null || practice.practiceName() == null ? "Le cabinet médical" : practice.practiceName();
+        String name = practice == null || practice.practiceName() == null ? "CabinetCare" : practice.practiceName();
         sb.append(name);
         if (practice != null && practice.practiceAddress() != null) {
             sb.append('\n').append(practice.practiceAddress());

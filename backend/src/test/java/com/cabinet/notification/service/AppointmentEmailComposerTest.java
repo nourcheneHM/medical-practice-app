@@ -60,6 +60,6 @@ class AppointmentEmailComposerTest {
     void withoutPracticeSettingsAGenericSignatureIsUsed() {
         EmailMessage m = composer.compose(NotificationType.APPOINTMENT_BOOKED,
                 new AppointmentEmailComposer.Details("a@b.c", "A", "le Dr X Y", start, null, null, null));
-        assertThat(m.body()).contains("Le cabinet médical").doesNotContain("null");
+        assertThat(m.body()).contains("CabinetCare").doesNotContain("null");
     }
 }
