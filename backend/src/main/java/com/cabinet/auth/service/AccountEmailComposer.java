@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class AccountEmailComposer {
 
-    private static final String SIGNATURE = "\n\nCordialement,\nLe cabinet médical\n\n"
+    private static final String SIGNATURE = "\n\nCordialement,\nCabinetCare\n\n"
             + "Ce message a été envoyé automatiquement, merci de ne pas y répondre.";
 
     @Autowired
@@ -56,7 +56,7 @@ public class AccountEmailComposer {
             case STAFF_SETUP -> new EmailMessage(event.to(),
                     "Définissez votre mot de passe",
                     greeting
-                            + "Un compte a été créé pour vous sur l'application du cabinet médical. Pour définir "
+                            + "Un compte a été créé pour vous sur l'application du cabinet CabinetCare. Pour définir "
                             + "votre mot de passe, ouvrez le lien ci-dessous (valable "
                             + tokens.verificationHours() + " heures) :\n\n"
                             + baseUrl + "/reset-password?token=" + token + "&setup=1\n\n"

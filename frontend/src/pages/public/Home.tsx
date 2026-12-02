@@ -28,7 +28,7 @@ const SERVICES = [
 ];
 
 export function Home() {
-  useDocumentTitle(t("Cabinet médical"));
+  useDocumentTitle(t("Accueil"));
   const { user } = useAuth();
   const { hash } = useLocation();
 

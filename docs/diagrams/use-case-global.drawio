@@ -1,0 +1,431 @@
+<mxfile host="65bd71144e">
+    <diagram id="usecase" name="Global use cases">
+        <mxGraphModel dx="31600" dy="18933" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+            <root>
+                <mxCell id="0"/>
+                <mxCell id="1" parent="0"/>
+                <mxCell id="title" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=20;" value="&lt;b&gt;CabinetCare: global use-case diagram&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:12px&quot;&gt;Implemented use cases; every association matches a role rule enforced by the backend. Colours show the functional area.&lt;/font&gt;" vertex="1">
+                    <mxGeometry height="60" width="900" x="340" y="10" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:register" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="Register (with consent)" vertex="1">
+                    <mxGeometry height="56" width="230" x="355" y="320" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:verifyEmail" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="Verify e-mail address" vertex="1">
+                    <mxGeometry height="56" width="230" x="355" y="172" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:resetPw" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="Reset a forgotten password" vertex="1">
+                    <mxGeometry height="56" width="230" x="355" y="246" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:signIn" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="Sign in" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="320" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:changePw" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="Change password" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="246" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:verifyPhone" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="Verify phone number (SMS code)" vertex="1">
+                    <mxGeometry height="56" width="230" x="955" y="172" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:ownAccount" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="Update own account" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="172" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:stats" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="View own « Statistiques » page" vertex="1">
+                    <mxGeometry height="56" width="230" x="955" y="320" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:myAppts" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="View own appointments" vertex="1">
+                    <mxGeometry height="56" width="230" x="370" y="700" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:cancelOwn" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Cancel own appointment (until 24 h before)" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="700" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:book" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Book an appointment" vertex="1">
+                    <mxGeometry height="56" width="230" x="955" y="680" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:slots" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Search free slots" vertex="1">
+                    <mxGeometry height="56" width="230" x="955" y="780" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:agenda" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Consult the agenda" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="425" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:status" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Change appointment status" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="490" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:reschedule" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Reschedule an appointment" vertex="1">
+                    <mxGeometry height="56" width="230" x="955" y="586" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:hours" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Manage working hours and absences" vertex="1">
+                    <mxGeometry height="56" width="230" x="955" y="399" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:myContact" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" value="Update own contact details" vertex="1">
+                    <mxGeometry height="56" width="230" x="660" y="1180" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:patientFiles" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" value="Manage patient files (create, edit, archive)" vertex="1">
+                    <mxGeometry height="56" width="230" x="940" y="1250" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:consultFile" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" value="Consult a patient file" vertex="1">
+                    <mxGeometry height="56" width="230" x="940" y="1180" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:link" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" value="Link a patient account to a file" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="1560" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:assign" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" value="Assign doctors to patients" vertex="1">
+                    <mxGeometry height="56" width="230" x="660" y="1640" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:myRecord" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="Consult own medical record" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="820" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:accessLog" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="See who accessed own record" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="890" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:rxPdf" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="Print or download a prescription (PDF)" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="1090" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:documents" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="Upload or withdraw a medical document" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="1020" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:history" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="Manage medical history" vertex="1">
+                    <mxGeometry height="56" width="230" x="955" y="926" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:consultation" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="Record a consultation (draft, finalize, addendum)" vertex="1">
+                    <mxGeometry height="56" width="230" x="940" y="1060" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:prescribe" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="Issue or cancel a prescription" vertex="1">
+                    <mxGeometry height="56" width="230" x="955" y="860" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:payOnline" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" value="Pay an invoice online" vertex="1">
+                    <mxGeometry height="56" width="230" x="360" y="1380" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:invoicePdf" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" value="Download an invoice or receipt (PDF)" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="1380" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:invoice" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" value="Create, issue or cancel an invoice" vertex="1">
+                    <mxGeometry height="56" width="230" x="930" y="1416" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:deskPayment" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" value="Record a desk payment" vertex="1">
+                    <mxGeometry height="56" width="230" x="930" y="1490" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:tariffs" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" value="Manage tariffs" vertex="1">
+                    <mxGeometry height="56" width="230" x="660" y="1710" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:corrections" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" value="Correct a payment, resolve a payment alert" vertex="1">
+                    <mxGeometry height="56" width="230" x="660" y="1776" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:billingExport" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" value="Export billing data (CSV)" vertex="1">
+                    <mxGeometry height="56" width="230" x="930" y="1570" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:apptEmail" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="Send an appointment e-mail" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="586" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:reminder" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="Send the 24-hour reminder" vertex="1">
+                    <mxGeometry height="56" width="230" x="360" y="586" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:followUp" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="Follow up and resend e-mails" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="1250" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:staff" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" value="Manage staff accounts and roles" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="1920" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:settings" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" value="Manage practice settings and stamp" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="2080" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:audit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" value="Consult the audit log" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="1850" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:statsExport" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" value="Export anonymised statistics (CSV)" vertex="1">
+                    <mxGeometry height="56" width="230" x="655" y="1990" as="geometry"/>
+                </mxCell>
+                <mxCell id="u:metabase" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" value="Analyse data in Metabase" vertex="1">
+                    <mxGeometry height="56" width="230" x="920" y="2080" as="geometry"/>
+                </mxCell>
+                <mxCell id="a:visitor" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;" value="Visitor" vertex="1">
+                    <mxGeometry height="66" width="36" x="232" y="241" as="geometry"/>
+                </mxCell>
+                <mxCell id="a:patient" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;" value="Patient" vertex="1">
+                    <mxGeometry height="66" width="36" x="232" y="860" as="geometry"/>
+                </mxCell>
+                <mxCell id="a:user" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;whiteSpace=wrap;fontSize=12;fontStyle=3;" value="Registered user" vertex="1">
+                    <mxGeometry height="66" width="36" x="1282" y="254" as="geometry"/>
+                </mxCell>
+                <mxCell id="a:clinical" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;whiteSpace=wrap;fontSize=12;fontStyle=3;" value="Clinical staff" vertex="1">
+                    <mxGeometry height="66" width="36" x="1282" y="537" as="geometry"/>
+                </mxCell>
+                <mxCell id="a:doctor" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;" value="Doctor" vertex="1">
+                    <mxGeometry height="66" width="36" x="1282" y="926" as="geometry"/>
+                </mxCell>
+                <mxCell id="a:secretary" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;" value="Secretary" vertex="1">
+                    <mxGeometry height="66" width="36" x="1282" y="1350" as="geometry"/>
+                </mxCell>
+                <mxCell id="a:admin" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;whiteSpace=wrap;fontSize=12;fontStyle=1;" value="Administrator" vertex="1">
+                    <mxGeometry height="66" width="36" x="1282" y="1750" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-1" edge="1" parent="1" source="a:visitor" style="endArrow=none;html=1;strokeColor=#555555;" target="u:register">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-2" edge="1" parent="1" source="a:visitor" style="endArrow=none;html=1;strokeColor=#555555;" target="u:verifyEmail">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-3" edge="1" parent="1" source="a:visitor" style="endArrow=none;html=1;strokeColor=#555555;" target="u:resetPw">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-4" edge="1" parent="1" source="a:user" style="endArrow=none;html=1;strokeColor=#555555;" target="u:signIn">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-5" edge="1" parent="1" source="a:user" style="endArrow=none;html=1;strokeColor=#555555;" target="u:changePw">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-6" edge="1" parent="1" source="a:user" style="endArrow=none;html=1;strokeColor=#555555;" target="u:verifyPhone">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-7" edge="1" parent="1" source="a:user" style="endArrow=none;html=1;strokeColor=#555555;" target="u:ownAccount">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-8" edge="1" parent="1" source="a:user" style="endArrow=none;html=1;strokeColor=#555555;" target="u:stats">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-9" edge="1" parent="1" source="a:patient" style="endArrow=none;html=1;strokeColor=#555555;exitX=1;exitY=0.3333333333333333;exitDx=0;exitDy=0;exitPerimeter=0;" target="u:myAppts">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="270" y="880" as="sourcePoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e-10" edge="1" parent="1" source="a:patient" style="endArrow=none;html=1;strokeColor=#555555;" target="u:cancelOwn">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-11" edge="1" parent="1" source="a:patient" style="endArrow=none;html=1;strokeColor=#555555;" target="u:book">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-12" edge="1" parent="1" source="a:patient" style="endArrow=none;html=1;strokeColor=#555555;" target="u:myContact">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-13" edge="1" parent="1" source="a:patient" style="endArrow=none;html=1;strokeColor=#555555;" target="u:myRecord">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-14" edge="1" parent="1" source="a:patient" style="endArrow=none;html=1;strokeColor=#555555;" target="u:accessLog">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-15" edge="1" parent="1" source="a:patient" style="endArrow=none;html=1;strokeColor=#555555;" target="u:rxPdf">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-16" edge="1" parent="1" source="a:patient" style="endArrow=none;html=1;strokeColor=#555555;" target="u:documents">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-17" edge="1" parent="1" source="a:patient" style="endArrow=none;html=1;strokeColor=#555555;" target="u:payOnline">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-18" edge="1" parent="1" source="a:patient" style="endArrow=none;html=1;strokeColor=#555555;" target="u:invoicePdf">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-19" edge="1" parent="1" source="a:clinical" style="endArrow=none;html=1;strokeColor=#555555;" target="u:book">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-20" edge="1" parent="1" source="a:clinical" style="endArrow=none;html=1;strokeColor=#555555;" target="u:agenda">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-21" edge="1" parent="1" source="a:clinical" style="endArrow=none;html=1;strokeColor=#555555;" target="u:status">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-22" edge="1" parent="1" source="a:clinical" style="endArrow=none;html=1;strokeColor=#555555;" target="u:reschedule">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-23" edge="1" parent="1" source="a:clinical" style="endArrow=none;html=1;strokeColor=#555555;" target="u:hours">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-24" edge="1" parent="1" source="a:doctor" style="endArrow=none;html=1;strokeColor=#555555;" target="u:consultFile">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-25" edge="1" parent="1" source="a:doctor" style="endArrow=none;html=1;strokeColor=#555555;" target="u:history">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-26" edge="1" parent="1" source="a:doctor" style="endArrow=none;html=1;strokeColor=#555555;" target="u:consultation">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-27" edge="1" parent="1" source="a:doctor" style="endArrow=none;html=1;strokeColor=#555555;" target="u:prescribe">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-28" edge="1" parent="1" source="a:doctor" style="endArrow=none;html=1;strokeColor=#555555;" target="u:rxPdf">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-29" edge="1" parent="1" source="a:doctor" style="endArrow=none;html=1;strokeColor=#555555;" target="u:documents">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-30" edge="1" parent="1" source="a:secretary" style="endArrow=none;html=1;strokeColor=#555555;" target="u:patientFiles">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-31" edge="1" parent="1" source="a:secretary" style="endArrow=none;html=1;strokeColor=#555555;" target="u:invoice">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-32" edge="1" parent="1" source="a:secretary" style="endArrow=none;html=1;strokeColor=#555555;" target="u:deskPayment">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-33" edge="1" parent="1" source="a:secretary" style="endArrow=none;html=1;strokeColor=#555555;" target="u:invoicePdf">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-34" edge="1" parent="1" source="a:secretary" style="endArrow=none;html=1;strokeColor=#555555;" target="u:billingExport">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-35" edge="1" parent="1" source="a:secretary" style="endArrow=none;html=1;strokeColor=#555555;" target="u:followUp">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-36" edge="1" parent="1" source="a:admin" style="endArrow=none;html=1;strokeColor=#555555;" target="u:link">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-37" edge="1" parent="1" source="a:admin" style="endArrow=none;html=1;strokeColor=#555555;" target="u:assign">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-38" edge="1" parent="1" source="a:admin" style="endArrow=none;html=1;strokeColor=#555555;" target="u:tariffs">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-39" edge="1" parent="1" source="a:admin" style="endArrow=none;html=1;strokeColor=#555555;" target="u:corrections">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-40" edge="1" parent="1" source="a:admin" style="endArrow=none;html=1;strokeColor=#555555;" target="u:billingExport">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-41" edge="1" parent="1" source="a:admin" style="endArrow=none;html=1;strokeColor=#555555;" target="u:staff">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-42" edge="1" parent="1" source="a:admin" style="endArrow=none;html=1;strokeColor=#555555;" target="u:settings">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-43" edge="1" parent="1" source="a:admin" style="endArrow=none;html=1;strokeColor=#555555;" target="u:audit">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-44" edge="1" parent="1" source="a:admin" style="endArrow=none;html=1;strokeColor=#555555;" target="u:statsExport">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-45" edge="1" parent="1" source="a:admin" style="endArrow=none;html=1;strokeColor=#555555;" target="u:metabase">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-46" edge="1" parent="1" source="7dxI3MVo5t0h0WQfR10c-9" style="endArrow=none;html=1;strokeColor=#555555;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" target="u:verifyPhone">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-47" edge="1" parent="1" source="7dxI3MVo5t0h0WQfR10c-7" style="endArrow=none;html=1;strokeColor=#555555;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="u:payOnline">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-48" edge="1" parent="1" source="7dxI3MVo5t0h0WQfR10c-11" style="endArrow=none;html=1;strokeColor=#555555;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="u:reminder">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="290" y="609" as="sourcePoint"/>
+                    </mxGeometry>
+                </mxCell>
+                <mxCell id="e-49" edge="1" parent="1" source="7dxI3MVo5t0h0WQfR10c-10" style="endArrow=none;html=1;strokeColor=#555555;exitX=1.012;exitY=0.391;exitDx=0;exitDy=0;exitPerimeter=0;" target="u:apptEmail">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-50" edge="1" parent="1" source="7dxI3MVo5t0h0WQfR10c-10" style="endArrow=none;html=1;strokeColor=#555555;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="u:reminder">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-51" edge="1" parent="1" source="7dxI3MVo5t0h0WQfR10c-8" style="endArrow=none;html=1;strokeColor=#555555;exitX=0;exitY=0.5;exitDx=0;exitDy=0;" target="u:metabase">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-52" edge="1" parent="1" source="u:book" style="endArrow=open;endSize=10;dashed=1;html=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#333333;" target="u:slots" value="«include»">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-53" edge="1" parent="1" source="u:book" style="endArrow=open;endSize=10;dashed=1;html=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#333333;" target="u:apptEmail" value="«include»">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-54" edge="1" parent="1" source="u:cancelOwn" style="endArrow=open;endSize=10;dashed=1;html=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#333333;" target="u:apptEmail" value="«include»">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-55" edge="1" parent="1" source="u:reschedule" style="endArrow=open;endSize=10;dashed=1;html=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#333333;" target="u:apptEmail" value="«include»">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="e-56" edge="1" parent="1" source="u:apptEmail" style="endArrow=open;endSize=10;dashed=1;html=1;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#333333;" target="u:status" value="«extend»&lt;br&gt;[status ANNULE]">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inset" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;width=150;height=26;boundedLbl=1;verticalAlign=middle;align=left;spacingLeft=8;fontStyle=1;fontSize=12;" value="Actor hierarchy" vertex="1">
+                    <mxGeometry height="340" width="700" x="205" y="2260" as="geometry"/>
+                </mxCell>
+                <mxCell id="h:user" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontSize=12;fontStyle=3;" value="Registered user" vertex="1">
+                    <mxGeometry height="56" width="30" x="510" y="2296" as="geometry"/>
+                </mxCell>
+                <mxCell id="h:patient" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontSize=12;fontStyle=1;" value="Patient" vertex="1">
+                    <mxGeometry height="56" width="30" x="255" y="2472" as="geometry"/>
+                </mxCell>
+                <mxCell id="h:doctor" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontSize=12;fontStyle=1;" value="Doctor" vertex="1">
+                    <mxGeometry height="56" width="30" x="420" y="2472" as="geometry"/>
+                </mxCell>
+                <mxCell id="h:secretary" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontSize=12;fontStyle=1;" value="Secretary" vertex="1">
+                    <mxGeometry height="56" width="30" x="600" y="2472" as="geometry"/>
+                </mxCell>
+                <mxCell id="h:admin" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontSize=12;fontStyle=1;" value="Administrator" vertex="1">
+                    <mxGeometry height="56" width="30" x="765" y="2472" as="geometry"/>
+                </mxCell>
+                <mxCell id="h:clinical" parent="1" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;fontSize=12;fontStyle=3;" value="Clinical staff" vertex="1">
+                    <mxGeometry height="56" width="30" x="510" y="2388" as="geometry"/>
+                </mxCell>
+                <mxCell id="g-57" edge="1" parent="1" source="h:patient" style="endArrow=block;endFill=0;endSize=12;html=1;rounded=0;" target="h:user">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="g-58" edge="1" parent="1" source="h:admin" style="endArrow=block;endFill=0;endSize=12;html=1;rounded=0;" target="h:user">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="g-59" edge="1" parent="1" source="h:doctor" style="endArrow=block;endFill=0;endSize=12;html=1;rounded=0;" target="h:clinical">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="g-60" edge="1" parent="1" source="h:secretary" style="endArrow=block;endFill=0;endSize=12;html=1;rounded=0;" target="h:clinical">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="g-61" edge="1" parent="1" source="h:clinical" style="endArrow=block;endFill=0;endSize=12;html=1;rounded=0;" target="h:user">
+                    <mxGeometry relative="1" as="geometry"/>
+                </mxCell>
+                <mxCell id="inset-note" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;" value="Clinical staff = Doctor and Secretary: the use cases linked to it (booking, agenda, statuses, rescheduling, working hours) are available to both. Every specialised actor inherits the use cases of « Registered user »." vertex="1">
+                    <mxGeometry height="36" width="660" x="225" y="2556" as="geometry"/>
+                </mxCell>
+                <mxCell id="key" parent="1" style="shape=umlFrame;whiteSpace=wrap;html=1;width=150;height=26;boundedLbl=1;verticalAlign=middle;align=left;spacingLeft=8;fontStyle=1;fontSize=12;" value="Functional areas" vertex="1">
+                    <mxGeometry height="300" width="400" x="945" y="2260" as="geometry"/>
+                </mxCell>
+                <mxCell id="k-62" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" value="Account and access" vertex="1">
+                    <mxGeometry height="44" width="170" x="965" y="2300" as="geometry"/>
+                </mxCell>
+                <mxCell id="k-63" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;" value="Appointments and agenda" vertex="1">
+                    <mxGeometry height="44" width="170" x="1155" y="2300" as="geometry"/>
+                </mxCell>
+                <mxCell id="k-64" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" value="Patient files" vertex="1">
+                    <mxGeometry height="44" width="170" x="965" y="2360" as="geometry"/>
+                </mxCell>
+                <mxCell id="k-65" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=11;" value="Medical record" vertex="1">
+                    <mxGeometry height="44" width="170" x="1155" y="2360" as="geometry"/>
+                </mxCell>
+                <mxCell id="k-66" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;fontSize=11;" value="Billing and payments" vertex="1">
+                    <mxGeometry height="44" width="170" x="965" y="2420" as="geometry"/>
+                </mxCell>
+                <mxCell id="k-67" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;" value="Notifications" vertex="1">
+                    <mxGeometry height="44" width="170" x="1155" y="2420" as="geometry"/>
+                </mxCell>
+                <mxCell id="k-68" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=11;" value="Administration and reporting" vertex="1">
+                    <mxGeometry height="44" width="170" x="965" y="2480" as="geometry"/>
+                </mxCell>
+                <mxCell id="legend" parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=12;fillColor=#fafafa;strokeColor=#999999;spacing=10;" value="&lt;b&gt;Reading notes&lt;/b&gt;&lt;br&gt;• A patient cancels only their own appointment, until 24 h before it starts; clinical staff change statuses and reschedule.&lt;br&gt;• A doctor reaches a patient&#39;s medical record only with an appointment (PLANIFIE, CONFIRME or TERMINE) or an active assignment; secretaries and administrators never do.&lt;br&gt;• A patient prints only their own active prescriptions; a doctor also gets cancelled ones, watermarked « ANNULÉE ».&lt;br&gt;• Account e-mails (address verification, password reset, staff set-up link) also go through the e-mail server.&lt;br&gt;• Every medical read or change, every export and every role change is written to the audit log.&lt;br&gt;• Not shown: the optional AI assistant (disabled in this release)." vertex="1">
+                    <mxGeometry height="140" width="1140" x="205" y="2620" as="geometry"/>
+                </mxCell>
+                <mxCell id="boundary" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#333333;strokeWidth=2;verticalAlign=top;align=center;fontStyle=1;fontSize=16;spacingTop=8;" value="CabinetCare" vertex="1">
+                    <mxGeometry height="2080" width="860" x="345" y="90" as="geometry"/>
+                </mxCell>
+                <mxCell id="7dxI3MVo5t0h0WQfR10c-7" parent="1" style="html=1;align=center;verticalAlign=middle;dashed=0;whiteSpace=wrap;" value="&amp;lt;&amp;lt;external system&amp;gt;&amp;gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Stripe(test mode)&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="56" width="130" x="185" y="1380" as="geometry"/>
+                </mxCell>
+                <mxCell id="7dxI3MVo5t0h0WQfR10c-8" parent="1" style="html=1;align=center;verticalAlign=middle;dashed=0;whiteSpace=wrap;" value="&amp;lt;&amp;lt;external system&amp;gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Metabase&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="66" width="120" x="1240" y="2075" as="geometry"/>
+                </mxCell>
+                <mxCell id="7dxI3MVo5t0h0WQfR10c-9" parent="1" style="html=1;align=center;verticalAlign=middle;dashed=0;whiteSpace=wrap;" value="&amp;lt;&amp;lt;external system&amp;gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Firebase Authentication&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="66" width="130" x="1250" y="150" as="geometry"/>
+                </mxCell>
+                <mxCell id="7dxI3MVo5t0h0WQfR10c-10" parent="1" style="html=1;align=center;verticalAlign=middle;dashed=0;whiteSpace=wrap;" value="&amp;lt;&amp;lt;system&amp;gt;&amp;gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;E-mail server (SMTP)&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="66" width="110" x="195" y="400" as="geometry"/>
+                </mxCell>
+                <mxCell id="7dxI3MVo5t0h0WQfR10c-11" parent="1" style="html=1;align=center;verticalAlign=middle;dashed=0;whiteSpace=wrap;" value="&amp;lt;&amp;lt;system&amp;gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Scheduler (time)&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="66" width="110" x="195" y="581" as="geometry"/>
+                </mxCell>
+                <mxCell id="7dxI3MVo5t0h0WQfR10c-12" parent="1" style="html=1;align=center;verticalAlign=middle;dashed=0;whiteSpace=wrap;" value="&amp;lt;&amp;lt;system&amp;gt;&amp;gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;AI assistant (LLM)&lt;/b&gt;" vertex="1">
+                    <mxGeometry height="49" width="130" x="185" y="1790" as="geometry"/>
+                </mxCell>
+                <mxCell id="7dxI3MVo5t0h0WQfR10c-14" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontSize=11;" value="provide assistance to users" vertex="1">
+                    <mxGeometry height="56" width="230" x="360" y="1786.5" as="geometry"/>
+                </mxCell>
+                <mxCell id="7dxI3MVo5t0h0WQfR10c-17" edge="1" parent="1" source="7dxI3MVo5t0h0WQfR10c-12" style="endArrow=none;html=1;strokeColor=#555555;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="7dxI3MVo5t0h0WQfR10c-14">
+                    <mxGeometry relative="1" as="geometry">
+                        <mxPoint x="330" y="1770" as="sourcePoint"/>
+                        <mxPoint x="375" y="1770" as="targetPoint"/>
+                    </mxGeometry>
+                </mxCell>
+            </root>
+        </mxGraphModel>
+    </diagram>
+</mxfile>

@@ -854,7 +854,7 @@ export const de: Record<string, string> = {
   "Prestations et tarifs": "Leistungen und Preise",
   "Pris": "Gebucht",
   "Prise de rendez-vous en ligne": "Online-Terminbuchung",
-  "Prise de rendez-vous, dossier patient, rappels et facturation du cabinet médical.": "Terminbuchung, Patientenakte, Erinnerungen und Abrechnung der Arztpraxis.",
+  "Prise de rendez-vous, dossier patient, rappels et facturation du cabinet CabinetCare.": "Terminbuchung, Patientenakte, Erinnerungen und Abrechnung in der Praxis CabinetCare.",
   "Prix": "Preis",
   "Prix unitaire": "Einzelpreis",
   "Prix unitaire (TND)": "Einzelpreis (TND)",
