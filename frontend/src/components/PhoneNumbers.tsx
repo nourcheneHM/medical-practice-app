@@ -28,7 +28,6 @@ export function PhoneNumbersHelp({ here }: { here: "account" | "contact" }) {
           </ul>
         </div>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>{t("Modifier l'un ne change jamais l'autre. Vous pouvez indiquer le même numéro aux deux endroits.")}</p>
     </section>
   );
 }

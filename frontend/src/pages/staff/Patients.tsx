@@ -29,7 +29,7 @@ export function Patients() {
 
   return (
     <div>
-      <PageHeader title={t("Patients")} sub={isSecretary ? t("Dossiers administratifs du cabinet. Aucun contenu médical ici.") : t("Les patients que vous suivez (attribution ou rendez-vous).")}
+      <PageHeader title={t("Patients")}
         actions={isSecretary && <button className="btn" onClick={() => setCreating(true)}><UserPlus size={16} /> {t("Nouveau patient")}</button>} />
       <div className="card">
         <div className="card-head">

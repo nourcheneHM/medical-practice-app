@@ -82,7 +82,7 @@ function HistoryForm({ patientId, entry, onClose, onSaved }: { patientId: string
       <div className="form">
         <Field label={t("Catégorie")}><select value={category} onChange={(e) => setCategory(e.target.value as HistoryCategory)}>{Object.entries(HISTORY_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         <Field label={t("Contenu")} hint={`${content.length} / 2000`}><textarea maxLength={2000} value={content} onChange={(e) => setContent(e.target.value)} /></Field>
-        {entry && <Field label={t("Statut")} hint={t("Rien n'est supprimé : une information qui ne s'applique plus devient inactive.")}><select value={status} onChange={(e) => setStatus(e.target.value as HistoryStatus)}><option value="ACTIVE">{t("Actif")}</option><option value="INACTIVE">{t("Inactif")}</option></select></Field>}
+        {entry && <Field label={t("Statut")}><select value={status} onChange={(e) => setStatus(e.target.value as HistoryStatus)}><option value="ACTIVE">{t("Actif")}</option><option value="INACTIVE">{t("Inactif")}</option></select></Field>}
       </div>
     </Modal>
   );
@@ -198,7 +198,6 @@ function ConsultationForm({ patientId, consultation, onClose, onSaved }: { patie
         <Field label={t("Diagnostic")}><input maxLength={10000} value={f.diagnosis} onChange={set("diagnosis")} /></Field>
         <Field label={t("Notes cliniques")} hint={t("Jamais visibles par le patient.")}><textarea maxLength={10000} value={f.notes} onChange={set("notes")} /></Field>
         <Field label={t("Résumé pour le patient")} hint={t("Visible par le patient après finalisation.")}><textarea maxLength={10000} value={f.patientSummary} onChange={set("patientSummary")} /></Field>
-        <p className="small muted" style={{ margin: 0 }}>{t("Enregistrer une consultation ne change pas le statut du rendez-vous : marquez-le « Terminé » depuis l'agenda.")}</p>
       </div>
     </Modal>
   );

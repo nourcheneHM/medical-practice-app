@@ -37,7 +37,7 @@ export function Notifications() {
 
   return (
     <div>
-      <PageHeader title={t("Suivi des e-mails")} sub={t("E-mails envoyés aux patients (confirmation, annulation, déplacement, rappel 24 h avant). Trois tentatives automatiques avant l'échec.")} />
+      <PageHeader title={t("Suivi des e-mails")} />
       <div className="card">
         <div className="card-head">
           <div className="tabs" style={{ flexWrap: "wrap" }}>
@@ -68,7 +68,6 @@ export function Notifications() {
         ) : <Empty text={t("Aucun e-mail pour ce filtre.")} />)}
         {list.data && <Pager {...list.data} onPage={list.setPage} />}
       </div>
-      <p className="small muted" style={{ marginTop: 10 }}>{t("Les e-mails ne contiennent ni information médicale ni lien. Une adresse erronée se corrige dans le dossier du patient, puis « Renvoyer ».")}</p>
     </div>
   );
 }

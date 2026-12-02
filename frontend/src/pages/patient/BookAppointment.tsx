@@ -65,7 +65,6 @@ export function BookAppointment() {
   return (
     <div className="pub-main">
       <h1>{t("Prendre rendez-vous")}</h1>
-      <div className="sub muted">{t("Seuls les créneaux libres sont proposés, de 2 heures à 90 jours à l'avance. Heures du cabinet (Tunis).")}</div>
       <div className="stepper">
         <div className={`step ${doctorId ? "done" : "on"}`}><b>{doctorId ? "✓" : 1}</b>{t("Médecin")}</div>
         <div className={`step ${slot ? "done" : "on"}`}><b>{slot ? "✓" : 2}</b>{t("Créneau")}</div>

@@ -94,7 +94,7 @@ function AdminHome() {
   ];
   return (
     <div>
-      <div className="page-head"><div><h1>{t("Administration")}</h1><div className="sub">{t("L'administrateur n'a accès ni aux rendez-vous, ni aux dossiers médicaux, ni aux factures des patients.")}</div></div></div>
+      <div className="page-head"><div><h1>{t("Administration")}</h1></div></div>
       <div className="grid cols-3">
         {tiles.map(([to, title, icon, text, badge]) => (
           <Link key={to} to={to} className="card pad tile">

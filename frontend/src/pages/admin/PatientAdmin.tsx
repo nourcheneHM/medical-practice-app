@@ -76,7 +76,7 @@ export function Assignments() {
 
   return (
     <div>
-      <PageHeader title={t("Attributions")} sub={t("Une attribution permet à un médecin d'accéder au dossier d'un patient (en plus des rendez-vous).")} actions={<button className="btn" onClick={() => setCreating(true)}><UsersRound size={16} /> {t("Attribuer un patient")}</button>} />
+      <PageHeader title={t("Attributions")} actions={<button className="btn" onClick={() => setCreating(true)}><UsersRound size={16} /> {t("Attribuer un patient")}</button>} />
       <div className="card">
         <div className="card-head">
           <label className="field inline">{t("Médecin")}<select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}><option value="">{t("Tous")}</option>{(doctors.data ?? []).map((d) => <option key={d.id} value={d.id}>{doctorName(d)}</option>)}</select></label>
@@ -146,7 +146,7 @@ export function PatientLinks() {
   const [open, setOpen] = useState<PendingLink | null>(null);
   return (
     <div>
-      <PageHeader title={t("Comptes à rattacher")} sub={t("Comptes patients qui n'ont pas pu être rattachés automatiquement à un dossier. Tant qu'ils attendent, ces patients ne peuvent pas prendre rendez-vous.")} />
+      <PageHeader title={t("Comptes à rattacher")} />
       <div className="card">
         {list.loading && !list.data && <Loading />}
         {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}

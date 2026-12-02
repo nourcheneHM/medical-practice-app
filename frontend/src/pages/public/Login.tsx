@@ -83,7 +83,6 @@ export function Login() {
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} data-testid="login-email" />
         </label>
         <PasswordField label={t("Mot de passe")} autoComplete="current-password" value={password} onChange={setPassword} testId="login-password" />
-        <p className="small muted" style={{ margin: 0 }}>{t("Email ou mot de passe incorrect ? Après plusieurs échecs, le compte est temporairement bloqué (15 minutes, ou réinitialisez votre mot de passe).")}</p>
         <button className="btn block" disabled={busy || !email || !password} data-testid="login-submit">{busy ? <span className="spinner" /> : <LogIn size={16} />} {t("Se connecter")}</button>
         <div className="row" style={{ justifyContent: "space-between" }}>
           <Link to="/forgot-password">{t("Mot de passe oublié ?")}</Link>

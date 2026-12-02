@@ -23,7 +23,7 @@ export function MyHealth() {
   const [tab, setTab] = useState<Tab>("summary");
   return (
     <div className="pub-main">
-      <div className="page-head"><div><h1>{t("Mon dossier médical")}</h1><div className="sub">{t("Vos antécédents, consultations, ordonnances et documents. Seuls vous et vos médecins y avez accès, et chaque consultation est enregistrée.")}</div></div></div>
+      <div className="page-head"><div><h1>{t("Mon dossier médical")}</h1></div></div>
       <div className="underline-tabs" role="tablist">
         {TABS.map(([k, v]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t(v)}</button>)}
       </div>

@@ -69,7 +69,7 @@ export function Users() {
 
   return (
     <div>
-      <PageHeader title={t("Utilisateurs")} sub={t("Comptes du personnel et des patients. Les comptes patients sont créés par l'inscription en ligne.")} actions={<button className="btn" onClick={() => setCreating(true)}><UserPlus size={16} /> {t("Nouveau membre du personnel")}</button>} />
+      <PageHeader title={t("Utilisateurs")} actions={<button className="btn" onClick={() => setCreating(true)}><UserPlus size={16} /> {t("Nouveau membre du personnel")}</button>} />
       <div className="card">
         <div className="card-head">
           <div className="input-icon" style={{ flex: 1, maxWidth: 360 }}><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Nom ou e-mail…")} aria-label={t("Rechercher")} /></div>

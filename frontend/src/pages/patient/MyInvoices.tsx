@@ -1,7 +1,7 @@
 import { t } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CreditCard, Download, Eye, Hourglass, Lock } from "lucide-react";
+import { ArrowLeft, CreditCard, Download, Eye, Hourglass } from "lucide-react";
 import { FilePreview } from "../../components/FilePreview";
 import { myInvoicesApi } from "../../services/api/billing";
 import { download } from "../../services/download";
@@ -19,7 +19,7 @@ export function MyInvoices() {
   const list = useAsync(() => myInvoicesApi.list(), []);
   return (
     <div className="pub-main">
-      <div className="page-head"><div><h1>{t("Mes factures")}</h1><div className="sub">{t("Vos factures émises, vos reçus et le paiement en ligne. Les montants sont en dinars (TND).")}</div></div></div>
+      <div className="page-head"><div><h1>{t("Mes factures")}</h1></div></div>
       {list.loading && <Loading />}
       {list.error && <PatientError error={list.error} onRetry={list.reload} />}
       {list.data && (
@@ -45,7 +45,6 @@ export function MyInvoices() {
           ) : <Empty text={t("Aucune facture.")} />}
         </div>
       )}
-      <p className="small muted" style={{ marginTop: 12 }}><Lock size={12} /> {t("Le paiement en ligne est traité par Stripe (mode test). Le cabinet ne voit et ne conserve jamais votre numéro de carte.")}</p>
     </div>
   );
 }

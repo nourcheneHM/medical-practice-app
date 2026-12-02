@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { KeyRound, Pencil, ShieldCheck, Smartphone, Stethoscope } from "lucide-react";
 import { meApi } from "../../services/api/account";
 import { doctorsApi } from "../../services/api/people";
@@ -31,15 +31,13 @@ export function Account() {
 
   return (
     <div className={portal ? "pub-main" : undefined}>
-      <PageHeader title={t("Mon compte")} sub={portal
-        ? <>{t("Votre")} <b>{t("compte de connexion")}</b> {t(": identité, téléphone du compte (vérifié par SMS) et mot de passe. Les coordonnées de votre dossier patient se modifient dans")} <Link to="/patient/profile">{t("Mes coordonnées")}</Link>.</>
-        : t("Votre identité de connexion, le téléphone de votre compte et votre mot de passe.")} />
+      <PageHeader title={t("Mon compte")} />
       <div className="grid cols-2" style={{ alignItems: "start" }}>
         <div className="card">
           <div className="card-head"><h2>{t("Identité")}</h2><div className="spacer" />{!editing && <button className="btn secondary small" onClick={() => setEditing(true)}><Pencil size={14} /> {t("Modifier")}</button>}</div>
           <div className="pad" style={{ paddingTop: 4 }}>
             {editing ? (
-              <ProfileForm user={user} portal={portal} onCancel={() => setEditing(false)} onSaved={(u) => { updateUser(u); setEditing(false); toast(u.phone !== user.phone && u.phone ? t("Enregistré. Vérifiez votre nouveau numéro.") : t("Enregistré.")); }} />
+              <ProfileForm user={user} onCancel={() => setEditing(false)} onSaved={(u) => { updateUser(u); setEditing(false); toast(u.phone !== user.phone && u.phone ? t("Enregistré. Vérifiez votre nouveau numéro.") : t("Enregistré.")); }} />
             ) : (
               <KeyValue items={[
                 [t("Nom"), `${user.firstName} ${user.lastName}`],
@@ -54,7 +52,6 @@ export function Account() {
         <div className="stack">
           <div className="card pad form">
             <h2><Smartphone size={17} /> {t("Téléphone du compte (vérifié par SMS)")}</h2>
-            <p className="muted small" style={{ margin: 0 }}>{t("Facultatif. Ce numéro identifie votre compte ; il est distinct du téléphone de contact enregistré par le cabinet")}{portal ? <>{t(" (« ")}<Link to="/patient/profile">{t("Mes coordonnées")}</Link>{t(" »)")}</> : ""}.</p>
             {!user.phone ? <div className="alert info">{t("Ajoutez d'abord un numéro avec « Modifier ».")}</div>
               : user.phoneVerified ? <div className="alert ok"><ShieldCheck size={16} />{t("Ce numéro est vérifié.")}</div>
               : verifying ? <PhoneVerification phone={user.phone} onVerified={async () => { setVerifying(false); await refresh(); toast(t("Numéro vérifié.")); }} />
@@ -69,7 +66,7 @@ export function Account() {
   );
 }
 
-function ProfileForm({ user, portal, onCancel, onSaved }: { user: User; portal: boolean; onCancel: () => void; onSaved: (u: User) => void }) {
+function ProfileForm({ user, onCancel, onSaved }: { user: User; onCancel: () => void; onSaved: (u: User) => void }) {
   const [firstName, setFirst] = useState(user.firstName);
   const [lastName, setLast] = useState(user.lastName);
   const [phone, setPhone] = useState(user.phone ?? "");
@@ -106,7 +103,7 @@ function ProfileForm({ user, portal, onCancel, onSaved }: { user: User; portal: 
         <Field label={t("Nom")} error={errors.lastName}><input value={lastName} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" /></Field>
       </div>
       <Field label={t("Téléphone du compte")} error={errors.phone}
-        hint={portal ? t("Vide = supprimer le numéro. Un nouveau numéro devra être vérifié par SMS. Ce n'est pas le téléphone de contact de votre dossier patient (« Mes coordonnées »).") : t("Vide = supprimer le numéro. Un nouveau numéro devra être vérifié.")}>
+        hint={t("Vide = supprimer le numéro. Un nouveau numéro devra être vérifié.")}>
         <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+216 20 123 456" autoComplete="tel" />
       </Field>
       <p className="small muted" style={{ margin: 0 }}>{t("L'adresse e-mail ne peut pas être modifiée.")}</p>

@@ -21,7 +21,7 @@ export function AdminStatistics() {
   const stats = useAsync(() => statisticsApi.admin(months), [months]);
   return (
     <div>
-      <PageHeader title={t("Statistiques du cabinet")} sub={t("Chiffres agrégés et anonymes : aucun patient n'est identifiable.")}
+      <PageHeader title={t("Statistiques du cabinet")}
         actions={(
           <div className="stats-actions">
             <PeriodSelect value={months} onChange={setMonths} />
@@ -96,7 +96,7 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
           <StatTile label={t("Taux d'annulation")} value={fmtRate(rate(cancelled, booked))} hint={t("{n} annulations", { n: fmtCount(cancelled) })} />
           <StatTile label={t("Nouveaux dossiers patients")} value={fmtCount(sum(s.patients, (p) => p.newFiles))} />
         </StatGrid>
-        <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} sub={t("Tous les médecins, selon la date du rendez-vous.")} />
+        <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} />
         <TableCard title={t("Par médecin")} sub={t("Sur la période. Taux d'occupation : minutes réservées / minutes de travail (horaires actuels).")}
           columns={[{ label: t("Médecin") }, { label: t("Pris"), num: true }, { label: t("Terminés"), num: true }, { label: t("Absences"), num: true },
             { label: t("Annulés"), num: true }, { label: t("Taux d'absence"), num: true }, { label: t("Taux d'annulation"), num: true },
@@ -110,7 +110,7 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
 
       <Section title={t("Patients")}>
         <div className="grid cols-2 stats-pair">
-          <ChartCard title={t("Patients par tranche d'âge")} sub={t("Âge actuel, tous les dossiers.")}
+          <ChartCard title={t("Patients par tranche d'âge")}
             isEmpty={bands.length === 0}
             chart={<Bars data={bands.map((b) => ({ label: b.ageBand, patients: b.suppressed ? null : b.patients }))}
               series={[{ key: "patients", label: t("Patients"), color: SERIES_1 }]} />}
@@ -128,7 +128,7 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
       </Section>
 
       <Section title={t("Activité médicale (nombres uniquement)")}>
-        <TableCard title={t("Par médecin")} sub={t("Aucun contenu médical : seulement des nombres.")}
+        <TableCard title={t("Par médecin")}
           columns={[{ label: t("Médecin") }, { label: t("Consultations finalisées"), num: true }, { label: t("Brouillons"), num: true },
             { label: t("Ordonnances émises"), num: true }, { label: t("Ordonnances annulées"), num: true }, { label: t("Documents déposés"), num: true }]}
           rows={medical.map((r) => [r.d.displayName, fmtCount(r.finalized), fmtCount(r.drafts), fmtCount(r.issued), fmtCount(r.rxCancelled), fmtCount(r.documents)])} />

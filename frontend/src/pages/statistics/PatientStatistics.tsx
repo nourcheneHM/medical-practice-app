@@ -15,7 +15,7 @@ export function PatientStatistics() {
   const stats = useAsync(() => statisticsApi.patient(), []);
   return (
     <div>
-      <PageHeader title={t("Mes statistiques")} sub={t("Vos rendez-vous, vos factures et vos documents, en chiffres.")} />
+      <PageHeader title={t("Mes statistiques")} />
       {stats.loading && !stats.data && <Loading label={t("Chargement de vos statistiques…")} />}
       {stats.error && <PatientError error={stats.error} onRetry={stats.reload} />}
       {stats.data && !stats.error && <PatientBody s={stats.data} />}

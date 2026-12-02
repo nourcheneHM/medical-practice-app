@@ -24,7 +24,6 @@ export function PatientHome() {
       <div className="page-head">
         <div>
           <h1>{t("Bonjour")} {user?.firstName}</h1>
-          <div className="sub">{t("Vos rendez-vous, votre dossier médical et vos factures au même endroit.")}</div>
         </div>
         <div className="spacer" />
         <Link to="/patient/book" className="btn"><CalendarPlus size={16} /> {t("Prendre rendez-vous")}</Link>

@@ -47,7 +47,7 @@ function LeadTimeTable({ rows }: { rows: LeadTime[] }) {
   );
 }
 
-function Frame({ title, sub, months, setMonths, children }: { title: string; sub: string; months: Months; setMonths: (m: Months) => void; children: ReactNode }) {
+function Frame({ title, sub, months, setMonths, children }: { title: string; sub?: string; months: Months; setMonths: (m: Months) => void; children: ReactNode }) {
   return (
     <div>
       <PageHeader title={title} sub={sub} actions={<div className="stats-actions"><PeriodSelect value={months} onChange={setMonths} /></div>} />
@@ -63,7 +63,7 @@ export function DoctorStatistics() {
   useDocumentTitle(t("Mes statistiques"));
   const { months, setMonths, stats } = usePeriodStats(statisticsApi.doctor);
   return (
-    <Frame title={t("Mes statistiques")} sub={t("Votre activité uniquement : rendez-vous, occupation et activité médicale (nombres).")} months={months} setMonths={setMonths}>
+    <Frame title={t("Mes statistiques")} months={months} setMonths={setMonths}>
       {stats.loading && !stats.data && <Loading label={t("Chargement des statistiques…")} />}
       {stats.error && <ErrorBox error={stats.error} onRetry={stats.reload} />}
       {stats.data && !stats.error && <DoctorBody s={stats.data} busy={stats.loading} />}
@@ -82,7 +82,7 @@ function DoctorBody({ s, busy }: { s: DoctorStats; busy: boolean }) {
           <OutcomeTiles outcomes={s.outcomes} />
           <StatTile label={t("Taux d'occupation")} value={fmtRate(utilisation)} hint={t("Minutes réservées / minutes de travail")} />
         </StatGrid>
-        <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} sub={t("Vos rendez-vous, selon leur date.")} />
+        <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} />
         <TableCard title={t("Résultats par mois")} columns={outcomeColumns()} rows={outcomeRows(s.outcomes)} />
         <LeadTimeTable rows={s.leadTimes} />
       </Section>
@@ -111,7 +111,7 @@ export function SecretaryStatistics() {
   useDocumentTitle(t("Statistiques"));
   const { months, setMonths, stats } = usePeriodStats(statisticsApi.secretary);
   return (
-    <Frame title={t("Statistiques du cabinet")} sub={t("Rendez-vous, dossiers patients et e-mails, tous médecins confondus.")} months={months} setMonths={setMonths}>
+    <Frame title={t("Statistiques du cabinet")} months={months} setMonths={setMonths}>
       {stats.loading && !stats.data && <Loading label={t("Chargement des statistiques…")} />}
       {stats.error && <ErrorBox error={stats.error} onRetry={stats.reload} />}
       {stats.data && !stats.error && <SecretaryBody s={stats.data} busy={stats.loading} />}
@@ -132,7 +132,7 @@ function SecretaryBody({ s, busy }: { s: SecretaryStats; busy: boolean }) {
           <OutcomeTiles outcomes={s.outcomes} />
           <StatTile label={t("Reports")} value={fmtCount(sum(s.reschedules, (r) => r.reschedules))} />
         </StatGrid>
-        <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} sub={t("Tous les médecins, selon la date du rendez-vous.")} />
+        <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} />
         <TableCard title={t("Résultats par mois")} columns={outcomeColumns()} rows={outcomeRows(s.outcomes)} />
         <div className="grid cols-2 stats-pair">
           <LeadTimeTable rows={s.leadTimes} />

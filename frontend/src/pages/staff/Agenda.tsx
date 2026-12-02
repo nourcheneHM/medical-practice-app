@@ -57,7 +57,7 @@ export function Agenda() {
 
   return (
     <div>
-      <PageHeader title={t("Agenda")} sub={isSecretary ? t("Tous les médecins, ou un seul. Cliquez sur un rendez-vous pour le gérer.") : t("Votre agenda. Cliquez sur un rendez-vous pour le gérer.")}
+      <PageHeader title={t("Agenda")}
         actions={
           <>
             {isSecretary && (

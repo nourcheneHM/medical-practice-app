@@ -32,7 +32,7 @@ export function Invoices() {
 
   return (
     <div>
-      <PageHeader title={t("Factures")} sub={t("Une facture se crée depuis un rendez-vous terminé. Les numéros sont attribués à l'émission (F-AAAA-NNNNNN).")}
+      <PageHeader title={t("Factures")}
         actions={<button className="btn" onClick={() => setCreatingFor("pick")}><FilePlus2 size={16} /> {t("Nouvelle facture")}</button>} />
       <div className="underline-tabs">
         <button className={tab === "invoices" ? "on" : ""} onClick={() => setTab("invoices")}>{t("Factures")}</button>
@@ -395,7 +395,6 @@ function PaymentForm({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: ()
           </Field>
         </div>
         <Field label={t("N° de chèque / référence du virement (jamais de numéro de carte)")}><input value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} /></Field>
-        <p className="small muted" style={{ margin: 0 }}>{t("Un montant inférieur au solde laisse la facture partiellement payée.")}</p>
       </div>
     </Modal>
   );
@@ -405,7 +404,7 @@ function AlertsReadOnly() {
   const list = useAsync(() => billingAdminApi.alerts(false), []);
   return (
     <div className="card">
-      <div className="card-head"><h2>{t("Alertes de paiement non traitées")}</h2><span className="small muted">{t("Elles sont traitées par l'administrateur ; elles bloquent les paiements de la facture concernée.")}</span></div>
+      <div className="card-head"><h2>{t("Alertes de paiement non traitées")}</h2></div>
       {list.loading && <Loading />}
       {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
       {list.data && (list.data.length ? (
@@ -449,7 +448,6 @@ export function BillingExport() {
         <DateField label={t("Au")} value={to} min={from || undefined} onChange={setTo} error={tooLong ? t("366 jours au maximum.") : undefined} />
       </div>
       <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !from || !to || !!tooLong} onClick={run}><Download size={15} /> {t("Télécharger le CSV")}</button>
-      <p className="small muted" style={{ margin: 0 }}>{t("Fichier UTF-8, séparateur « ; », ouvrable dans un tableur. Chaque export est enregistré.")}</p>
     </div>
   );
 }

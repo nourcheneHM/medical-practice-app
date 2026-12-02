@@ -141,7 +141,6 @@ export function AnalyticsAssistant({ compact = false }: { compact?: boolean }) {
         <span className="pill">{user?.role === "ADMIN" ? t("Tout le cabinet") : t("Vos chiffres uniquement")}</span>
       </div>
       <div className="thread" ref={thread} aria-live="polite">
-        {turns.length === 0 && <p className="muted small" style={{ margin: 0 }}>{t("Posez une question sur les rendez-vous, les absences, les annulations, l'occupation ou les délais de réservation. Les réponses utilisent uniquement des chiffres agrégés.")}</p>}
         {turns.map((turn, i) => {
           const a = turn.answer;
           const chart = a ? chartOf(a) : null;

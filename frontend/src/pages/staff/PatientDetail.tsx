@@ -96,7 +96,6 @@ function Overview({ p, onChanged }: { p: PatientView; onChanged: () => void }) {
     return (
       <div className="card pad">
         <KeyValue items={[[t("Nom"), `${p.firstName} ${p.lastName}`], [t("N° de dossier"), p.fileNumber], [t("Date de naissance"), fmtLocalDate(p.birthDate)]]} />
-        <p className="small muted" style={{ marginTop: 12, marginBottom: 0 }}>{t("Les coordonnées sont gérées par le secrétariat.")}</p>
       </div>
     );
   }
