@@ -166,6 +166,8 @@ Phase 6 (billing and payments):
 | 409 | `ALERT_ALREADY_RESOLVED` | Resolving an alert twice |
 | 503 | `BILLING_NOT_CONFIGURED` | `APP_BILLING_CURRENCY` is not set on the server |
 | 503 | `PAYMENT_PROVIDER_UNAVAILABLE` | Stripe is not configured or did not answer while it was needed |
+| 503 | `ASSISTANT_DISABLED` | The AI assistants are not enabled on the server (`APP_ASSISTANT_ENABLED`, see `assistant.md`) |
+| 503 | `ASSISTANT_UNAVAILABLE` | The local model server (Ollama) did not answer |
 
 OBS-30 (practice stamp, `api-obs-30.md`):
 

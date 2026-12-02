@@ -89,5 +89,11 @@ public enum ErrorCode {
     /** The uploaded stamp (or its re-encoded PNG) is above 512 KB. */
     STAMP_FILE_TOO_LARGE,
     /** No active practice stamp. */
-    STAMP_NOT_SET
+    STAMP_NOT_SET,
+
+    // Optional AI assistant (G-33): help on how to use the application, aggregated statistics
+    /** The assistant is switched off on this server (app.assistant.enabled=false). */
+    ASSISTANT_DISABLED,
+    /** The local model server (Ollama) cannot be reached or answered with an error. */
+    ASSISTANT_UNAVAILABLE,
 }

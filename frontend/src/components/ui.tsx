@@ -6,6 +6,7 @@ import type { AppointmentStatus, InvoiceStatus, NotificationStatus, PaymentState
 import { APPOINTMENT_STATUS, INVOICE_STATUS, NOTIFICATION_STATUS, PAYMENT_STATE } from "../i18n/labels";
 import { initials } from "../utils/format";
 import { config } from "../config";
+import { t } from "../i18n";
 
 export function Card({ title, actions, children, className = "", pad = false }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
@@ -65,12 +66,12 @@ export function ErrorBox({ error, onRetry }: { error: ApiError; onRetry?: () => 
     <div className="alert bad" role="alert">
       <AlertTriangle size={18} />
       <div style={{ flex: 1 }}>{messageFor(error)}</div>
-      {onRetry && error.status !== 403 && error.status !== 404 && <button className="btn secondary small" onClick={onRetry}>Réessayer</button>}
+      {onRetry && error.status !== 403 && error.status !== 404 && <button className="btn secondary small" onClick={onRetry}>{t("Réessayer")}</button>}
     </div>
   );
 }
 
-export function Empty({ text = "Rien à afficher.", children }: { text?: string; children?: ReactNode }) {
+export function Empty({ text = t("Rien à afficher."), children }: { text?: string; children?: ReactNode }) {
   return (
     <div className="empty">
       <Inbox size={30} />
@@ -101,7 +102,7 @@ export function Modal({ title, onClose, children, footer, wide, xl }: { title: s
         <div className="card-head">
           <h2>{title}</h2>
           <div className="spacer" />
-          <button className="iconbtn" onClick={onClose} aria-label="Fermer"><X size={16} /></button>
+          <button className="iconbtn" onClick={onClose} aria-label={t("Fermer")}><X size={16} /></button>
         </div>
         <div className="pad">{children}</div>
         {footer && <div className="foot">{footer}</div>}
@@ -111,7 +112,7 @@ export function Modal({ title, onClose, children, footer, wide, xl }: { title: s
 }
 
 /** Asks before any definitive action. The confirm button is disabled while the request runs (no double submission). */
-export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = "Retour", danger, busy, confirmDisabled, onConfirm, onCancel, children }: {
+export function ConfirmDialog({ title, message, confirmLabel, cancelLabel = t("Retour"), danger, busy, confirmDisabled, onConfirm, onCancel, children }: {
   title: string; message: ReactNode; confirmLabel: string; cancelLabel?: string; danger?: boolean; busy?: boolean; confirmDisabled?: boolean; onConfirm: () => void; onCancel: () => void; children?: ReactNode;
 }) {
   return (
@@ -135,18 +136,18 @@ export function Pager({ page, size, totalElements, totalPages, onPage }: { page:
   if (totalElements <= size && page === 0) return null;
   return (
     <div className="pager">
-      <span className="small muted">{totalElements} résultat{totalElements > 1 ? "s" : ""} · page {page + 1} sur {Math.max(1, pages)}</span>
+      <span className="small muted">{t(totalElements > 1 ? "{n} résultats · page {page} sur {pages}" : "{n} résultat · page {page} sur {pages}", { n: totalElements, page: page + 1, pages: Math.max(1, pages) })}</span>
       <div className="spacer" />
-      <button className="iconbtn" onClick={() => onPage(page - 1)} disabled={page <= 0} aria-label="Page précédente"><ChevronLeft size={16} /></button>
-      <button className="iconbtn" onClick={() => onPage(page + 1)} disabled={page + 1 >= pages} aria-label="Page suivante"><ChevronRight size={16} /></button>
+      <button className="iconbtn" onClick={() => onPage(page - 1)} disabled={page <= 0} aria-label={t("Page précédente")}><ChevronLeft size={16} /></button>
+      <button className="iconbtn" onClick={() => onPage(page + 1)} disabled={page + 1 >= pages} aria-label={t("Page suivante")}><ChevronRight size={16} /></button>
     </div>
   );
 }
 
 /** The practice phone (VITE_PRACTICE_PHONE) as a tel: link, or nothing when it is not configured (decision B-03). */
-export function PracticePhone({ prefix = " au " }: { prefix?: string }) {
+export function PracticePhone({ prefix }: { prefix?: string }) {
   if (!config.practicePhone) return null;
-  return <>{prefix}<a href={`tel:${config.practicePhone.replace(/\s+/g, "")}`} className="nowrap"><Phone size={13} /> {config.practicePhone}</a></>;
+  return <>{prefix ?? t(" au ")}<a href={`tel:${config.practicePhone.replace(/\s+/g, "")}`} className="nowrap"><Phone size={13} /> {config.practicePhone}</a></>;
 }
 
 /** Labelled form field with the field error of a 400 VALIDATION_FAILED. */

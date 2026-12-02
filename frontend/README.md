@@ -28,6 +28,7 @@ Every `VITE_*` value is compiled into the JavaScript bundle: never put a secret 
 | `VITE_API_URL` | Backend origin, default `http://localhost:8080`. Every call goes to `${VITE_API_URL}/api/v1`. |
 | `VITE_PRACTICE_PHONE` | Practice phone shown to patients when they must call (after the 24-hour cancellation limit, to move an appointment). Decision B-03. Empty = the sentences are shown without a number. |
 | `VITE_METABASE_URL` | Metabase address: the "Statistiques" menu opens it in a new tab (decision D1). Empty = no menu entry. |
+| `VITE_ASSISTANT_ENABLED` | `true` shows the AI help button (every page) and the statistics assistant (doctor and admin dashboards, "Assistant statistiques" menu). Needs the backend assistant on (`backend/docs/assistant.md`). Default `false`: nothing is shown. |
 | `VITE_FIREBASE_*` | Firebase Web SDK settings (public identifiers) for the verification of the account phone by SMS. Same Firebase project as the backend. |
 
 ## How it works
@@ -43,6 +44,11 @@ Every `VITE_*` value is compiled into the JavaScript bundle: never put a secret 
   scheduling, medical, billing).
 * **Downloads** (`services/download.ts`): PDFs, receipts, documents and CSV are fetched with the Authorization header and
   saved from a blob; the token never appears in a URL.
+* **Languages** (`i18n/`): French, English, German, chosen with the menu in the headers and kept in this browser
+  (`localStorage` `cabinet.lang`). The French text is the key: `t("Mes rendez-vous")` returns it from `en.ts` / `de.ts`,
+  or unchanged in French or when a translation is missing; `{name}` placeholders are filled by `t(text, { name })`.
+  Dates, numbers and amounts follow the language (`getLocale()`); the time zone stays Africa/Tunis. A new screen text
+  needs its entry in `en.ts` and `de.ts`.
 * **Money**: decimal strings as received (`"120.500"`), formatted without converting to a number; inputs accept at
   most 3 decimals.
 * **Times**: instants are sent with their `+01:00` offset (`toInstantParam`) and always displayed in Africa/Tunis,

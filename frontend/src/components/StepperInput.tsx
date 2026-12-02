@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Minus, Plus } from "lucide-react";
+import { t } from "../i18n";
 
 export type StepKind = "dosage" | "frequency" | "duration";
 
@@ -65,7 +66,7 @@ export function StepperInput({ label, kind, value, onChange, placeholder, maxLen
           aria-describedby={`${id}-help`} />
         <button type="button" className="stepper-btn" onClick={() => apply(up)} disabled={up === null} aria-label={`Augmenter : ${label}`} tabIndex={-1}><Plus size={14} /></button>
       </div>
-      <span id={`${id}-help`} className="sr-only">Texte libre. Flèches haut et bas pour changer le nombre au début.</span>
+      <span id={`${id}-help`} className="sr-only">{t("Texte libre. Flèches haut et bas pour changer le nombre au début.")}</span>
     </div>
   );
 }

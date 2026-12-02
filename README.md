@@ -97,6 +97,7 @@ synthetic demo data: `docker/demo/`.
 * `api-conventions.md`: error format and all error codes
 * `security.md`: sessions, bootstrap, encryption and key rotation, audit-log limits, deployment notes (Member 4)
 * `external-services.md`: Mailpit, Firebase, encryption keyring, Stripe (test mode), Metabase, configuration reference
+* `assistant.md`: optional AI help and statistics assistants (local Ollama), off by default
 * `decisions.md`: approved decisions; `project-reference/`: the approved plans of each phase
 
 ## Docker image

@@ -12,6 +12,7 @@ import { SlotPicker } from "../SlotPicker";
 import { APPOINTMENT_STATUS, NOTIFICATION_TYPE, SKIP_REASON } from "../../i18n/labels";
 import type { Appointment, Slot } from "../../types/domain";
 import { doctorName, fmtDateTime, fmtDay, fmtTime, fullName } from "../../utils/format";
+import { t } from "../../i18n";
 
 type Action = "ANNULE" | "TERMINE" | "ABSENT";
 
@@ -35,7 +36,7 @@ export function AppointmentModal({ a, onClose, onChanged }: { a: Appointment; on
     setBusy(true);
     try {
       await appointmentsApi.setStatus(a.id, status);
-      toast(status === "ANNULE" ? "Rendez-vous annulé. Le patient est prévenu par e-mail." : `Rendez-vous marqué « ${APPOINTMENT_STATUS[status]} ».`);
+      toast(status === "ANNULE" ? t("Rendez-vous annulé. Le patient est prévenu par e-mail.") : t("Rendez-vous marqué « {status} ».", { status: APPOINTMENT_STATUS[status] }));
       onChanged();
       onClose();
     } catch (e) {
@@ -48,41 +49,41 @@ export function AppointmentModal({ a, onClose, onChanged }: { a: Appointment; on
   }
 
   return (
-    <Modal title="Rendez-vous" wide onClose={onClose}>
+    <Modal title={t("Rendez-vous")} wide onClose={onClose}>
       <div className="form">
         <div className="row">
           <AppointmentChip status={a.status} />
           <b>{fmtDay(a.start)}, {fmtTime(a.start)} – {fmtTime(a.end)}</b>
         </div>
         <div className="underline-tabs" style={{ marginBottom: 0 }}>
-          <button className={tab === "details" ? "on" : ""} onClick={() => setTab("details")}>Détails</button>
-          <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}><History size={14} /> Historique</button>
-          <button className={tab === "emails" ? "on" : ""} onClick={() => setTab("emails")}><Mail size={14} /> E-mails</button>
+          <button className={tab === "details" ? "on" : ""} onClick={() => setTab("details")}>{t("Détails")}</button>
+          <button className={tab === "history" ? "on" : ""} onClick={() => setTab("history")}><History size={14} /> {t("Historique")}</button>
+          <button className={tab === "emails" ? "on" : ""} onClick={() => setTab("emails")}><Mail size={14} /> {t("E-mails")}</button>
         </div>
         {tab === "details" && (
           <>
             <KeyValue items={[
-              ["Patient", a.patient ? <span key="p">{fullName(a.patient)} <span className="muted small">{a.patient.fileNumber}</span></span> : "-"],
-              ["Médecin", doctorName(a.doctor)],
-              ["Statut", APPOINTMENT_STATUS[a.status]],
+              [t("Patient"), a.patient ? <span key="p">{fullName(a.patient)} <span className="muted small">{a.patient.fileNumber}</span></span> : "-"],
+              [t("Médecin"), doctorName(a.doctor)],
+              [t("Statut"), APPOINTMENT_STATUS[a.status]],
             ]} />
             {confirmed && !started && (
               <div className="row">
-                <button className="btn secondary" onClick={() => setMoving(true)}><CalendarClock size={15} /> Déplacer</button>
-                <button className="btn secondary" style={{ color: "var(--bad)" }} onClick={() => setConfirm("ANNULE")}><XCircle size={15} /> Annuler le rendez-vous</button>
+                <button className="btn secondary" onClick={() => setMoving(true)}><CalendarClock size={15} /> {t("Déplacer")}</button>
+                <button className="btn secondary" style={{ color: "var(--bad)" }} onClick={() => setConfirm("ANNULE")}><XCircle size={15} /> {t("Annuler le rendez-vous")}</button>
               </div>
             )}
             {confirmed && started && (
               <div className="row">
-                <button className="btn" onClick={() => setConfirm("TERMINE")}><CheckCircle2 size={15} /> Terminé</button>
-                <button className="btn secondary" onClick={() => setConfirm("ABSENT")}><UserX size={15} /> Absent</button>
+                <button className="btn" onClick={() => setConfirm("TERMINE")}><CheckCircle2 size={15} /> {t("Terminé")}</button>
+                <button className="btn secondary" onClick={() => setConfirm("ABSENT")}><UserX size={15} /> {t("Absent")}</button>
               </div>
             )}
             {a.status === "TERMINE" && isSecretary && (
-              <button className="btn secondary" style={{ alignSelf: "flex-start" }} onClick={() => navigate("/app/invoices", { state: { invoiceFor: a } })}><FileText size={15} /> Facturer ce rendez-vous</button>
+              <button className="btn secondary" style={{ alignSelf: "flex-start" }} onClick={() => navigate("/app/invoices", { state: { invoiceFor: a } })}><FileText size={15} /> {t("Facturer ce rendez-vous")}</button>
             )}
             {a.patient && (
-              <button className="btn ghost" style={{ alignSelf: "flex-start" }} onClick={() => navigate(`/app/patients/${a.patient!.id}`)}>Ouvrir le dossier patient</button>
+              <button className="btn ghost" style={{ alignSelf: "flex-start" }} onClick={() => navigate(`/app/patients/${a.patient!.id}`)}>{t("Ouvrir le dossier patient")}</button>
             )}
           </>
         )}
@@ -90,9 +91,9 @@ export function AppointmentModal({ a, onClose, onChanged }: { a: Appointment; on
         {tab === "emails" && <AppointmentEmails id={a.id} />}
       </div>
       {confirm && (
-        <ConfirmDialog title={confirm === "ANNULE" ? "Annuler ce rendez-vous ?" : `Marquer « ${APPOINTMENT_STATUS[confirm]} » ?`} danger={confirm === "ANNULE"} busy={busy}
-          confirmLabel={confirm === "ANNULE" ? "Annuler le rendez-vous" : "Confirmer"} cancelLabel="Retour" onCancel={() => setConfirm(null)} onConfirm={() => setStatus(confirm)}
-          message={confirm === "ANNULE" ? `${a.patient ? fullName(a.patient) : "Le patient"} recevra un e-mail d'annulation. Cette action est définitive.` : "Le statut d'un rendez-vous passé ne peut être changé qu'une fois."} />
+        <ConfirmDialog title={confirm === "ANNULE" ? t("Annuler ce rendez-vous ?") : t("Marquer « {status} » ?", { status: APPOINTMENT_STATUS[confirm] })} danger={confirm === "ANNULE"} busy={busy}
+          confirmLabel={confirm === "ANNULE" ? t("Annuler le rendez-vous") : t("Confirmer")} cancelLabel={t("Retour")} onCancel={() => setConfirm(null)} onConfirm={() => setStatus(confirm)}
+          message={confirm === "ANNULE" ? t("{patient} recevra un e-mail d'annulation. Cette action est définitive.", { patient: a.patient ? fullName(a.patient) : t("Le patient") }) : t("Le statut d'un rendez-vous passé ne peut être changé qu'une fois.")} />
       )}
       {moving && <RescheduleModal a={a} onClose={() => setMoving(false)} onDone={() => { setMoving(false); onChanged(); onClose(); }} />}
     </Modal>
@@ -115,7 +116,7 @@ export function RescheduleModal({ a, onClose, onDone }: { a: Appointment; onClos
     setBusy(true);
     try {
       await appointmentsApi.reschedule(a.id, slot.start, isSecretary && doctorId !== a.doctor.id ? doctorId : undefined);
-      toast("Rendez-vous déplacé. Le patient est prévenu par e-mail.");
+      toast(t("Rendez-vous déplacé. Le patient est prévenu par e-mail."));
       onDone();
     } catch (e) {
       toast(messageFor(e), true);
@@ -127,14 +128,14 @@ export function RescheduleModal({ a, onClose, onDone }: { a: Appointment; onClos
   }
 
   return (
-    <Modal title="Déplacer le rendez-vous" wide onClose={onClose} footer={
-      <><span className="small muted" style={{ marginRight: "auto" }}>{slot ? `Nouveau créneau : ${fmtDay(slot.start)} à ${fmtTime(slot.start)}` : "Choisissez un nouveau créneau."}</span>
-        <button className="btn secondary" onClick={onClose}>Retour</button><button className="btn" disabled={!slot || busy} onClick={save}>{busy && <span className="spinner" />}Déplacer</button></>
+    <Modal title={t("Déplacer le rendez-vous")} wide onClose={onClose} footer={
+      <><span className="small muted" style={{ marginRight: "auto" }}>{slot ? t("Nouveau créneau : {day} à {time}", { day: fmtDay(slot.start), time: fmtTime(slot.start) }) : t("Choisissez un nouveau créneau.")}</span>
+        <button className="btn secondary" onClick={onClose}>{t("Retour")}</button><button className="btn" disabled={!slot || busy} onClick={save}>{busy && <span className="spinner" />}{t("Déplacer")}</button></>
     }>
       <div className="form">
-        <p className="small muted" style={{ margin: 0 }}>Actuellement : {fmtDay(a.start)} à {fmtTime(a.start)} avec {doctorName(a.doctor)}. En cas d'échec, le rendez-vous garde son créneau.</p>
+        <p className="small muted" style={{ margin: 0 }}>{t("Actuellement :")} {fmtDay(a.start)} {t("à")} {fmtTime(a.start)} {t("avec")} {doctorName(a.doctor)}{t(". En cas d'échec, le rendez-vous garde son créneau.")}</p>
         {isSecretary && (
-          <label className="field">Médecin
+          <label className="field">{t("Médecin")}
             <select value={doctorId} onChange={(e) => { setDoctorId(e.target.value); setSlot(null); }}>
               {(doctors.data ?? [a.doctor]).map((d) => <option key={d.id} value={d.id}>{doctorName(d)}</option>)}
             </select>
@@ -156,7 +157,7 @@ function AppointmentHistory({ id }: { id: string }) {
     <ul className="timeline">
       {(list.data ?? []).map((h, i) => (
         <li key={i}>
-          <b>{CHANGE[h.changeType] ?? h.changeType}</b> <span className="small muted">le {fmtDateTime(h.changedAt)}</span>
+          <b>{CHANGE[h.changeType] ? t(CHANGE[h.changeType]) : h.changeType}</b> <span className="small muted">{t("le")} {fmtDateTime(h.changedAt)}</span>
           {h.changeType === "RESCHEDULED" && h.previous && h.next && <div className="small">{fmtDateTime(h.previous.start)} → {fmtDateTime(h.next.start)}</div>}
           {h.changeType === "STATUS_CHANGED" && h.previous && h.next && <div className="small">{APPOINTMENT_STATUS[h.previous.status]} → {APPOINTMENT_STATUS[h.next.status]}</div>}
           {h.changeType === "CREATED" && h.next && <div className="small">{fmtDateTime(h.next.start)}</div>}
@@ -170,15 +171,15 @@ function AppointmentEmails({ id }: { id: string }) {
   const list = useAsync(() => appointmentsApi.notifications(id), [id]);
   if (list.loading) return <Loading />;
   if (list.error) return <div className="alert bad">{messageFor(list.error)}</div>;
-  if (!list.data?.length) return <p className="muted small">Aucun e-mail pour ce rendez-vous.</p>;
+  if (!list.data?.length) return <p className="muted small">{t("Aucun e-mail pour ce rendez-vous.")}</p>;
   return (
     <div className="table-wrap">
       <table className="table">
-        <thead><tr><th>E-mail</th><th>État</th><th>Tentatives</th><th>Envoyé le</th></tr></thead>
+        <thead><tr><th>{t("E-mail")}</th><th>{t("État")}</th><th>{t("Tentatives")}</th><th>{t("Envoyé le")}</th></tr></thead>
         <tbody>
           {list.data.map((n) => (
             <tr key={n.id}>
-              <td>{NOTIFICATION_TYPE[n.type]}{n.resendOf && <span className="small muted"> (renvoi)</span>}</td>
+              <td>{NOTIFICATION_TYPE[n.type]}{n.resendOf && <span className="small muted"> {t("(renvoi)")}</span>}</td>
               <td><NotificationChip status={n.status} />{n.skipReason && <span className="small muted"> ({SKIP_REASON[n.skipReason]})</span>}</td>
               <td className="num">{n.attempts}/3</td>
               <td className="num">{n.sentAt ? fmtDateTime(n.sentAt) : "-"}</td>

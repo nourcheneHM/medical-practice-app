@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { config } from "../config";
 import { ApiError } from "./http";
 import { isValidE164, toE164 } from "../utils/format";
@@ -31,7 +32,7 @@ const FIREBASE_ERRORS: Record<string, string> = {
 
 function firebaseError(e: unknown): ApiError {
   const code = (e as { code?: string })?.code ?? "";
-  return new ApiError(400, code || "FIREBASE_ERROR", FIREBASE_ERRORS[code] ?? "La vérification a échoué. Recommencez.");
+  return new ApiError(400, code || "FIREBASE_ERROR", (FIREBASE_ERRORS[code] ? t(FIREBASE_ERRORS[code]) : null) ?? t("La vérification a échoué. Recommencez."));
 }
 
 export function firebaseMessage(e: unknown): string | null {
@@ -41,8 +42,8 @@ export function firebaseMessage(e: unknown): string | null {
 /** Sends the code (nothing is sent for a Firebase test number) and returns a handle to confirm it. */
 export async function startPhoneVerification(phone: string, recaptchaHost: HTMLElement): Promise<PendingVerification> {
   const e164 = toE164(phone);
-  if (!isValidE164(e164)) throw new ApiError(400, "auth/invalid-phone-number", FIREBASE_ERRORS["auth/invalid-phone-number"]);
-  if (!firebaseConfigured) throw new ApiError(501, "FIREBASE_NOT_CONFIGURED", "La vérification par SMS n'est pas configurée (VITE_FIREBASE_* dans .env.local).");
+  if (!isValidE164(e164)) throw new ApiError(400, "auth/invalid-phone-number", t(FIREBASE_ERRORS["auth/invalid-phone-number"]));
+  if (!firebaseConfigured) throw new ApiError(501, "FIREBASE_NOT_CONFIGURED", t("La vérification par SMS n'est pas configurée (VITE_FIREBASE_* dans .env.local)."));
 
   // Loaded on demand: the SDK only weighs on the account screen.
   const [{ getApps, initializeApp }, { getAuth, RecaptchaVerifier, signInWithPhoneNumber, signOut }] = await Promise.all([import("firebase/app"), import("firebase/auth")]);

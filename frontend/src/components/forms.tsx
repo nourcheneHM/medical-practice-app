@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -26,7 +27,7 @@ export function PasswordField({ label, hint, error, value, onChange, autoComplet
         <input id={id} type={shown ? "text" : "password"} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)}
           aria-invalid={!!error} aria-describedby={described} spellCheck={false} autoCapitalize="off" data-testid={testId} />
         <button type="button" className="pw-toggle" onClick={() => setShown((s) => !s)} aria-pressed={shown}
-          aria-label={shown ? `Masquer : ${label}` : `Afficher : ${label}`} title={shown ? "Masquer le mot de passe" : "Afficher le mot de passe"}>
+          aria-label={shown ? `Masquer : ${label}` : `Afficher : ${label}`} title={shown ? t("Masquer le mot de passe") : t("Afficher le mot de passe")}>
           {shown ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
       </div>
@@ -43,7 +44,7 @@ export function PasswordMatch({ password, confirm }: { password: string; confirm
   return (
     <span className={`pw-match ${same ? "ok" : "bad"}`} role="status" aria-live="polite" data-testid="password-match">
       {same ? <Check size={14} /> : <X size={14} />}
-      {same ? "Les deux mots de passe correspondent." : "Les deux mots de passe ne correspondent pas."}
+      {same ? t("Les deux mots de passe correspondent.") : t("Les deux mots de passe ne correspondent pas.")}
     </span>
   );
 }
@@ -55,23 +56,23 @@ export function PasswordMatch({ password, confirm }: { password: string; confirm
 export function passwordRules(password: string, current?: string): { label: string; ok: boolean }[] {
   const length = [...password].length;   // Unicode code points, as the backend counts them
   const rules = [
-    { label: "10 à 128 caractères", ok: length >= 10 && length <= 128 },
-    { label: "Au moins une lettre", ok: /\p{L}/u.test(password) },
-    { label: "Au moins un chiffre", ok: /\p{Nd}/u.test(password) },
+    { label: t("10 à 128 caractères"), ok: length >= 10 && length <= 128 },
+    { label: t("Au moins une lettre"), ok: /\p{L}/u.test(password) },
+    { label: t("Au moins un chiffre"), ok: /\p{Nd}/u.test(password) },
   ];
-  if (current !== undefined) rules.push({ label: "Différent du mot de passe actuel", ok: password.length > 0 && password !== current });
+  if (current !== undefined) rules.push({ label: t("Différent du mot de passe actuel"), ok: password.length > 0 && password !== current });
   return rules;
 }
 
 export function PasswordRules({ password, current }: { password: string; current?: string }) {
   const rules = passwordRules(password, current);
   return (
-    <ul className="pw-rules" aria-label="Règles du mot de passe" data-testid="password-rules">
+    <ul className="pw-rules" aria-label={t("Règles du mot de passe")} data-testid="password-rules">
       {rules.map((r) => (
         <li key={r.label} className={r.ok ? "ok" : "todo"}>
           {r.ok ? <Check size={13} aria-hidden="true" /> : <X size={13} aria-hidden="true" />}
           <span>{r.label}</span>
-          <span className="sr-only">{r.ok ? " : respectée" : " : pas encore respectée"}</span>
+          <span className="sr-only">{r.ok ? t(" : respectée") : t(" : pas encore respectée")}</span>
         </li>
       ))}
     </ul>
@@ -94,8 +95,8 @@ export function LogoutAction({ render }: { render: (open: () => void) => ReactNo
       {render(() => setAsking(true))}
       {/* Portal: the trigger sits in the sidebar or header, whose button styles must not reach the dialog. */}
       {asking && createPortal(
-        <ConfirmDialog title="Se déconnecter ?" confirmLabel="Se déconnecter" cancelLabel="Rester connecté"
-          message="Vous devrez saisir à nouveau votre adresse e-mail et votre mot de passe pour revenir."
+        <ConfirmDialog title={t("Se déconnecter ?")} confirmLabel={t("Se déconnecter")} cancelLabel={t("Rester connecté")}
+          message={t("Vous devrez saisir à nouveau votre adresse e-mail et votre mot de passe pour revenir.")}
           onCancel={() => setAsking(false)}
           onConfirm={() => { setAsking(false); logout(); navigate(LOGOUT_DESTINATION, { replace: true }); }} />,
         document.body,
@@ -130,8 +131,8 @@ export function useCooldown(seconds = RESEND_COOLDOWN_SECONDS) {
 export function ResendNote({ left }: { left: number }) {
   return (
     <p className="small muted" style={{ margin: 0 }} data-testid="resend-note">
-      Pour éviter les envois répétés, un nouvel e-mail n'est envoyé que {RESEND_COOLDOWN_SECONDS} secondes après le précédent : une demande plus rapprochée est ignorée.
-      {left > 0 ? ` Vous pourrez redemander un e-mail dans ${left} s.` : " Vous pouvez redemander un e-mail si rien n'est arrivé (pensez à vérifier les indésirables)."}
+      {t("Pour éviter les envois répétés, un nouvel e-mail n'est envoyé que")} {RESEND_COOLDOWN_SECONDS} {t("secondes après le précédent : une demande plus rapprochée est ignorée.")}
+      {left > 0 ? ` ${t("Vous pourrez redemander un e-mail dans {s} s.", { s: left })}` : t(" Vous pouvez redemander un e-mail si rien n'est arrivé (pensez à vérifier les indésirables).")}
     </p>
   );
 }

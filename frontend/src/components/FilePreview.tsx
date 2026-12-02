@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useState } from "react";
 import { Download, FileQuestion } from "lucide-react";
 import { fetchFile, previewKind, saveBlob, type FetchedFile, type PreviewKind } from "../services/download";
@@ -45,18 +46,18 @@ export function FilePreview({ path, fallbackName, title, onClose }: { path: stri
     <Modal title={title} xl onClose={onClose} footer={
       <>
         <span className="small muted preview-name" title={name}>{name}</span>
-        <button className="btn secondary" onClick={onClose}>Fermer l'aperçu</button>
-        <button className="btn" disabled={!shown} onClick={() => shown && saveBlob(shown.file.blob, shown.file.name)}><Download size={15} /> Télécharger</button>
+        <button className="btn secondary" onClick={onClose}>{t("Fermer l'aperçu")}</button>
+        <button className="btn" disabled={!shown} onClick={() => shown && saveBlob(shown.file.blob, shown.file.name)}><Download size={15} /> {t("Télécharger")}</button>
       </>
     }>
-      {!shown && !error && <Loading label="Chargement du fichier…" />}
+      {!shown && !error && <Loading label={t("Chargement du fichier…")} />}
       {error && <div className="alert bad" role="alert">{error}</div>}
-      {shown && shown.kind === "pdf" && shown.url && <iframe className="preview-frame" src={shown.url} title={`Aperçu : ${name}`} />}
+      {shown && shown.kind === "pdf" && shown.url && <iframe className="preview-frame" src={shown.url} title={t("Aperçu : {name}", { name })} />}
       {shown && (shown.kind === "png" || shown.kind === "jpeg") && shown.url && (
-        <div className="preview-image"><img src={shown.url} alt={`Aperçu : ${name}`} /></div>
+        <div className="preview-image"><img src={shown.url} alt={t("Aperçu : {name}", { name })} /></div>
       )}
       {shown && !shown.kind && (
-        <div className="empty"><FileQuestion size={30} /><div>Aperçu non disponible pour ce type de fichier. Vous pouvez le télécharger.</div></div>
+        <div className="empty"><FileQuestion size={30} /><div>{t("Aperçu non disponible pour ce type de fichier. Vous pouvez le télécharger.")}</div></div>
       )}
     </Modal>
   );

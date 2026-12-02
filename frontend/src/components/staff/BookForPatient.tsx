@@ -10,6 +10,7 @@ import { SlotPicker } from "../SlotPicker";
 import { PatientPicker } from "./PatientPicker";
 import type { PatientBase, Slot } from "../../types/domain";
 import { doctorName, fmtDay, fmtTime, fullName } from "../../utils/format";
+import { t } from "../../i18n";
 
 /**
  * Staff booking (G-17): secretary {doctorId, patientId, startAt}; doctor {patientId, startAt} (doctorId omitted).
@@ -32,7 +33,7 @@ export function BookForPatient({ patient: preset, doctorId: presetDoctor, onClos
     setBusy(true);
     try {
       await appointmentsApi.book(isDoctor ? { patientId: patient.id, startAt: slot.start } : { doctorId: doctor, patientId: patient.id, startAt: slot.start });
-      toast("Rendez-vous réservé. Le patient reçoit une confirmation par e-mail.");
+      toast(t("Rendez-vous réservé. Le patient reçoit une confirmation par e-mail."));
       onBooked();
     } catch (e) {
       toast(messageFor(e), true);
@@ -44,17 +45,17 @@ export function BookForPatient({ patient: preset, doctorId: presetDoctor, onClos
   }
 
   return (
-    <Modal title="Nouveau rendez-vous" wide onClose={onClose} footer={
-      <><span className="small muted" style={{ marginRight: "auto" }}>{slot ? `${fmtDay(slot.start)} à ${fmtTime(slot.start)}` : "Choisissez un patient et un créneau."}</span>
-        <button className="btn secondary" onClick={onClose}>Annuler</button>
-        <button className="btn" disabled={!patient || !slot || busy} onClick={book}>{busy && <span className="spinner" />}Réserver</button></>
+    <Modal title={t("Nouveau rendez-vous")} wide onClose={onClose} footer={
+      <><span className="small muted" style={{ marginRight: "auto" }}>{slot ? t("{day} à {time}", { day: fmtDay(slot.start), time: fmtTime(slot.start) }) : t("Choisissez un patient et un créneau.")}</span>
+        <button className="btn secondary" onClick={onClose}>{t("Annuler")}</button>
+        <button className="btn" disabled={!patient || !slot || busy} onClick={book}>{busy && <span className="spinner" />}{t("Réserver")}</button></>
     }>
       <div className="form">
         {patient ? (
-          <div className="row"><b>{fullName(patient)}</b><span className="small muted">{patient.fileNumber}</span>{!preset && <button className="btn ghost small" onClick={() => setPatient(null)}>Changer</button>}</div>
+          <div className="row"><b>{fullName(patient)}</b><span className="small muted">{patient.fileNumber}</span>{!preset && <button className="btn ghost small" onClick={() => setPatient(null)}>{t("Changer")}</button>}</div>
         ) : <PatientPicker onPick={setPatient} />}
         {!isDoctor && (
-          <label className="field">Médecin
+          <label className="field">{t("Médecin")}
             <select value={doctor} onChange={(e) => { setDoctorId(e.target.value); setSlot(null); }}>
               {(doctors.data ?? []).map((d) => <option key={d.id} value={d.id}>{doctorName(d)}{d.specialty ? ` · ${d.specialty}` : ""}</option>)}
             </select>

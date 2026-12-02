@@ -42,6 +42,9 @@ public class SecurityConfig {
     /** Stripe webhook endpoint (Phase 6), verified by signature in StripeWebhookController. */
     public static final String STRIPE_WEBHOOK = "/api/v1/payments/stripe/webhook";
 
+    /** Help assistant (optional AI, G-33): answers from the user guide only, no application data. */
+    public static final String HELP_ASSISTANT = "/api/v1/assistant/help";
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
                                                    AccountJwtAuthenticationConverter jwtConverter,
@@ -59,6 +62,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, PUBLIC_AUTH_POSTS).permitAll()
                         // Stripe webhook (Phase 6): no JWT; authenticated by its Stripe signature instead
                         .requestMatchers(HttpMethod.POST, STRIPE_WEBHOOK).permitAll()
+                        // Optional help assistant (G-33): visitors may ask how to use the application; a token, when
+                        // sent, is still verified and gives the role. The statistics assistant stays authenticated.
+                        .requestMatchers(HttpMethod.POST, HELP_ASSISTANT).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter))
