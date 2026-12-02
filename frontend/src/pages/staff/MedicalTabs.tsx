@@ -133,7 +133,7 @@ export function ConsultationsTab({ patientId }: { patientId: string }) {
 
   return (
     <div className="card">
-      <div className="card-head"><h2>{t("Consultations")}</h2><span className="small muted">{t("Finalisées et vos brouillons")}</span><div className="spacer" /><button className="btn small" onClick={() => setEditing("new")}><FilePlus2 size={14} /> {t("Nouvelle consultation")}</button></div>
+      <div className="card-head"><h2>{t("Consultations")}</h2><div className="spacer" /><button className="btn small" onClick={() => setEditing("new")}><FilePlus2 size={14} /> {t("Nouvelle consultation")}</button></div>
       {list.loading && !list.data && <Loading />}
       {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
       {list.data && (list.data.content.length ? (
@@ -223,7 +223,7 @@ function AddendumForm({ c, onClose, onSaved }: { c: Consultation; onClose: () =>
   return (
     <Modal title={t("Ajouter un addendum")} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>{t("Annuler")}</button><button className="btn" onClick={save} disabled={busy || !content.trim()}>{busy && <span className="spinner" />}{t("Ajouter")}</button></>}>
       <div className="form">
-        <Field label={t("Concerne")} hint={t("Le patient voit les addenda sur le motif, le diagnostic et le résumé.")}>
+        <Field label={t("Concerne")}>
           <select value={field} onChange={(e) => setField(e.target.value as AddendumField)}>{Object.entries(ADDENDUM_FIELD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         </Field>
         <Field label={t("Texte")}><textarea maxLength={10000} value={content} onChange={(e) => setContent(e.target.value)} /></Field>
@@ -339,7 +339,7 @@ export function PrescriptionsTab({ patientId }: { patientId: string }) {
   }
   return (
     <div className="card">
-      <div className="card-head"><h2>{t("Ordonnances")}</h2><span className="small muted">{t("Une ordonnance se rédige depuis une consultation.")}</span></div>
+      <div className="card-head"><h2>{t("Ordonnances")}</h2></div>
       {list.loading && !list.data && <Loading />}
       {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
       {list.data && (

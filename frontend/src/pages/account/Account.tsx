@@ -13,7 +13,6 @@ import { ErrorBox, Field, KeyValue, Loading, PageHeader } from "../../components
 import { SpecialtyField } from "../../components/SpecialtyField";
 import { PhoneVerification } from "../../components/PhoneVerification";
 import { LogoutAction, PasswordField, PasswordMatch, PasswordRules } from "../../components/forms";
-import { PhoneNumbersHelp } from "../../components/PhoneNumbers";
 import { ROLE } from "../../i18n/labels";
 import { fmtDate, isValidE164, nameProblem, passwordProblem, toE164 } from "../../utils/format";
 import type { User } from "../../types/domain";
@@ -59,7 +58,6 @@ export function Account() {
           </div>
           {user.role === "DOCTOR" && <OwnSpecialty />}
           <ChangePassword />
-          {portal && <PhoneNumbersHelp here="account" />}
         </div>
       </div>
     </div>
@@ -102,11 +100,9 @@ function ProfileForm({ user, onCancel, onSaved }: { user: User; onCancel: () => 
         <Field label={t("Prénom")} error={errors.firstName}><input value={firstName} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" /></Field>
         <Field label={t("Nom")} error={errors.lastName}><input value={lastName} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" /></Field>
       </div>
-      <Field label={t("Téléphone du compte")} error={errors.phone}
-        hint={t("Vide = supprimer le numéro. Un nouveau numéro devra être vérifié.")}>
+      <Field label={t("Téléphone du compte")} error={errors.phone}>
         <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+216 20 123 456" autoComplete="tel" />
       </Field>
-      <p className="small muted" style={{ margin: 0 }}>{t("L'adresse e-mail ne peut pas être modifiée.")}</p>
       <div className="row">
         <button className="btn" disabled={busy}>{busy && <span className="spinner" />}{t("Enregistrer")}</button>
         <button type="button" className="btn secondary" onClick={onCancel} disabled={busy}>{t("Annuler")}</button>
@@ -217,7 +213,7 @@ export function ChangePassword({ forced = false }: { forced?: boolean }) {
       <h2><KeyRound size={17} /> {forced ? t("Choisissez un nouveau mot de passe") : t("Mot de passe")}</h2>
       {forced && <div className="alert warn">{t("Pour des raisons de sécurité, vous devez changer votre mot de passe avant de continuer.")}</div>}
       <PasswordField label={t("Mot de passe actuel")} error={errors.currentPassword} autoComplete="current-password" value={current} onChange={setCurrent} />
-      <PasswordField label={t("Nouveau mot de passe")} hint={t("10 à 128 caractères, avec au moins une lettre et un chiffre.")} error={errors.newPassword}
+      <PasswordField label={t("Nouveau mot de passe")} error={errors.newPassword}
         autoComplete="new-password" value={next} onChange={setNext} footer={<PasswordRules password={next} current={current} />} />
       <PasswordField label={t("Confirmez le nouveau mot de passe")} error={errors.confirm} autoComplete="new-password" value={confirm} onChange={setConfirm}
         footer={<PasswordMatch password={next} confirm={confirm} />} />

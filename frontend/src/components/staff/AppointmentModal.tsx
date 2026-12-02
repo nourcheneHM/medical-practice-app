@@ -133,7 +133,7 @@ export function RescheduleModal({ a, onClose, onDone }: { a: Appointment; onClos
         <button className="btn secondary" onClick={onClose}>{t("Retour")}</button><button className="btn" disabled={!slot || busy} onClick={save}>{busy && <span className="spinner" />}{t("Déplacer")}</button></>
     }>
       <div className="form">
-        <p className="small muted" style={{ margin: 0 }}>{t("Actuellement :")} {fmtDay(a.start)} {t("à")} {fmtTime(a.start)} {t("avec")} {doctorName(a.doctor)}{t(". En cas d'échec, le rendez-vous garde son créneau.")}</p>
+        <p className="small muted" style={{ margin: 0 }}>{t("Actuellement :")} {fmtDay(a.start)} {t("à")} {fmtTime(a.start)} {t("avec")} {doctorName(a.doctor)}.</p>
         {isSecretary && (
           <label className="field">{t("Médecin")}
             <select value={doctorId} onChange={(e) => { setDoctorId(e.target.value); setSlot(null); }}>

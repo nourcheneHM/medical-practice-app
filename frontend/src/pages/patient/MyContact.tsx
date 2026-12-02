@@ -7,7 +7,6 @@ import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useToast } from "../../contexts/ToastContext";
 import { Field, KeyValue, Loading } from "../../components/ui";
 import { PatientError } from "../../components/PendingProfile";
-import { PhoneNumbersHelp } from "../../components/PhoneNumbers";
 import type { PatientOwnView } from "../../types/domain";
 import { fmtLocalDate, isValidE164, toE164 } from "../../utils/format";
 import { t } from "../../i18n";
@@ -45,7 +44,6 @@ export function MyContact() {
               )}
             </div>
           </div>
-          <PhoneNumbersHelp here="contact" />
         </div>
       )}
     </div>

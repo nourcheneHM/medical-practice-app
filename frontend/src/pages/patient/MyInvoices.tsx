@@ -203,7 +203,6 @@ export function MyInvoice() {
                 </table>
               </div>
             ) : <p className="muted small" style={{ margin: 0 }}>{t("Aucun paiement pour le moment.")}</p>}
-            <p className="small muted" style={{ margin: 0 }}>{t("La page de paiement Stripe affiche le même nombre en dollars (USD) : c'est une démonstration en mode test.")}</p>
           </div>
         </div>
       )}

@@ -183,7 +183,6 @@ export function AnalyticsAssistant({ compact = false }: { compact?: boolean }) {
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(text); } }} maxLength={500} data-testid="analytics-input" />
         <button className="send" type="submit" disabled={busy || !text.trim()} aria-label={t("Envoyer")}><ArrowRight size={16} /></button>
       </form>
-      <div className="priv">{t("Chiffres agrégés uniquement : aucun nom, aucune donnée médicale. Le modèle tourne sur le serveur du cabinet.")}</div>
     </section>
   );
 }

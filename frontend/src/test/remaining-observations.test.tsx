@@ -88,7 +88,7 @@ describe("A1: set-up and reset link states (OBS-09, OBS-18)", () => {
     const calls = route(noContent, noContent);
     mountReset("?token=fresh&setup=1");
     expect(await screen.findByLabelText("Nouveau mot de passe")).toBeTruthy();
-    expect(screen.getByText(/Bienvenue/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Définissez votre mot de passe" })).toBeTruthy();
     expect(calls.filter((c) => c.url.endsWith("/check"))).toHaveLength(1);
     expect(calls.some((c) => c.url.endsWith("/reset-password"))).toBe(false);
   });

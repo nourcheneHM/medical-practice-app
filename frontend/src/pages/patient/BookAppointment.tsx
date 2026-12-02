@@ -101,7 +101,6 @@ export function BookAppointment() {
               [t("Heure"), slot ? `${fmtTime(slot.start)} – ${fmtTime(slot.end)}` : "-"],
             ]} />
             <button className="btn block" onClick={confirm} disabled={!slot || busy} data-testid="book-confirm">{busy && <span className="spinner" />}{t("Réserver ce créneau")}</button>
-            <div className="alert info small"><Info size={15} /><div>{t("Annulation en ligne possible jusqu'à 24 h avant le rendez-vous. Pour le déplacer, appelez le cabinet")}<PracticePhone />{t(". Le tarif est indiqué sur la facture après la consultation.")}</div></div>
           </aside>
         </div>
       )}

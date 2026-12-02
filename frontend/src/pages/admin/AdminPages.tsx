@@ -216,7 +216,7 @@ function ItemForm({ item, onClose, onSaved }: { item?: BillingItem; onClose: () 
       <div className="form">
         <div className="tariff-grid">
           <Field label={t("Libellé de la prestation")}><input value={lbl} onChange={(e) => setLabel(e.target.value)} placeholder={t("Ex. Consultation")} maxLength={100} /></Field>
-          <Field label={t("Prix unitaire")} hint={amount ? t("Affiché : {amount}", { amount: fmtTnd(amount) }) : t("Jusqu'à 3 décimales, ex. 50 ou 50.500")} error={price && !amount ? t("Montant invalide (3 décimales max.).") : undefined}>
+          <Field label={t("Prix unitaire")} error={price && !amount ? t("Montant invalide (3 décimales max.).") : undefined}>
             <div className="input-suffix">
               <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="50.000" aria-invalid={!!price && !amount} />
               <span aria-hidden="true">{t("TND")}</span>
@@ -381,7 +381,7 @@ export function ReportingExport() {
               <DateField label={t("Du")} value={from} max={to || undefined} onChange={setFrom} />
               <DateField label={t("Au")} value={to} min={from || undefined} onChange={setTo} error={tooLong ? t("366 jours au maximum.") : undefined} />
             </div>
-          ) : <p className="small muted" style={{ margin: 0 }}>{t("Instantané à la date du jour (pas de période).")}</p>}
+          ) : null}
           <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !!tooLong} onClick={run}><Download size={15} /> {t("Télécharger le CSV")}</button>
         </div>
       )}

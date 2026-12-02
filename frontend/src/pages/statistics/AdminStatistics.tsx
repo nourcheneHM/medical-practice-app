@@ -97,13 +97,13 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
           <StatTile label={t("Nouveaux dossiers patients")} value={fmtCount(sum(s.patients, (p) => p.newFiles))} />
         </StatGrid>
         <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} />
-        <TableCard title={t("Par médecin")} sub={t("Sur la période. Taux d'occupation : minutes réservées / minutes de travail (horaires actuels).")}
+        <TableCard title={t("Par médecin")}
           columns={[{ label: t("Médecin") }, { label: t("Pris"), num: true }, { label: t("Terminés"), num: true }, { label: t("Absences"), num: true },
             { label: t("Annulés"), num: true }, { label: t("Taux d'absence"), num: true }, { label: t("Taux d'annulation"), num: true },
             { label: t("Reports"), num: true }, { label: t("Occupation"), num: true }]}
           rows={perDoctor.map((r) => [r.d.displayName, fmtCount(r.booked), fmtCount(r.completed), fmtCount(r.noShow), fmtCount(r.cancelled),
             fmtRate(rate(r.noShow, r.completed + r.noShow)), fmtRate(rate(r.cancelled, r.booked)), fmtCount(r.reschedules), fmtRate(r.utilisation)])} />
-        <TableCard title={t("Délai de réservation")} sub={t("Temps entre la prise du rendez-vous et le rendez-vous : médiane et 90ᵉ centile, par mois.")}
+        <TableCard title={t("Délai de réservation")}
           columns={[{ label: t("Mois") }, { label: t("Médecin") }, { label: t("Rendez-vous"), num: true }, { label: t("Médiane"), num: true }, { label: t("90ᵉ centile"), num: true }]}
           rows={s.leadTimes.map((l) => [fmtMonth(l.month), doctorName(l.doctorId), fmtCount(l.appointments), fmtHours(l.medianLeadHours), fmtHours(l.p90LeadHours)])} />
       </Section>
@@ -121,7 +121,7 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
             rows={bands.map((b) => [b.ageBand, b.suppressed || b.patients === null
               ? <span className="muted" key="m">{t("Masqué (moins de 5)")}</span>
               : fmtCount(b.patients)])} />
-          <TableCard title={t("Nouveaux dossiers par mois")} sub={t("« Compte en ligne » et « inactifs » : état actuel des dossiers créés ce mois-là.")}
+          <TableCard title={t("Nouveaux dossiers par mois")}
             columns={[{ label: t("Mois") }, { label: t("Nouveaux"), num: true }, { label: t("Avec compte en ligne"), num: true }, { label: t("Inactifs"), num: true }]}
             rows={s.patients.map((p) => [fmtMonth(p.month), fmtCount(p.newFiles), fmtCount(p.withOnlineAccount), fmtCount(p.inactive)])} />
         </div>
@@ -136,12 +136,12 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
 
       <Section title={t("Finances")}>
         <StatGrid>
-          <StatTile label={t("Facturé")} value={fmtTnd(invoiced)} hint={t("Factures émises, hors annulées")} />
-          <StatTile label={t("Encaissé")} value={fmtTnd(collected)} hint={t("Paiements, hors paiements corrigés")} />
-          <StatTile label={t("Restant dû aujourd'hui")} value={fmtTnd(outstanding)} hint={t("Toutes les factures émises non soldées")} />
+          <StatTile label={t("Facturé")} value={fmtTnd(invoiced)} />
+          <StatTile label={t("Encaissé")} value={fmtTnd(collected)} />
+          <StatTile label={t("Restant dû aujourd'hui")} value={fmtTnd(outstanding)} />
           <StatTile label={t("Paiements en ligne")} value={fmtTnd(online)} />
         </StatGrid>
-        <ChartCard title={t("Facturé et encaissé par mois")} sub={t("Facturé : selon le mois d'émission. Encaissé : selon le mois du paiement.")}
+        <ChartCard title={t("Facturé et encaissé par mois")}
           isEmpty={s.invoicing.length === 0 && s.payments.length === 0}
           chart={<Bars data={moneyData} integer={false} series={[
             { key: "invoiced", label: t("Facturé"), color: SERIES_1, format: (r) => fmtTnd(r.invoicedTnd as string) },
@@ -150,14 +150,14 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
           columns={[{ label: t("Mois") }, { label: t("Facturé"), num: true }, { label: t("Encaissé"), num: true }]}
           rows={moneyData.map((r) => [r.label, fmtTnd(r.invoicedTnd), fmtTnd(r.collectedTnd)])} />
         <div className="grid cols-2 stats-pair">
-          <TableCard title={t("Encaissements par mode de paiement")} sub={t("Sur la période.")}
+          <TableCard title={t("Encaissements par mode de paiement")}
             columns={[{ label: t("Mode") }, { label: t("Paiements"), num: true }, { label: t("Montant"), num: true }, { label: t("Corrigés"), num: true }]}
             rows={methods.map((m) => {
               const rows = s.payments.filter((p) => p.method === m);
               return [label(PAYMENT_METHOD, m), fmtCount(sum(rows, (p) => p.payments)), fmtTnd(sumAmounts(rows.map((p) => p.collectedTnd))),
                 `${fmtCount(sum(rows, (p) => p.correctedPayments))} (${fmtTnd(sumAmounts(rows.map((p) => p.correctedTnd)))})`];
             })} />
-          <TableCard title={t("Ancienneté des impayés")} sub={t("Aujourd'hui, en jours depuis l'émission.")}
+          <TableCard title={t("Ancienneté des impayés")}
             columns={[{ label: t("Ancienneté") }, { label: t("Factures"), num: true }, { label: t("Restant dû"), num: true }]}
             rows={[...s.receivables].sort((a, b) => a.bucketOrder - b.bucketOrder).map((r) => [t("{n} jours", { n: r.bucket }), fmtCount(r.invoices), fmtTnd(r.outstandingTnd)])} />
         </div>
@@ -166,7 +166,7 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
             { label: t("Facturé"), num: true }, { label: t("Payé"), num: true }, { label: t("Restant dû"), num: true }]}
           rows={s.invoicing.map((r) => [fmtMonth(r.month), doctorName(r.doctorId), fmtCount(r.invoicesIssued), fmtCount(r.invoicesCancelled),
             fmtTnd(r.invoicedTnd), fmtTnd(r.paidTnd), fmtTnd(r.outstandingTnd)])} />
-        <TableCard title={t("Paiements en ligne (Stripe, mode test)")} sub={t("Montant crédité en TND et montant débité en USD ; tentatives selon leur issue.")}
+        <TableCard title={t("Paiements en ligne (Stripe, mode test)")}
           columns={[{ label: t("Mois") }, { label: t("Paiements"), num: true }, { label: t("Montant"), num: true }, { label: t("Débité"), num: true },
             { label: t("Tentatives"), num: true }, { label: t("Abouties"), num: true }, { label: t("Expirées"), num: true }, { label: t("Échouées"), num: true }, { label: t("En cours"), num: true }]}
           rows={s.onlinePayments.map((r) => [fmtMonth(r.month), fmtCount(r.payments), fmtTnd(r.amountTnd), fmtTnd(r.providerAmountUsd, "USD"),
@@ -174,7 +174,7 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
       </Section>
 
       <Section title={t("E-mails")}>
-        <TableCard title={t("E-mails par type et par statut")} sub={t("Sur la période.")}
+        <TableCard title={t("E-mails par type et par statut")}
           columns={[{ label: t("Type") }, ...notifStatuses.map((st) => ({ label: label(NOTIFICATION_STATUS, st), num: true }))]}
           rows={notifKeys.map((t) => [label(NOTIFICATION_TYPE, t), ...notifStatuses.map((st) =>
             fmtCount(sum(s.notifications.filter((n) => n.type === t && n.status === st), (n) => n.notifications)))])} />

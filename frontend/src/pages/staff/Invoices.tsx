@@ -152,7 +152,6 @@ export function LinesEditor({ lines, setLines }: { lines: LineDraft[]; setLines:
           <span className="total" data-testid="lines-total">{t("Total :")} {complete ? fmtTnd(sumAmounts(amounts as string[])) : "-"}</span>
         </div>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>{t("Laissez le prix vide pour appliquer le tarif. Ne mentionnez jamais de diagnostic sur une facture.")}</p>
     </div>
   );
 }

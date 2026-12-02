@@ -99,7 +99,6 @@ export function Agenda() {
           {(Object.keys(COLORS) as AppointmentStatus[]).filter((s) => s !== "PLANIFIE" && (showCancelled || s !== "ANNULE")).map((s) => (
             <span key={s} className="row" style={{ gap: 5 }}><i className="legend" style={{ background: COLORS[s][0], borderColor: COLORS[s][1] }} />{APPOINTMENT_STATUS[s]}</span>
           ))}
-          <span className="right">{t("Heures du cabinet (Tunis)")}</span>
         </div>
       </div>
       {open && <AppointmentModal a={open} onClose={() => setOpen(null)} onChanged={appts.reload} />}

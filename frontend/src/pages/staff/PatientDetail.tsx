@@ -117,7 +117,6 @@ function Overview({ p, onChanged }: { p: PatientView; onChanged: () => void }) {
       </div>
       <div className="card pad form">
         <h2>{t("Archivage")}</h2>
-        <p className="muted small" style={{ margin: 0 }}>{t("Un dossier n'est jamais supprimé. Archivé, il n'apparaît plus dans les recherches et n'est plus accessible aux médecins.")}</p>
         <button className="btn secondary" style={{ alignSelf: "flex-start" }} onClick={() => setArchiving(true)}>{s.active ? <><Archive size={15} /> {t("Archiver")}</> : <><ArchiveRestore size={15} /> {t("Restaurer")}</>}</button>
       </div>
       {editing && <PatientForm patient={s} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); onChanged(); }} />}

@@ -145,9 +145,6 @@ export function PracticeStampCard() {
         </button>
         {stamp && <button type="button" className="btn secondary" onClick={() => setRetiring(true)} disabled={busy}><Trash2 size={15} /> {t("Retirer le cachet")}</button>}
       </div>
-      <p className="small muted" style={{ margin: 0 }}>
-        {t("PNG ou JPEG, 512 Ko maximum.")}
-      </p>
       {retiring && (
         <ConfirmDialog title={t("Retirer le cachet ?")} danger busy={busy} confirmLabel={t("Retirer le cachet")} cancelLabel={t("Annuler")} onCancel={() => setRetiring(false)} onConfirm={retire}
           message={t("Les factures et reçus déjà émis gardent leur cachet.")} />
