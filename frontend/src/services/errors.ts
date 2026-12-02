@@ -1,6 +1,7 @@
 import { ApiError } from "./http";
 import { fmtDateTime, fmtTnd } from "../utils/format";
 import { config } from "../config";
+import { t } from "../i18n";
 
 /**
  * One place that turns an API error into a message for the user (G-38). Switches on the stable `code`; the backend's
@@ -70,28 +71,33 @@ const MESSAGES: Record<string, string> = {
   ALERT_ALREADY_RESOLVED: "Cette alerte est déjà traitée.",
   BILLING_NOT_CONFIGURED: "La facturation n'est pas configurée sur le serveur.",
   PAYMENT_PROVIDER_UNAVAILABLE: "Paiement en ligne indisponible, réessayez plus tard.",
+  // optional AI assistant
+  ASSISTANT_DISABLED: "L'assistant n'est pas activé dans ce cabinet.",
+  ASSISTANT_UNAVAILABLE: "L'assistant ne répond pas pour le moment. Réessayez dans un instant.",
 };
 
 export function messageFor(error: unknown): string {
-  if (!(error instanceof ApiError)) return MESSAGES.INTERNAL_ERROR;
+  if (!(error instanceof ApiError)) return t(MESSAGES.INTERNAL_ERROR);
   const e = error;
   switch (e.code) {
     case "CANCELLATION_TOO_LATE": {
       const until = typeof e.extra.cancellableUntil === "string" ? e.extra.cancellableUntil : null;
-      return `L'annulation en ligne n'est plus possible${until ? ` (limite : ${fmtDateTime(until)})` : ""}. Appelez le cabinet${config.practicePhone ? ` au ${config.practicePhone}` : ""}.`;
+      const limit = until ? t("L'annulation en ligne n'est plus possible (limite : {until}).", { until: fmtDateTime(until) }) : t("L'annulation en ligne n'est plus possible.");
+      const call = config.practicePhone ? t("Appelez le cabinet au {phone}.", { phone: config.practicePhone }) : t("Appelez le cabinet.");
+      return `${limit} ${call}`;
     }
     case "AMOUNT_EXCEEDS_BALANCE":
-      return typeof e.extra.balance === "string" ? `Le montant dépasse le solde (${fmtTnd(e.extra.balance)}).` : MESSAGES.AMOUNT_EXCEEDS_BALANCE;
+      return typeof e.extra.balance === "string" ? t("Le montant dépasse le solde ({balance}).", { balance: fmtTnd(e.extra.balance) }) : t(MESSAGES.AMOUNT_EXCEEDS_BALANCE);
     case "ONLINE_PAYMENT_IN_PROGRESS":
-      return e.retryAfter ? `Paiement en ligne en cours de vérification, réessayez dans ${Math.max(1, Math.ceil(e.retryAfter / 60))} min.` : MESSAGES.ONLINE_PAYMENT_IN_PROGRESS;
+      return e.retryAfter ? t("Paiement en ligne en cours de vérification, réessayez dans {n} min.", { n: Math.max(1, Math.ceil(e.retryAfter / 60)) }) : t(MESSAGES.ONLINE_PAYMENT_IN_PROGRESS);
     case "DUPLICATE_PATIENT": {
       const nums = Array.isArray(e.extra.duplicateFileNumbers) ? (e.extra.duplicateFileNumbers as string[]).join(", ") : "";
-      return nums ? `${MESSAGES.DUPLICATE_PATIENT} (${nums})` : MESSAGES.DUPLICATE_PATIENT;
+      return nums ? `${t(MESSAGES.DUPLICATE_PATIENT)} (${nums})` : t(MESSAGES.DUPLICATE_PATIENT);
     }
     case "CONFLICT":
-      return e.message || "Conflit avec les données actuelles.";
+      return e.message || t("Conflit avec les données actuelles.");
   }
-  if (MESSAGES[e.code]) return MESSAGES[e.code];
-  if (e.status >= 500) return MESSAGES.INTERNAL_ERROR;
-  return e.status === 404 ? MESSAGES.NOT_FOUND : e.status === 403 ? MESSAGES.ACCESS_DENIED : MESSAGES.BAD_REQUEST;
+  if (MESSAGES[e.code]) return t(MESSAGES[e.code]);
+  if (e.status >= 500) return t(MESSAGES.INTERNAL_ERROR);
+  return t(e.status === 404 ? MESSAGES.NOT_FOUND : e.status === 403 ? MESSAGES.ACCESS_DENIED : MESSAGES.BAD_REQUEST);
 }

@@ -1,6 +1,7 @@
 import { Hourglass } from "lucide-react";
 import { ApiError } from "../services/http";
 import { ErrorBox, PracticePhone } from "./ui";
+import { t } from "../i18n";
 
 export const isPending = (e: unknown) => e instanceof ApiError && e.code === "PATIENT_PROFILE_PENDING";
 
@@ -10,8 +11,8 @@ export function PendingProfile() {
     <div className="alert info" role="status">
       <Hourglass size={18} />
       <div>
-        <b>Votre dossier est en cours de vérification par le cabinet.</b>
-        <div>Dès qu'il sera rattaché à votre compte, vous pourrez prendre rendez-vous et consulter votre dossier. Pour toute question, contactez le cabinet<PracticePhone />.</div>
+        <b>{t("Votre dossier est en cours de vérification par le cabinet.")}</b>
+        <div>{t("Dès qu'il sera rattaché à votre compte, vous pourrez prendre rendez-vous et consulter votre dossier. Pour toute question, contactez le cabinet")}<PracticePhone />.</div>
       </div>
     </div>
   );

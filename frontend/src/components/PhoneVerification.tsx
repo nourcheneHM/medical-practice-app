@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { authApi } from "../services/api/account";
@@ -22,7 +23,7 @@ export function PhoneVerification({ phone, onVerified }: { phone: string; onVeri
     return () => { mounted.current = false; };
   }, []);
 
-  if (!firebaseConfigured) return <div className="alert info">La vérification par SMS n'est pas configurée sur cette installation.</div>;
+  if (!firebaseConfigured) return <div className="alert info">{t("La vérification par SMS n'est pas configurée sur cette installation.")}</div>;
 
   async function send() {
     if (!recaptcha.current) return;
@@ -61,21 +62,21 @@ export function PhoneVerification({ phone, onVerified }: { phone: string; onVeri
     <div className="form">
       {error && <div className="alert bad" role="alert">{error}</div>}
       {!pending ? (
-        <button type="button" className="btn" onClick={send} disabled={busy || !phone}>{busy && <span className="spinner" />}Recevoir un code au {phone}</button>
+        <button type="button" className="btn" onClick={send} disabled={busy || !phone}>{busy && <span className="spinner" />}{t("Recevoir un code au")} {phone}</button>
       ) : (
         <form className="form" onSubmit={confirm}>
-          <div className="alert info">Un code à 6 chiffres a été envoyé par SMS au {phone}.</div>
-          <label className="field">Code reçu
+          <div className="alert info">{t("Un code à 6 chiffres a été envoyé par SMS au")} {phone}.</div>
+          <label className="field">{t("Code reçu")}
             <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
           </label>
           <div className="row">
-            <button className="btn" disabled={busy || code.length !== 6}>{busy ? <span className="spinner" /> : <ShieldCheck size={16} />} Vérifier</button>
-            <button type="button" className="btn ghost" onClick={send} disabled={busy}>Renvoyer un code</button>
+            <button className="btn" disabled={busy || code.length !== 6}>{busy ? <span className="spinner" /> : <ShieldCheck size={16} />} {t("Vérifier")}</button>
+            <button type="button" className="btn ghost" onClick={send} disabled={busy}>{t("Renvoyer un code")}</button>
           </div>
         </form>
       )}
       <div ref={recaptcha} />
-      <p className="small muted" style={{ margin: 0 }}>Les codes sont envoyés par Firebase Authentication. Ce site est protégé par reCAPTCHA.</p>
+      <p className="small muted" style={{ margin: 0 }}>{t("Les codes sont envoyés par Firebase Authentication. Ce site est protégé par reCAPTCHA.")}</p>
     </div>
   );
 }

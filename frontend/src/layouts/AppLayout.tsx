@@ -1,8 +1,9 @@
+import { t } from "../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3, Bell, CalendarDays, CalendarPlus, ChevronsLeft, ChevronsRight, ClipboardList, Clock, FileHeart, FileSpreadsheet, FileText,
-  LayoutDashboard, Link2, LogOut, Menu, Receipt, Search, Settings, UserCircle, UserCog, UserRound, Users, UsersRound, X,
+  LayoutDashboard, Link2, LogOut, Menu, Receipt, Search, Settings, Sparkles, UserCircle, UserCog, UserRound, Users, UsersRound, X,
 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { Avatar } from "../components/ui";
@@ -11,6 +12,9 @@ import { LogoutAction } from "../components/forms";
 import type { Role } from "../types/domain";
 import { ROLE } from "../i18n/labels";
 import { fmtDay, greeting } from "../utils/format";
+import { config } from "../config";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { HelpAssistant } from "../components/ai/HelpAssistant";
 
 export interface NavItem {
   to: string;
@@ -19,6 +23,8 @@ export interface NavItem {
   roles: Role[];
   group?: string;
   end?: boolean;
+  /** Shown only when the optional AI assistant is enabled. */
+  assistant?: boolean;
 }
 
 const s = 18;
@@ -41,6 +47,7 @@ export const NAV: NavItem[] = [
   { to: "/app/notifications", label: "Suivi des e-mails", icon: <Bell size={s} />, roles: ["SECRETARY"] },
   // OBS-25: in-app statistics of each role (the external Metabase item is gone; Metabase stays an admin option on the page).
   { to: "/app/statistics", label: "Statistiques", icon: <BarChart3 size={s} />, roles: STAFF },
+  { to: "/app/assistant", label: "Assistant statistiques", icon: <Sparkles size={s} />, roles: ["DOCTOR", "ADMIN"], assistant: true },
   { to: "/app/invoices", label: "Factures", icon: <FileText size={s} />, roles: ["SECRETARY"], group: "Facturation" },
   { to: "/app/users", label: "Utilisateurs", icon: <UserCog size={s} />, roles: ["ADMIN"], group: "Administration" },
   { to: "/app/assignments", label: "Attributions", icon: <UsersRound size={s} />, roles: ["ADMIN"], group: "Administration" },
@@ -89,29 +96,29 @@ export function AppLayout() {
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
   if (!user) return null;
-  const items = NAV.filter((i) => i.roles.includes(user.role));
+  const items = NAV.filter((i) => i.roles.includes(user.role) && (!i.assistant || config.assistantEnabled));
   const canSearch = user.role === "DOCTOR" || user.role === "SECRETARY";
   const toggleCollapsed = () => setCollapsed((c) => { writeCollapsed(!c); return !c; });
   let lastGroup: string | undefined;
 
   return (
     <div className={`shell${collapsed ? " side-collapsed" : ""}`}>
-      <aside className={`side${open ? " open" : ""}${collapsed ? " collapsed" : ""}`} id="sidebar" aria-label="Navigation">
+      <aside className={`side${open ? " open" : ""}${collapsed ? " collapsed" : ""}`} id="sidebar" aria-label={t("Navigation")}>
         <div className="side-top">
-          <div className="brand"><div className="logo"><LogoMark /></div><span className="nav-label">CabinetCare</span></div>
+          <div className="brand"><div className="logo"><LogoMark /></div><span className="nav-label">{t("CabinetCare")}</span></div>
           <button type="button" className="side-collapse" onClick={toggleCollapsed} aria-expanded={!collapsed} aria-controls="sidebar-nav"
-            aria-label={collapsed ? "Déplier le menu" : "Réduire le menu"} title={collapsed ? "Déplier le menu" : "Réduire le menu"} data-testid="sidebar-collapse">
+            aria-label={collapsed ? t("Déplier le menu") : t("Réduire le menu")} title={collapsed ? t("Déplier le menu") : t("Réduire le menu")} data-testid="sidebar-collapse">
             {collapsed ? <ChevronsRight size={17} /> : <ChevronsLeft size={17} />}
           </button>
-          <button type="button" className="side-close" onClick={() => setOpen(false)} aria-label="Fermer le menu"><X size={17} /></button>
+          <button type="button" className="side-close" onClick={() => setOpen(false)} aria-label={t("Fermer le menu")}><X size={17} /></button>
         </div>
-        <nav aria-label="Menu principal" id="sidebar-nav">
+        <nav aria-label={t("Menu principal")} id="sidebar-nav">
           {items.map((i) => {
-            const header = i.group !== lastGroup && i.group ? <div className="grp" key={`g-${i.group}`}><span className="nav-label">{i.group}</span></div> : null;
+            const header = i.group !== lastGroup && i.group ? <div className="grp" key={`g-${i.group}`}><span className="nav-label">{t(i.group)}</span></div> : null;
             lastGroup = i.group;
             return [header, (
-              <NavLink key={i.to} to={i.to} end={i.end} title={collapsed ? i.label : undefined}>
-                {i.icon}<span className="nav-label">{i.label}</span>
+              <NavLink key={i.to} to={i.to} end={i.end} title={collapsed ? t(i.label) : undefined}>
+                {i.icon}<span className="nav-label">{t(i.label)}</span>
               </NavLink>
             )];
           })}
@@ -122,13 +129,13 @@ export function AppLayout() {
             <b>{user.role === "DOCTOR" ? "Dr " : ""}{user.firstName} {user.lastName}</b>
             <small>{ROLE[user.role]}</small>
           </div>
-          <LogoutAction render={(openDialog) => <button onClick={openDialog} title="Se déconnecter" aria-label="Se déconnecter"><LogOut size={17} /></button>} />
+          <LogoutAction render={(openDialog) => <button onClick={openDialog} title={t("Se déconnecter")} aria-label={t("Se déconnecter")}><LogOut size={17} /></button>} />
         </div>
       </aside>
       {open && <div className="side-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />}
       <div className="main">
         <header className="topbar">
-          <button className="iconbtn menu-toggle" onClick={() => setOpen(!open)} aria-label={open ? "Fermer le menu" : "Ouvrir le menu"} aria-expanded={open} aria-controls="sidebar"><Menu size={18} /></button>
+          <button className="iconbtn menu-toggle" onClick={() => setOpen(!open)} aria-label={open ? t("Fermer le menu") : t("Ouvrir le menu")} aria-expanded={open} aria-controls="sidebar"><Menu size={18} /></button>
           <div className="title">
             <h1>{greeting()}, {user.role === "DOCTOR" ? `Dr ${user.lastName}` : user.firstName}</h1>
             <div>{fmtDay(new Date())}</div>
@@ -136,14 +143,16 @@ export function AppLayout() {
           {canSearch ? (
             <form className="search" role="search" onSubmit={(e) => { e.preventDefault(); navigate("/app/patients", { state: { q } }); }}>
               <Search size={16} />
-              <label className="sr-only" htmlFor="top-search">Rechercher un patient</label>
-              <input id="top-search" placeholder={user.role === "SECRETARY" ? "Nom, n° de dossier, téléphone…" : "Rechercher un patient…"} value={q} onChange={(e) => setQ(e.target.value)} />
+              <label className="sr-only" htmlFor="top-search">{t("Rechercher un patient")}</label>
+              <input id="top-search" placeholder={user.role === "SECRETARY" ? t("Nom, n° de dossier, téléphone…") : t("Rechercher un patient…")} value={q} onChange={(e) => setQ(e.target.value)} />
             </form>
           ) : <div className="spacer" />}
+          <LanguageSwitcher />
         </header>
         <main className="content" id="main">
           <Outlet />
         </main>
+          {config.assistantEnabled && <HelpAssistant />}
       </div>
     </div>
   );

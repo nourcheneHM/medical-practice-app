@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useMemo, useState } from "react";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
@@ -6,6 +7,9 @@ import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
 import luxonPlugin from "@fullcalendar/luxon3";
 import frLocale from "@fullcalendar/core/locales/fr";
+import deLocale from "@fullcalendar/core/locales/de";
+import enLocale from "@fullcalendar/core/locales/en-gb";
+import { getLanguage } from "../../i18n";
 import type { DatesSetArg, EventClickArg } from "@fullcalendar/core";
 import { CalendarPlus } from "lucide-react";
 import { doctorsApi } from "../../services/api/people";
@@ -29,7 +33,7 @@ const COLORS: Record<AppointmentStatus, [string, string]> = {
  * or one. FullCalendar runs in Africa/Tunis (Luxon plugin), so the display is the same whatever the computer's zone.
  */
 export function Agenda() {
-  useDocumentTitle("Agenda");
+  useDocumentTitle(t("Agenda"));
   const { user } = useAuth();
   const isSecretary = user?.role === "SECRETARY";
   const doctors = useAsync(() => (isSecretary ? doctorsApi.list() : Promise.resolve([])), [isSecretary]);
@@ -44,7 +48,7 @@ export function Agenda() {
   const hours = useMemo(() => agendaHours(shown), [shown]);
   const events = useMemo(() => shown.map((a) => ({
     id: a.id, start: a.start, end: a.end,
-    title: `${a.patient ? `${a.patient.lastName.toUpperCase()} ${a.patient.firstName}` : "Patient"}${isSecretary && !doctorId ? ` · Dr ${a.doctor.lastName}` : ""}`,
+    title: `${a.patient ? `${a.patient.lastName.toUpperCase()} ${a.patient.firstName}` : t("Patient")}${isSecretary && !doctorId ? ` · Dr ${a.doctor.lastName}` : ""}`,
     backgroundColor: COLORS[a.status][0], textColor: COLORS[a.status][1], borderColor: COLORS[a.status][0],
   })), [shown, doctorId, isSecretary]);
 
@@ -53,19 +57,19 @@ export function Agenda() {
 
   return (
     <div>
-      <PageHeader title="Agenda" sub={isSecretary ? "Tous les médecins, ou un seul. Cliquez sur un rendez-vous pour le gérer." : "Votre agenda. Cliquez sur un rendez-vous pour le gérer."}
+      <PageHeader title={t("Agenda")} sub={isSecretary ? t("Tous les médecins, ou un seul. Cliquez sur un rendez-vous pour le gérer.") : t("Votre agenda. Cliquez sur un rendez-vous pour le gérer.")}
         actions={
           <>
             {isSecretary && (
-              <label className="field inline">Médecin
+              <label className="field inline">{t("Médecin")}
                 <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
-                  <option value="">Tous les médecins</option>
-                  {(doctors.data ?? []).map((d) => <option key={d.id} value={d.id}>Dr {d.firstName} {d.lastName}</option>)}
+                  <option value="">{t("Tous les médecins")}</option>
+                  {(doctors.data ?? []).map((d) => <option key={d.id} value={d.id}>{t("Dr")} {d.firstName} {d.lastName}</option>)}
                 </select>
               </label>
             )}
-            <label className="check" style={{ alignItems: "center" }}><input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} /> Afficher les annulés</label>
-            <button className="btn" onClick={() => setBooking(true)}><CalendarPlus size={16} /> Nouveau rendez-vous</button>
+            <label className="check" style={{ alignItems: "center" }}><input type="checkbox" checked={showCancelled} onChange={(e) => setShowCancelled(e.target.checked)} /> {t("Afficher les annulés")}</label>
+            <button className="btn" onClick={() => setBooking(true)}><CalendarPlus size={16} /> {t("Nouveau rendez-vous")}</button>
           </>
         } />
       {appts.error && <div style={{ marginBottom: 12 }}><ErrorBox error={appts.error} onRetry={appts.reload} /></div>}
@@ -73,7 +77,7 @@ export function Agenda() {
         <FullCalendar
           plugins={[luxonPlugin, timeGridPlugin, dayGridPlugin, listPlugin, interactionPlugin]}
           timeZone={config.timeZone}
-          locale={frLocale}
+          locale={getLanguage() === "de" ? deLocale : getLanguage() === "en" ? enLocale : frLocale}
           initialView={window.innerWidth < 700 ? "listWeek" : "timeGridWeek"}
           headerToolbar={{ left: "prev,next today", center: "title", right: "timeGridDay,timeGridWeek,dayGridMonth,listWeek" }}
           firstDay={1}
@@ -95,7 +99,7 @@ export function Agenda() {
           {(Object.keys(COLORS) as AppointmentStatus[]).filter((s) => s !== "PLANIFIE" && (showCancelled || s !== "ANNULE")).map((s) => (
             <span key={s} className="row" style={{ gap: 5 }}><i className="legend" style={{ background: COLORS[s][0], borderColor: COLORS[s][1] }} />{APPOINTMENT_STATUS[s]}</span>
           ))}
-          <span className="right">Heures du cabinet (Tunis)</span>
+          <span className="right">{t("Heures du cabinet (Tunis)")}</span>
         </div>
       </div>
       {open && <AppointmentModal a={open} onClose={() => setOpen(null)} onChanged={appts.reload} />}

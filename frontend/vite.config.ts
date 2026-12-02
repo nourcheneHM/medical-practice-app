@@ -13,5 +13,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["src/test/setup.ts"],
+    // The optional AI assistant (G-33) adds menu entries: tests always run without it, whatever .env.local says.
+    env: { VITE_ASSISTANT_ENABLED: "false" },
   },
 });

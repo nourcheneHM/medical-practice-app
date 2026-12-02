@@ -20,6 +20,8 @@ export const config = {
     messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID ?? "",
     appId: env.VITE_FIREBASE_APP_ID ?? "",
   },
+  /** Optional AI assistant (G-33): shows the help button and the statistics assistant. The backend must enable it too. */
+  assistantEnabled: (env.VITE_ASSISTANT_ENABLED ?? "false").trim() === "true",
   practiceName: "CabinetCare",
   /** The practice's time zone: every date and time is shown in it, whatever the computer's zone. */
   timeZone: "Africa/Tunis",

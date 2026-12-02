@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AlertTriangle, Ban, CheckCircle2, Download, Eye, FilePlus2, FileSpreadsheet, Plus, Send, Trash2, Wallet } from "lucide-react";
@@ -19,7 +20,7 @@ type Tab = "invoices" | "alerts" | "export";
 
 /** SECRETARY: invoices, desk payments, alerts (read), CSV export. Doctors and admins have no invoice access. */
 export function Invoices() {
-  useDocumentTitle("Factures");
+  useDocumentTitle(t("Factures"));
   const location = useLocation();
   const navigate = useNavigate();
   const navState = location.state as { invoiceFor?: Appointment; tab?: Tab } | null;
@@ -31,12 +32,12 @@ export function Invoices() {
 
   return (
     <div>
-      <PageHeader title="Factures" sub="Une facture se crée depuis un rendez-vous terminé. Les numéros sont attribués à l'émission (F-AAAA-NNNNNN)."
-        actions={<button className="btn" onClick={() => setCreatingFor("pick")}><FilePlus2 size={16} /> Nouvelle facture</button>} />
+      <PageHeader title={t("Factures")} sub={t("Une facture se crée depuis un rendez-vous terminé. Les numéros sont attribués à l'émission (F-AAAA-NNNNNN).")}
+        actions={<button className="btn" onClick={() => setCreatingFor("pick")}><FilePlus2 size={16} /> {t("Nouvelle facture")}</button>} />
       <div className="underline-tabs">
-        <button className={tab === "invoices" ? "on" : ""} onClick={() => setTab("invoices")}>Factures</button>
-        <button className={tab === "alerts" ? "on" : ""} onClick={() => setTab("alerts")}><AlertTriangle size={14} /> Alertes de paiement</button>
-        <button className={tab === "export" ? "on" : ""} onClick={() => setTab("export")}><FileSpreadsheet size={14} /> Export CSV</button>
+        <button className={tab === "invoices" ? "on" : ""} onClick={() => setTab("invoices")}>{t("Factures")}</button>
+        <button className={tab === "alerts" ? "on" : ""} onClick={() => setTab("alerts")}><AlertTriangle size={14} /> {t("Alertes de paiement")}</button>
+        <button className={tab === "export" ? "on" : ""} onClick={() => setTab("export")}><FileSpreadsheet size={14} /> {t("Export CSV")}</button>
       </div>
       {tab === "invoices" && <InvoiceList />}
       {tab === "alerts" && <AlertsReadOnly />}
@@ -55,20 +56,20 @@ function InvoiceList() {
   return (
     <div className="card">
       <div className="card-head">
-        <label className="field inline">Statut<select value={status} onChange={(e) => setStatus(e.target.value as InvoiceStatus | "")}><option value="">Tous</option>{Object.entries(INVOICE_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className="field inline">Paiement<select value={paymentState} onChange={(e) => setPaymentState(e.target.value as PaymentState | "")}><option value="">Tous</option>{Object.entries(PAYMENT_STATE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className="check small" style={{ alignItems: "center" }}><input type="checkbox" checked={alertOnly} onChange={(e) => setAlertOnly(e.target.checked)} /> Avec alerte</label>
+        <label className="field inline">{t("Statut")}<select value={status} onChange={(e) => setStatus(e.target.value as InvoiceStatus | "")}><option value="">{t("Tous")}</option>{Object.entries(INVOICE_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="field inline">{t("Paiement")}<select value={paymentState} onChange={(e) => setPaymentState(e.target.value as PaymentState | "")}><option value="">{t("Tous")}</option>{Object.entries(PAYMENT_STATE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        <label className="check small" style={{ alignItems: "center" }}><input type="checkbox" checked={alertOnly} onChange={(e) => setAlertOnly(e.target.checked)} /> {t("Avec alerte")}</label>
       </div>
       {list.loading && !list.data && <Loading />}
       {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
       {list.data && (list.data.content.length ? (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Numéro</th><th>Patient</th><th>Soins du</th><th className="num">Total</th><th className="num">Payé</th><th className="num">Solde</th><th>État</th></tr></thead>
+            <thead><tr><th>{t("Numéro")}</th><th>{t("Patient")}</th><th>{t("Soins du")}</th><th className="num">{t("Total")}</th><th className="num">{t("Payé")}</th><th className="num">{t("Solde")}</th><th>{t("État")}</th></tr></thead>
             <tbody>
               {list.data.content.map((i) => (
                 <tr key={i.id} className="clickable" onClick={() => setOpen(i.id)}>
-                  <td className="strong num">{i.number ?? <span className="muted">Brouillon</span>}{i.alertFlag && <AlertTriangle size={13} color="var(--warn)" style={{ marginLeft: 6 }} />}</td>
+                  <td className="strong num">{i.number ?? <span className="muted">{t("Brouillon")}</span>}{i.alertFlag && <AlertTriangle size={13} color="var(--warn)" style={{ marginLeft: 6 }} />}</td>
                   <td>{fullName(i.patient)}<div className="small muted">{i.patient.fileNumber}</div></td>
                   <td>{fmtLocalDate(i.serviceDate)}</td>
                   <td className="num">{fmtTnd(i.total)}</td>
@@ -80,7 +81,7 @@ function InvoiceList() {
             </tbody>
           </table>
         </div>
-      ) : <Empty text="Aucune facture pour ce filtre." />)}
+      ) : <Empty text={t("Aucune facture pour ce filtre.")} />)}
       {list.data && <Pager {...list.data} onPage={list.setPage} />}
       {open && <InvoiceDetailModal id={open} onClose={() => setOpen(null)} onChanged={list.reload} />}
     </div>
@@ -107,7 +108,7 @@ export function LinesEditor({ lines, setLines }: { lines: LineDraft[]; setLines:
   }, [focusLast]);
   if (items.loading) return <Loading />;
   if (items.error) return <ErrorBox error={items.error} />;
-  if (!items.data?.length) return <div className="alert warn">La liste des tarifs est vide : l'administrateur doit d'abord ajouter des prestations.</div>;
+  if (!items.data?.length) return <div className="alert warn">{t("La liste des tarifs est vide : l'administrateur doit d'abord ajouter des prestations.")}</div>;
   const set = (i: number, patch: Partial<LineDraft>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
   const priceOf = (l: LineDraft) => {
     if (l.unitPrice.trim()) return normalizeAmount(l.unitPrice);
@@ -117,41 +118,41 @@ export function LinesEditor({ lines, setLines }: { lines: LineDraft[]; setLines:
   const complete = amounts.every((a) => a !== null);
   return (
     <div className="form" ref={boxRef}>
-      <div className="lines" role="group" aria-label="Lignes de la facture">
-        <div className="line-row head" aria-hidden="true"><span>Prestation</span><span>Qté</span><span>Prix unitaire (TND)</span><span style={{ textAlign: "right" }}>Montant</span><span /></div>
+      <div className="lines" role="group" aria-label={t("Lignes de la facture")}>
+        <div className="line-row head" aria-hidden="true"><span>{t("Prestation")}</span><span>{t("Qté")}</span><span>{t("Prix unitaire (TND)")}</span><span style={{ textAlign: "right" }}>{t("Montant")}</span><span /></div>
         {lines.map((l, i) => {
           const item = items.data!.find((x) => x.id === l.itemId);
           const badPrice = !!l.unitPrice && !normalizeAmount(l.unitPrice);
           return (
             <div key={i} className="line-row" data-testid="invoice-line">
               <div className="cell item">
-                <span className="cell-label" aria-hidden="true">Prestation</span>
-                <select data-line-item value={l.itemId} onChange={(e) => set(i, { itemId: e.target.value })} aria-label={`Prestation, ligne ${i + 1}`}>
-                  <option value="">Choisir une prestation…</option>
+                <span className="cell-label" aria-hidden="true">{t("Prestation")}</span>
+                <select data-line-item value={l.itemId} onChange={(e) => set(i, { itemId: e.target.value })} aria-label={t("Prestation, ligne {n}", { n: i + 1 })}>
+                  <option value="">{t("Choisir une prestation…")}</option>
                   {items.data!.map((x) => <option key={x.id} value={x.id}>{x.label} · {fmtTnd(x.unitPrice)}</option>)}
                 </select>
               </div>
               <div className="cell">
-                <span className="cell-label" aria-hidden="true">Qté</span>
-                <input type="number" min={1} max={99} value={l.quantity} onChange={(e) => set(i, { quantity: Math.min(99, Math.max(1, Number(e.target.value) || 1)) })} aria-label={`Quantité, ligne ${i + 1}`} />
+                <span className="cell-label" aria-hidden="true">{t("Qté")}</span>
+                <input type="number" min={1} max={99} value={l.quantity} onChange={(e) => set(i, { quantity: Math.min(99, Math.max(1, Number(e.target.value) || 1)) })} aria-label={t("Quantité, ligne {n}", { n: i + 1 })} />
               </div>
               <div className="cell">
-                <span className="cell-label" aria-hidden="true">Prix unitaire (TND)</span>
-                <input inputMode="decimal" placeholder={item?.unitPrice ?? "Tarif"} value={l.unitPrice} onChange={(e) => set(i, { unitPrice: e.target.value })}
-                  aria-label={`Prix unitaire en TND, ligne ${i + 1} (vide = tarif)`} aria-invalid={badPrice} />
-                {badPrice ? <span className="error-text">3 décimales max.</span> : item && !l.unitPrice.trim() ? <span className="hint">Tarif appliqué</span> : null}
+                <span className="cell-label" aria-hidden="true">{t("Prix unitaire (TND)")}</span>
+                <input inputMode="decimal" placeholder={item?.unitPrice ?? t("Tarif")} value={l.unitPrice} onChange={(e) => set(i, { unitPrice: e.target.value })}
+                  aria-label={t("Prix unitaire en TND, ligne {n} (vide = tarif)", { n: i + 1 })} aria-invalid={badPrice} />
+                {badPrice ? <span className="error-text">{t("3 décimales max.")}</span> : item && !l.unitPrice.trim() ? <span className="hint">{t("Tarif appliqué")}</span> : null}
               </div>
-              <div className="amount"><span className="cell-label" aria-hidden="true">Montant </span>{amounts[i] ? fmtTnd(amounts[i]) : "-"}</div>
-              <button type="button" className="iconbtn" onClick={() => setLines(lines.filter((_, j) => j !== i))} disabled={lines.length === 1} aria-label={`Retirer la ligne ${i + 1}`}><Trash2 size={15} /></button>
+              <div className="amount"><span className="cell-label" aria-hidden="true">{t("Montant")} </span>{amounts[i] ? fmtTnd(amounts[i]) : "-"}</div>
+              <button type="button" className="iconbtn" onClick={() => setLines(lines.filter((_, j) => j !== i))} disabled={lines.length === 1} aria-label={t("Retirer la ligne {n}", { n: i + 1 })}><Trash2 size={15} /></button>
             </div>
           );
         })}
         <div className="lines-foot">
-          <button type="button" className="btn ghost small" disabled={lines.length >= 50} onClick={() => { setLines([...lines, { itemId: "", quantity: 1, unitPrice: "" }]); setFocusLast(true); }}><Plus size={14} /> Ajouter une ligne</button>
-          <span className="total" data-testid="lines-total">Total : {complete ? fmtTnd(sumAmounts(amounts as string[])) : "-"}</span>
+          <button type="button" className="btn ghost small" disabled={lines.length >= 50} onClick={() => { setLines([...lines, { itemId: "", quantity: 1, unitPrice: "" }]); setFocusLast(true); }}><Plus size={14} /> {t("Ajouter une ligne")}</button>
+          <span className="total" data-testid="lines-total">{t("Total :")} {complete ? fmtTnd(sumAmounts(amounts as string[])) : "-"}</span>
         </div>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>Laissez le prix vide pour appliquer le tarif. Ne mentionnez jamais de diagnostic sur une facture.</p>
+      <p className="small muted" style={{ margin: 0 }}>{t("Laissez le prix vide pour appliquer le tarif. Ne mentionnez jamais de diagnostic sur une facture.")}</p>
     </div>
   );
 }
@@ -177,7 +178,7 @@ function CreateInvoice({ appointment, onClose, onCreated }: { appointment: Appoi
     setBusy(true);
     try {
       const inv = await invoicesApi.create(picked.id, inputs);
-      toast("Brouillon créé. Émettez-le pour lui attribuer un numéro.");
+      toast(t("Brouillon créé. Émettez-le pour lui attribuer un numéro."));
       setCreated(inv.id);
     } catch (e) {
       toast(messageFor(e), true);
@@ -188,25 +189,25 @@ function CreateInvoice({ appointment, onClose, onCreated }: { appointment: Appoi
   if (created) return <InvoiceDetailModal id={created} onClose={onCreated} onChanged={() => undefined} />;
 
   return (
-    <Modal title="Nouvelle facture (brouillon)" wide onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" disabled={!picked || !inputs || busy} onClick={create}>{busy && <span className="spinner" />}Créer le brouillon</button></>}>
+    <Modal title={t("Nouvelle facture (brouillon)")} wide onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>{t("Annuler")}</button><button className="btn" disabled={!picked || !inputs || busy} onClick={create}>{busy && <span className="spinner" />}{t("Créer le brouillon")}</button></>}>
       <div className="form">
         {picked ? (
-          <div className="row"><b>{picked.patient ? fullName(picked.patient) : "Patient"}</b><span className="small muted">{picked.patient?.fileNumber} · {fmtDateTime(picked.start)} · {doctorName(picked.doctor)}</span>{!appointment && <button className="btn ghost small" onClick={() => setPicked(null)}>Changer</button>}</div>
+          <div className="row"><b>{picked.patient ? fullName(picked.patient) : t("Patient")}</b><span className="small muted">{picked.patient?.fileNumber} · {fmtDateTime(picked.start)} · {doctorName(picked.doctor)}</span>{!appointment && <button className="btn ghost small" onClick={() => setPicked(null)}>{t("Changer")}</button>}</div>
         ) : (
           <>
-            <h3>Rendez-vous terminé (60 derniers jours)</h3>
+            <h3>{t("Rendez-vous terminé (60 derniers jours)")}</h3>
             {done.loading && <Loading />}
             {done.error && <ErrorBox error={done.error} />}
             {done.data && (done.data.length ? (
               <div className="pick-list">
                 {[...done.data].sort((a, b) => b.start.localeCompare(a.start)).map((a) => (
-                  <button key={a.id} type="button" onClick={() => setPicked(a)}><b>{a.patient ? `${a.patient.lastName.toUpperCase()} ${a.patient.firstName}` : "Patient"}</b><span className="small muted">{fmtDateTime(a.start)} · {doctorName(a.doctor)}</span></button>
+                  <button key={a.id} type="button" onClick={() => setPicked(a)}><b>{a.patient ? `${a.patient.lastName.toUpperCase()} ${a.patient.firstName}` : t("Patient")}</b><span className="small muted">{fmtDateTime(a.start)} · {doctorName(a.doctor)}</span></button>
                 ))}
               </div>
-            ) : <p className="muted small">Aucun rendez-vous terminé. Marquez d'abord le rendez-vous « Terminé » dans l'agenda.</p>)}
+            ) : <p className="muted small">{t("Aucun rendez-vous terminé. Marquez d'abord le rendez-vous « Terminé » dans l'agenda.")}</p>)}
           </>
         )}
-        {picked && <><h3>Lignes</h3><LinesEditor lines={lines} setLines={setLines} /></>}
+        {picked && <><h3>{t("Lignes")}</h3><LinesEditor lines={lines} setLines={setLines} /></>}
       </div>
     </Modal>
   );
@@ -223,7 +224,7 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
   const [recorded, setRecorded] = useState<string | null>(null);
   const d = inv.data;
   const changed = () => { inv.reload(); onChanged(); };
-  const receiptPreview = (paymentId: string) => ({ path: `/payments/${paymentId}/receipt`, name: "recu.pdf", title: "Reçu de paiement" });
+  const receiptPreview = (paymentId: string) => ({ path: `/payments/${paymentId}/receipt`, name: "recu.pdf", title: t("Reçu de paiement") });
 
   async function run(fn: () => Promise<unknown>, ok: string) {
     setBusy(true);
@@ -248,50 +249,50 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
   }
 
   return (
-    <Modal title={d ? (d.number ? `Facture ${d.number}` : "Facture (brouillon)") : "Facture"} wide onClose={onClose} footer={d && (
+    <Modal title={d ? (d.number ? t("Facture {number}", { number: d.number }) : t("Facture (brouillon)")) : t("Facture")} wide onClose={onClose} footer={d && (
       <>
         <div className="row" style={{ marginRight: "auto" }}>
-          <button className="btn secondary" onClick={() => setPreview({ path: `/invoices/${d.id}/pdf`, name: `${d.number ?? "brouillon"}.pdf`, title: d.number ? `Facture ${d.number}` : "Facture (brouillon)" })}><Eye size={15} /> Aperçu</button>
-          <button className="btn secondary" onClick={() => get(`/invoices/${d.id}/pdf`, `${d.number ?? "brouillon"}.pdf`)}><Download size={15} /> PDF</button>
+          <button className="btn secondary" onClick={() => setPreview({ path: `/invoices/${d.id}/pdf`, name: `${d.number ?? "brouillon"}.pdf`, title: d.number ? t("Facture {number}", { number: d.number }) : t("Facture (brouillon)") })}><Eye size={15} /> {t("Aperçu")}</button>
+          <button className="btn secondary" onClick={() => get(`/invoices/${d.id}/pdf`, `${d.number ?? "brouillon"}.pdf`)}><Download size={15} /> {t("PDF")}</button>
         </div>
-        {d.status === "DRAFT" && <><button className="btn secondary" onClick={() => setAction("lines")}>Modifier les lignes</button><button className="btn secondary" onClick={() => setAction("cancel")}><Trash2 size={15} /> Abandonner</button><button className="btn" onClick={() => setAction("issue")}><Send size={15} /> Émettre</button></>}
-        {d.status === "ISSUED" && isZeroAmount(d.paidTotal) && <button className="btn secondary" onClick={() => setAction("cancel")}><Ban size={15} /> Annuler la facture</button>}
-        {d.status === "ISSUED" && !isZeroAmount(d.balance) && <button className="btn" onClick={() => setAction("pay")}><Wallet size={15} /> Enregistrer un paiement</button>}
+        {d.status === "DRAFT" && <><button className="btn secondary" onClick={() => setAction("lines")}>{t("Modifier les lignes")}</button><button className="btn secondary" onClick={() => setAction("cancel")}><Trash2 size={15} /> {t("Abandonner")}</button><button className="btn" onClick={() => setAction("issue")}><Send size={15} /> {t("Émettre")}</button></>}
+        {d.status === "ISSUED" && isZeroAmount(d.paidTotal) && <button className="btn secondary" onClick={() => setAction("cancel")}><Ban size={15} /> {t("Annuler la facture")}</button>}
+        {d.status === "ISSUED" && !isZeroAmount(d.balance) && <button className="btn" onClick={() => setAction("pay")}><Wallet size={15} /> {t("Enregistrer un paiement")}</button>}
       </>
     )}>
       {inv.loading && !d && <Loading />}
       {inv.error && <ErrorBox error={inv.error} onRetry={inv.reload} />}
       {d && (
         <div className="form">
-          <div className="row">{d.status === "ISSUED" ? <PaymentStateChip state={d.paymentState} /> : <InvoiceChip status={d.status} />}{d.alertFlag && <span className="chip c-warn"><AlertTriangle size={12} /> Alerte de paiement</span>}</div>
+          <div className="row">{d.status === "ISSUED" ? <PaymentStateChip state={d.paymentState} /> : <InvoiceChip status={d.status} />}{d.alertFlag && <span className="chip c-warn"><AlertTriangle size={12} /> {t("Alerte de paiement")}</span>}</div>
           {recorded && d.payments.some((p) => p.id === recorded) && (
             <div className="alert ok" role="status">
               <CheckCircle2 size={16} />
-              <div style={{ flex: 1 }}>Paiement enregistré. Son reçu est disponible.</div>
-              <button className="btn secondary small" onClick={() => setPreview(receiptPreview(recorded))}><Eye size={14} /> Voir le reçu</button>
+              <div style={{ flex: 1 }}>{t("Paiement enregistré. Son reçu est disponible.")}</div>
+              <button className="btn secondary small" onClick={() => setPreview(receiptPreview(recorded))}><Eye size={14} /> {t("Voir le reçu")}</button>
             </div>
           )}
           <KeyValue items={[
-            ["Patient", `${fullName(d.patient)} (${d.patient.fileNumber})`],
-            ["Médecin", d.doctor?.name ? `Dr ${d.doctor.name}` : "-"],
-            ["Soins du", fmtLocalDate(d.serviceDate)],
-            ["Émise le", d.issuedAt ? fmtDate(d.issuedAt) : "-"],
-            ["Total", fmtTnd(d.total)],
-            ["Payé", fmtTnd(d.paidTotal)],
-            ["Solde", <b key="b">{fmtTnd(d.balance)}</b>],
-            ...(d.status === "CANCELLED" ? ([["Annulée", `${d.cancelledAt ? fmtDate(d.cancelledAt) : ""}${d.cancelReason ? ` · ${d.cancelReason}` : ""}`]] as [string, string][]) : []),
+            [t("Patient"), `${fullName(d.patient)} (${d.patient.fileNumber})`],
+            [t("Médecin"), d.doctor?.name ? `Dr ${d.doctor.name}` : "-"],
+            [t("Soins du"), fmtLocalDate(d.serviceDate)],
+            [t("Émise le"), d.issuedAt ? fmtDate(d.issuedAt) : "-"],
+            [t("Total"), fmtTnd(d.total)],
+            [t("Payé"), fmtTnd(d.paidTotal)],
+            [t("Solde"), <b key="b">{fmtTnd(d.balance)}</b>],
+            ...(d.status === "CANCELLED" ? ([[t("Annulée"), `${d.cancelledAt ? fmtDate(d.cancelledAt) : ""}${d.cancelReason ? ` · ${d.cancelReason}` : ""}`]] as [string, string][]) : []),
           ]} />
           <div className="table-wrap" style={{ padding: 0 }}>
             <table className="table">
-              <thead><tr><th>Prestation</th><th className="num">Qté</th><th className="num">Prix unitaire</th><th className="num">Montant</th></tr></thead>
+              <thead><tr><th>{t("Prestation")}</th><th className="num">{t("Qté")}</th><th className="num">{t("Prix unitaire")}</th><th className="num">{t("Montant")}</th></tr></thead>
               <tbody>{d.lines.map((l) => <tr key={l.id}><td>{l.label}</td><td className="num">{l.quantity}</td><td className="num">{fmtTnd(l.unitPrice)}</td><td className="num">{fmtTnd(l.lineTotal)}</td></tr>)}</tbody>
             </table>
           </div>
-          <h3>Paiements</h3>
+          <h3>{t("Paiements")}</h3>
           {d.payments.length ? (
             <div className="table-wrap" style={{ padding: 0 }}>
               <table className="table">
-                <thead><tr><th>Date</th><th>Moyen</th><th>Référence</th><th className="num">Montant</th><th>État</th><th /></tr></thead>
+                <thead><tr><th>{t("Date")}</th><th>{t("Moyen")}</th><th>{t("Référence")}</th><th className="num">{t("Montant")}</th><th>{t("État")}</th><th /></tr></thead>
                 <tbody>
                   {d.payments.map((p) => (
                     <tr key={p.id}>
@@ -299,26 +300,26 @@ export function InvoiceDetailModal({ id, onClose, onChanged }: { id: string; onC
                       <td className="num">{fmtTnd(p.amount, p.currency)}{p.providerAmount && <div className="small muted">{p.providerAmount} {p.providerCurrency}</div>}</td>
                       <td><span className={`chip ${p.status === "VALID" ? "c-ok" : "c-grey"}`}>{PAYMENT_STATUS[p.status]}</span>{p.correction && <div className="small muted">{p.correction.reason}</div>}</td>
                       <td className="cell-actions">
-                        <button className="btn ghost small" onClick={() => setPreview(receiptPreview(p.id))}><Eye size={14} /> Voir le reçu</button>
-                        <button className="btn ghost small" onClick={() => get(`/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button>
+                        <button className="btn ghost small" onClick={() => setPreview(receiptPreview(p.id))}><Eye size={14} /> {t("Voir le reçu")}</button>
+                        <button className="btn ghost small" onClick={() => get(`/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> {t("Reçu")}</button>
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          ) : <p className="small muted" style={{ margin: 0 }}>Aucun paiement.</p>}
-          {d.attempts.length > 0 && <p className="small muted" style={{ margin: 0 }}>Paiements en ligne tentés : {d.attempts.length} ({d.attempts.filter((a) => a.credited).length} crédité{d.attempts.filter((a) => a.credited).length > 1 ? "s" : ""}).</p>}
-          {d.alerts.filter((a) => !a.resolvedAt).map((a) => <div key={a.id} className="alert warn"><AlertTriangle size={16} />{ALERT_TYPE[a.type]} · à traiter par l'administrateur.</div>)}
+          ) : <p className="small muted" style={{ margin: 0 }}>{t("Aucun paiement.")}</p>}
+          {d.attempts.length > 0 && <p className="small muted" style={{ margin: 0 }}>{t("Paiements en ligne tentés :")} {d.attempts.length} ({t(d.attempts.filter((a) => a.credited).length > 1 ? "{n} crédités" : "{n} crédité", { n: d.attempts.filter((a) => a.credited).length })}).</p>}
+          {d.alerts.filter((a) => !a.resolvedAt).map((a) => <div key={a.id} className="alert warn"><AlertTriangle size={16} />{ALERT_TYPE[a.type]} {t("· à traiter par l'administrateur.")}</div>)}
         </div>
       )}
-      {d && action === "issue" && <ConfirmDialog title="Émettre cette facture ?" busy={busy} confirmLabel="Émettre" onCancel={() => setAction(null)} onConfirm={() => run(() => invoicesApi.issue(d.id), "Facture émise. Le patient peut la voir et la régler.")}
-        message={`Elle reçoit son numéro définitif (F-AAAA-NNNNNN) et ne pourra plus être modifiée. Total : ${fmtTnd(d.total)}.`} />}
+      {d && action === "issue" && <ConfirmDialog title={t("Émettre cette facture ?")} busy={busy} confirmLabel={t("Émettre")} onCancel={() => setAction(null)} onConfirm={() => run(() => invoicesApi.issue(d.id), t("Facture émise. Le patient peut la voir et la régler."))}
+        message={t("Elle reçoit son numéro définitif (F-AAAA-NNNNNN) et ne pourra plus être modifiée. Total : {total}.", { total: fmtTnd(d.total) })} />}
       {d && action === "cancel" && (
-        <ConfirmDialog title={d.status === "DRAFT" ? "Abandonner ce brouillon ?" : "Annuler cette facture ?"} danger busy={busy} confirmDisabled={!reason.trim()} confirmLabel="Confirmer" onCancel={() => setAction(null)}
-          onConfirm={() => run(() => invoicesApi.cancel(d.id, reason.trim()), d.status === "DRAFT" ? "Brouillon abandonné." : "Facture annulée (elle garde son numéro).")}
-          message={d.status === "DRAFT" ? "Le brouillon sera abandonné." : "Une facture émise sans paiement peut être annulée ; elle garde son numéro."}>
-          <Field label="Motif (obligatoire)"><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></Field>
+        <ConfirmDialog title={d.status === "DRAFT" ? t("Abandonner ce brouillon ?") : t("Annuler cette facture ?")} danger busy={busy} confirmDisabled={!reason.trim()} confirmLabel={t("Confirmer")} onCancel={() => setAction(null)}
+          onConfirm={() => run(() => invoicesApi.cancel(d.id, reason.trim()), d.status === "DRAFT" ? t("Brouillon abandonné.") : t("Facture annulée (elle garde son numéro)."))}
+          message={d.status === "DRAFT" ? t("Le brouillon sera abandonné.") : t("Une facture émise sans paiement peut être annulée ; elle garde son numéro.")}>
+          <Field label={t("Motif (obligatoire)")}><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></Field>
         </ConfirmDialog>
       )}
       {d && action === "pay" && <PaymentForm inv={d} onClose={() => setAction(null)} onDone={(paymentId) => { setAction(null); setRecorded(paymentId); changed(); }} />}
@@ -338,7 +339,7 @@ function EditLines({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: () =
     setBusy(true);
     try {
       await invoicesApi.replaceLines(inv.id, inputs);
-      toast("Lignes enregistrées.");
+      toast(t("Lignes enregistrées."));
       onDone();
     } catch (e) {
       toast(messageFor(e), true);
@@ -347,7 +348,7 @@ function EditLines({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: () =
     }
   }
   return (
-    <Modal title="Lignes du brouillon" wide onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" onClick={save} disabled={!inputs || busy}>{busy && <span className="spinner" />}Enregistrer</button></>}>
+    <Modal title={t("Lignes du brouillon")} wide onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>{t("Annuler")}</button><button className="btn" onClick={save} disabled={!inputs || busy}>{busy && <span className="spinner" />}{t("Enregistrer")}</button></>}>
       <LinesEditor lines={lines} setLines={setLines} />
     </Modal>
   );
@@ -372,7 +373,7 @@ function PaymentForm({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: ()
     setError(null);
     try {
       const payment = await invoicesApi.pay(inv.id, { method, amount: normalized, reference: reference.trim() || undefined }, key);
-      toast("Paiement enregistré. Le reçu est disponible.");
+      toast(t("Paiement enregistré. Le reçu est disponible."));
       onDone(payment.id);
     } catch (e) {
       setError(e instanceof ApiError && e.fieldErrors.amount ? messageFor(new ApiError(400, "INVALID_AMOUNT", "")) : messageFor(e));
@@ -381,20 +382,20 @@ function PaymentForm({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: ()
     }
   }
   return (
-    <Modal title={`Paiement · ${inv.number}`} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>Annuler</button><button className="btn" disabled={busy || invalid || tooMuch} onClick={save} data-testid="record-payment">{busy && <span className="spinner" />}Enregistrer {normalized ? fmtTnd(normalized) : ""}</button></>}>
+    <Modal title={`Paiement · ${inv.number}`} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>{t("Annuler")}</button><button className="btn" disabled={busy || invalid || tooMuch} onClick={save} data-testid="record-payment">{busy && <span className="spinner" />}{t("Enregistrer")} {normalized ? fmtTnd(normalized) : ""}</button></>}>
       <div className="form">
         {error && <div className="alert bad" role="alert">{error}</div>}
-        <p style={{ margin: 0 }}>{fullName(inv.patient)} · solde <b>{fmtTnd(inv.balance)}</b></p>
+        <p style={{ margin: 0 }}>{fullName(inv.patient)} {t("· solde")} <b>{fmtTnd(inv.balance)}</b></p>
         <div className="form-grid">
-          <Field label="Montant (TND)" error={amount && invalid ? "Montant invalide (3 décimales max.)." : tooMuch ? "Le montant dépasse le solde." : undefined}>
+          <Field label={t("Montant (TND)")} error={amount && invalid ? t("Montant invalide (3 décimales max.).") : tooMuch ? t("Le montant dépasse le solde.") : undefined}>
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
-          <Field label="Moyen de paiement">
+          <Field label={t("Moyen de paiement")}>
             <select value={method} onChange={(e) => setMethod(e.target.value as DeskMethod)}>{(["CASH", "CHEQUE", "CARD_TERMINAL", "BANK_TRANSFER"] as DeskMethod[]).map((m) => <option key={m} value={m}>{PAYMENT_METHOD[m]}</option>)}</select>
           </Field>
         </div>
-        <Field label="N° de chèque / référence du virement (jamais de numéro de carte)"><input value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} /></Field>
-        <p className="small muted" style={{ margin: 0 }}>Un montant inférieur au solde laisse la facture partiellement payée.</p>
+        <Field label={t("N° de chèque / référence du virement (jamais de numéro de carte)")}><input value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} /></Field>
+        <p className="small muted" style={{ margin: 0 }}>{t("Un montant inférieur au solde laisse la facture partiellement payée.")}</p>
       </div>
     </Modal>
   );
@@ -404,17 +405,17 @@ function AlertsReadOnly() {
   const list = useAsync(() => billingAdminApi.alerts(false), []);
   return (
     <div className="card">
-      <div className="card-head"><h2>Alertes de paiement non traitées</h2><span className="small muted">Elles sont traitées par l'administrateur ; elles bloquent les paiements de la facture concernée.</span></div>
+      <div className="card-head"><h2>{t("Alertes de paiement non traitées")}</h2><span className="small muted">{t("Elles sont traitées par l'administrateur ; elles bloquent les paiements de la facture concernée.")}</span></div>
       {list.loading && <Loading />}
       {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
       {list.data && (list.data.length ? (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Date</th><th>Type</th><th>Facture</th><th>Dossier</th></tr></thead>
+            <thead><tr><th>{t("Date")}</th><th>{t("Type")}</th><th>{t("Facture")}</th><th>{t("Dossier")}</th></tr></thead>
             <tbody>{list.data.map((a) => <tr key={a.id}><td className="num">{fmtDateTime(a.createdAt)}</td><td>{ALERT_TYPE[a.type]}</td><td className="num">{a.invoiceNumber ?? "-"}</td><td className="num">{a.patientFileNumber ?? "-"}</td></tr>)}</tbody>
           </table>
         </div>
-      ) : <Empty text="Aucune alerte en cours." />)}
+      ) : <Empty text={t("Aucune alerte en cours.")} />)}
     </div>
   );
 }
@@ -440,15 +441,15 @@ export function BillingExport() {
   }
   return (
     <div className="card pad form" style={{ maxWidth: 620 }}>
-      <h2>Export CSV des données financières</h2>
+      <h2>{t("Export CSV des données financières")}</h2>
       <div className="form-grid">
-        <Field label="Contenu"><select value={type} onChange={(e) => setType(e.target.value as "INVOICES" | "PAYMENTS")}><option value="INVOICES">Factures</option><option value="PAYMENTS">Paiements</option></select></Field>
+        <Field label={t("Contenu")}><select value={type} onChange={(e) => setType(e.target.value as "INVOICES" | "PAYMENTS")}><option value="INVOICES">{t("Factures")}</option><option value="PAYMENTS">{t("Paiements")}</option></select></Field>
         <span />
-        <DateField label="Du" value={from} max={to || undefined} onChange={setFrom} />
-        <DateField label="Au" value={to} min={from || undefined} onChange={setTo} error={tooLong ? "366 jours au maximum." : undefined} />
+        <DateField label={t("Du")} value={from} max={to || undefined} onChange={setFrom} />
+        <DateField label={t("Au")} value={to} min={from || undefined} onChange={setTo} error={tooLong ? t("366 jours au maximum.") : undefined} />
       </div>
-      <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !from || !to || !!tooLong} onClick={run}><Download size={15} /> Télécharger le CSV</button>
-      <p className="small muted" style={{ margin: 0 }}>Fichier UTF-8, séparateur « ; », ouvrable dans un tableur. Chaque export est enregistré.</p>
+      <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !from || !to || !!tooLong} onClick={run}><Download size={15} /> {t("Télécharger le CSV")}</button>
+      <p className="small muted" style={{ margin: 0 }}>{t("Fichier UTF-8, séparateur « ; », ouvrable dans un tableur. Chaque export est enregistré.")}</p>
     </div>
   );
 }

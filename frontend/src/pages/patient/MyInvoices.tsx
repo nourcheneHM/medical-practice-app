@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CreditCard, Download, Eye, Hourglass, Lock } from "lucide-react";
@@ -14,11 +15,11 @@ import type { PatientInvoice } from "../../types/domain";
 import { fmtDate, fmtDateTime, fmtLocalDate, fmtTnd, isZeroAmount } from "../../utils/format";
 
 export function MyInvoices() {
-  useDocumentTitle("Mes factures");
+  useDocumentTitle(t("Mes factures"));
   const list = useAsync(() => myInvoicesApi.list(), []);
   return (
     <div className="pub-main">
-      <div className="page-head"><div><h1>Mes factures</h1><div className="sub">Vos factures émises, vos reçus et le paiement en ligne. Les montants sont en dinars (TND).</div></div></div>
+      <div className="page-head"><div><h1>{t("Mes factures")}</h1><div className="sub">{t("Vos factures émises, vos reçus et le paiement en ligne. Les montants sont en dinars (TND).")}</div></div></div>
       {list.loading && <Loading />}
       {list.error && <PatientError error={list.error} onRetry={list.reload} />}
       {list.data && (
@@ -26,7 +27,7 @@ export function MyInvoices() {
           {list.data.length ? (
             <div className="table-wrap">
               <table className="table">
-                <thead><tr><th>Numéro</th><th>Date des soins</th><th>Total</th><th>Reste à payer</th><th>État</th><th /></tr></thead>
+                <thead><tr><th>{t("Numéro")}</th><th>{t("Date des soins")}</th><th>{t("Total")}</th><th>{t("Reste à payer")}</th><th>{t("État")}</th><th /></tr></thead>
                 <tbody>
                   {list.data.map((i) => (
                     <tr key={i.id}>
@@ -34,17 +35,17 @@ export function MyInvoices() {
                       <td>{fmtLocalDate(i.serviceDate)}</td>
                       <td className="num">{fmtTnd(i.total)}</td>
                       <td className="num">{i.status === "CANCELLED" ? "-" : fmtTnd(i.balance)}</td>
-                      <td>{i.status === "ISSUED" ? <PaymentStateChip state={i.paymentState} /> : <InvoiceChip status={i.status} />}{i.paymentInProgress && <div className="small muted" style={{ marginTop: 3 }}>Paiement en ligne non terminé</div>}</td>
-                      <td style={{ textAlign: "right" }}><Link className="btn ghost small" to={`/patient/invoices/${i.id}`}>Voir</Link></td>
+                      <td>{i.status === "ISSUED" ? <PaymentStateChip state={i.paymentState} /> : <InvoiceChip status={i.status} />}{i.paymentInProgress && <div className="small muted" style={{ marginTop: 3 }}>{t("Paiement en ligne non terminé")}</div>}</td>
+                      <td style={{ textAlign: "right" }}><Link className="btn ghost small" to={`/patient/invoices/${i.id}`}>{t("Voir")}</Link></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          ) : <Empty text="Aucune facture." />}
+          ) : <Empty text={t("Aucune facture.")} />}
         </div>
       )}
-      <p className="small muted" style={{ marginTop: 12 }}><Lock size={12} /> Le paiement en ligne est traité par Stripe (mode test). Le cabinet ne voit et ne conserve jamais votre numéro de carte.</p>
+      <p className="small muted" style={{ marginTop: 12 }}><Lock size={12} /> {t("Le paiement en ligne est traité par Stripe (mode test). Le cabinet ne voit et ne conserve jamais votre numéro de carte.")}</p>
     </div>
   );
 }
@@ -69,7 +70,7 @@ export function MyInvoice() {
   const toast = useToast();
   const checkout = params.get("checkout");
   const inv = useAsync(() => myInvoicesApi.get(id), [id]);
-  useDocumentTitle(inv.data ? `Facture ${inv.data.number}` : "Facture");
+  useDocumentTitle(inv.data ? t("Facture {number}", { number: inv.data.number }) : t("Facture"));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ path: string; name: string; title: string } | null>(null);
@@ -103,12 +104,12 @@ export function MyInvoice() {
   useEffect(() => {
     if (checkout !== "cancel" || cancelShown.current) return;
     cancelShown.current = true;
-    toast("Paiement abandonné : rien n'a été débité.");
+    toast(t("Paiement abandonné : rien n'a été débité."));
     setParams({}, { replace: true });
   }, [checkout, toast, setParams]);
   useEffect(() => {
     if (!d || checkout !== "success" || verifying) return;
-    if (d.status === "PAID" || (d.status === "ISSUED" && !underReview)) toast("Paiement reçu. Merci !");
+    if (d.status === "PAID" || (d.status === "ISSUED" && !underReview)) toast(t("Paiement reçu. Merci !"));
     setParams({}, { replace: true });
   }, [d, checkout, verifying, underReview, toast, setParams]);
 
@@ -134,56 +135,56 @@ export function MyInvoice() {
 
   return (
     <div className="pub-main" style={{ maxWidth: 900 }}>
-      <Link to="/patient/invoices" className="small"><ArrowLeft size={14} /> Mes factures</Link>
+      <Link to="/patient/invoices" className="small"><ArrowLeft size={14} /> {t("Mes factures")}</Link>
       {inv.loading && !d && <Loading />}
       {inv.error && <div style={{ marginTop: 12 }}><PatientError error={inv.error} onRetry={inv.reload} /></div>}
       {d && (
         <div className="card" style={{ marginTop: 12 }}>
           <div className="card-head">
-            <h2>Facture {d.number}</h2>
+            <h2>{t("Facture")} {d.number}</h2>
             {d.status === "ISSUED" ? <PaymentStateChip state={d.paymentState} /> : <InvoiceChip status={d.status} />}
             <div className="spacer" />
-            <button className="btn secondary small" onClick={() => setPreview({ path: `/patients/me/invoices/${d.id}/pdf`, name: `${d.number}.pdf`, title: `Facture ${d.number}` })}><Eye size={14} /> Aperçu</button>
-            <button className="btn secondary small" onClick={() => get(`/patients/me/invoices/${d.id}/pdf`, `${d.number}.pdf`)}><Download size={14} /> PDF</button>
+            <button className="btn secondary small" onClick={() => setPreview({ path: `/patients/me/invoices/${d.id}/pdf`, name: `${d.number}.pdf`, title: t("Facture {number}", { number: d.number }) })}><Eye size={14} /> {t("Aperçu")}</button>
+            <button className="btn secondary small" onClick={() => get(`/patients/me/invoices/${d.id}/pdf`, `${d.number}.pdf`)}><Download size={14} /> {t("PDF")}</button>
           </div>
           <div className="pad form" style={{ paddingTop: 0 }}>
-            {polling && <div className="alert info"><Hourglass size={16} />Paiement en cours de vérification… Cette page se met à jour automatiquement.</div>}
+            {polling && <div className="alert info"><Hourglass size={16} />{t("Paiement en cours de vérification… Cette page se met à jour automatiquement.")}</div>}
             {verifying && !polling && (
               <div className="alert info">
                 <Hourglass size={16} />
-                <div style={{ flex: 1 }}>La confirmation du paiement prend plus de temps que prévu. Elle apparaîtra ici dès sa réception.</div>
-                <button className="btn secondary small" onClick={reload} disabled={loading}>Actualiser</button>
+                <div style={{ flex: 1 }}>{t("La confirmation du paiement prend plus de temps que prévu. Elle apparaîtra ici dès sa réception.")}</div>
+                <button className="btn secondary small" onClick={reload} disabled={loading}>{t("Actualiser")}</button>
               </div>
             )}
-            {!verifying && d.paymentInProgress && d.onlinePaymentAvailable && <div className="alert info">Un paiement en ligne a été commencé : vous pouvez le reprendre. Si vous venez de payer, la confirmation peut prendre quelques instants.</div>}
+            {!verifying && d.paymentInProgress && d.onlinePaymentAvailable && <div className="alert info">{t("Un paiement en ligne a été commencé : vous pouvez le reprendre. Si vous venez de payer, la confirmation peut prendre quelques instants.")}</div>}
             {error && <div className="alert bad" role="alert">{error}</div>}
             <KeyValue items={[
-              ["Médecin", d.doctorName],
-              ["Date des soins", fmtLocalDate(d.serviceDate)],
-              ["Émise le", fmtDate(d.issuedAt)],
-              ["Total", fmtTnd(d.total)],
-              ["Déjà payé", fmtTnd(d.paidTotal)],
-              ["Reste à payer", <b key="b">{fmtTnd(d.balance)}</b>],
+              [t("Médecin"), d.doctorName],
+              [t("Date des soins"), fmtLocalDate(d.serviceDate)],
+              [t("Émise le"), fmtDate(d.issuedAt)],
+              [t("Total"), fmtTnd(d.total)],
+              [t("Déjà payé"), fmtTnd(d.paidTotal)],
+              [t("Reste à payer"), <b key="b">{fmtTnd(d.balance)}</b>],
             ]} />
-            {d.status === "CANCELLED" && <div className="alert warn">Cette facture a été annulée{d.cancelledAt ? ` le ${fmtDate(d.cancelledAt)}` : ""}.</div>}
+            {d.status === "CANCELLED" && <div className="alert warn">{t("Cette facture a été annulée")}{d.cancelledAt ? t(" le {date}", { date: fmtDate(d.cancelledAt) }) : ""}.</div>}
             {d.status === "ISSUED" && !isZeroAmount(d.balance) && (
               verifying ? null : d.onlinePaymentAvailable ? (
-                <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => pay(d)} disabled={busy}>{busy ? <span className="spinner" /> : <CreditCard size={16} />} {d.paymentInProgress ? "Reprendre le paiement en ligne" : "Payer en ligne"} {fmtTnd(d.balance)}</button>
+                <button className="btn" style={{ alignSelf: "flex-start" }} onClick={() => pay(d)} disabled={busy}>{busy ? <span className="spinner" /> : <CreditCard size={16} />} {d.paymentInProgress ? t("Reprendre le paiement en ligne") : t("Payer en ligne")} {fmtTnd(d.balance)}</button>
               ) : d.onlinePaymentUnavailableReason ? (
-                <div className="alert info">{UNAVAILABLE[d.onlinePaymentUnavailableReason]}</div>
+                <div className="alert info">{t(UNAVAILABLE[d.onlinePaymentUnavailableReason])}</div>
               ) : null
             )}
             <div className="table-wrap" style={{ padding: 0 }}>
               <table className="table">
-                <thead><tr><th>Prestation</th><th className="num">Qté</th><th className="num">Prix unitaire</th><th className="num">Montant</th></tr></thead>
+                <thead><tr><th>{t("Prestation")}</th><th className="num">{t("Qté")}</th><th className="num">{t("Prix unitaire")}</th><th className="num">{t("Montant")}</th></tr></thead>
                 <tbody>{d.lines.map((l) => <tr key={l.id}><td>{l.label}</td><td className="num">{l.quantity}</td><td className="num">{fmtTnd(l.unitPrice)}</td><td className="num">{fmtTnd(l.lineTotal)}</td></tr>)}</tbody>
               </table>
             </div>
-            <h3>Paiements</h3>
+            <h3>{t("Paiements")}</h3>
             {d.payments.length ? (
               <div className="table-wrap" style={{ padding: 0 }}>
                 <table className="table">
-                  <thead><tr><th>Date</th><th>Moyen</th><th className="num">Montant</th><th>État</th><th /></tr></thead>
+                  <thead><tr><th>{t("Date")}</th><th>{t("Moyen")}</th><th className="num">{t("Montant")}</th><th>{t("État")}</th><th /></tr></thead>
                   <tbody>
                     {d.payments.map((p) => (
                       <tr key={p.id}>
@@ -193,8 +194,8 @@ export function MyInvoice() {
                         <td><span className={`chip ${p.status === "VALID" ? "c-ok" : "c-grey"}`}>{PAYMENT_STATUS[p.status]}</span></td>
                         <td className="cell-actions">{p.status === "VALID" && (
                           <>
-                            <button className="btn ghost small" onClick={() => setPreview({ path: `/patients/me/payments/${p.id}/receipt`, name: "recu.pdf", title: "Reçu de paiement" })}><Eye size={14} /> Voir le reçu</button>
-                            <button className="btn ghost small" onClick={() => get(`/patients/me/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> Reçu</button>
+                            <button className="btn ghost small" onClick={() => setPreview({ path: `/patients/me/payments/${p.id}/receipt`, name: "recu.pdf", title: t("Reçu de paiement") })}><Eye size={14} /> {t("Voir le reçu")}</button>
+                            <button className="btn ghost small" onClick={() => get(`/patients/me/payments/${p.id}/receipt`, "recu.pdf")}><Download size={14} /> {t("Reçu")}</button>
                           </>
                         )}</td>
                       </tr>
@@ -202,8 +203,8 @@ export function MyInvoice() {
                   </tbody>
                 </table>
               </div>
-            ) : <p className="muted small" style={{ margin: 0 }}>Aucun paiement pour le moment.</p>}
-            <p className="small muted" style={{ margin: 0 }}>La page de paiement Stripe affiche le même nombre en dollars (USD) : c'est une démonstration en mode test.</p>
+            ) : <p className="muted small" style={{ margin: 0 }}>{t("Aucun paiement pour le moment.")}</p>}
+            <p className="small muted" style={{ margin: 0 }}>{t("La page de paiement Stripe affiche le même nombre en dollars (USD) : c'est une démonstration en mode test.")}</p>
           </div>
         </div>
       )}

@@ -16,6 +16,7 @@ import { InvoiceDetailModal } from "./Invoices";
 import { ConsultationsTab, DocumentsTab, HistoryTab, PrescriptionsTab } from "./MedicalTabs";
 import type { Appointment, PatientSecretaryView, PatientView } from "../../types/domain";
 import { addDays, age, doctorName, fmtDate, fmtDay, fmtLocalDate, fmtTime, fmtTnd, toInstantParam, todayKey } from "../../utils/format";
+import { t } from "../../i18n";
 
 type Tab = "overview" | "appointments" | "invoices" | "history" | "consultations" | "prescriptions" | "documents";
 
@@ -26,12 +27,12 @@ export function PatientDetail() {
   const isSecretary = user?.role === "SECRETARY";
   const patient = useAsync(() => patientsApi.get(id), [id]);
   const p = patient.data;
-  useDocumentTitle(p ? `${p.lastName.toUpperCase()} ${p.firstName}` : "Patient");
+  useDocumentTitle(p ? `${p.lastName.toUpperCase()} ${p.firstName}` : t("Patient"));
   const [tab, setTab] = useState<Tab>("overview");
 
   // Menus by role (G-25): medical tabs for doctors only; invoices for the secretary only.
   const tabs: [Tab, string][] = [
-    ["overview", isSecretary ? "Coordonnées" : "Identité"],
+    ["overview", isSecretary ? t("Coordonnées") : t("Identité")],
     ["appointments", "Rendez-vous"],
     ...(isSecretary ? ([["invoices", "Factures"]] as [Tab, string][]) : []),
     ...(isDoctor ? ([["history", "Antécédents"], ["consultations", "Consultations"], ["prescriptions", "Ordonnances"], ["documents", "Documents"]] as [Tab, string][]) : []),
@@ -39,7 +40,7 @@ export function PatientDetail() {
 
   return (
     <div>
-      <Link to="/app/patients" className="small"><ArrowLeft size={14} /> Patients</Link>
+      <Link to="/app/patients" className="small"><ArrowLeft size={14} /> {t("Patients")}</Link>
       {patient.loading && !p && <Loading />}
       {patient.error && <div style={{ marginTop: 12 }}><ErrorBox error={patient.error} /></div>}
       {p && (
@@ -49,12 +50,12 @@ export function PatientDetail() {
               <Avatar first={p.firstName} last={p.lastName} large />
               <div>
                 <h1>{p.lastName.toUpperCase()} {p.firstName}</h1>
-                <div className="sub">{p.fileNumber} · né(e) le {fmtLocalDate(p.birthDate)} ({age(p.birthDate)} ans){p.active === false && <> · <span className="chip c-grey">Archivé</span></>}</div>
+                <div className="sub">{p.fileNumber} {t("· né(e) le")} {fmtLocalDate(p.birthDate)} {t("({n} ans)", { n: age(p.birthDate) })}{p.active === false && <> · <span className="chip c-grey">{t("Archivé")}</span></>}</div>
               </div>
             </div>
           </div>
           <div className="underline-tabs" role="tablist">
-            {tabs.map(([k, v]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{v}</button>)}
+            {tabs.map(([k, v]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t(v)}</button>)}
           </div>
           {tab === "overview" && <Overview p={p} onChanged={patient.reload} />}
           {tab === "appointments" && <PatientAppointments p={p} />}
@@ -81,7 +82,7 @@ function Overview({ p, onChanged }: { p: PatientView; onChanged: () => void }) {
     setBusy(true);
     try {
       await patientsApi.setActive(p.id, !p.active);
-      toast(p.active ? "Dossier archivé." : "Dossier restauré.");
+      toast(p.active ? t("Dossier archivé.") : t("Dossier restauré."));
       onChanged();
     } catch (e) {
       toast(messageFor(e), true);
@@ -94,8 +95,8 @@ function Overview({ p, onChanged }: { p: PatientView; onChanged: () => void }) {
   if (!isSecretary) {
     return (
       <div className="card pad">
-        <KeyValue items={[["Nom", `${p.firstName} ${p.lastName}`], ["N° de dossier", p.fileNumber], ["Date de naissance", fmtLocalDate(p.birthDate)]]} />
-        <p className="small muted" style={{ marginTop: 12, marginBottom: 0 }}>Les coordonnées sont gérées par le secrétariat.</p>
+        <KeyValue items={[[t("Nom"), `${p.firstName} ${p.lastName}`], [t("N° de dossier"), p.fileNumber], [t("Date de naissance"), fmtLocalDate(p.birthDate)]]} />
+        <p className="small muted" style={{ marginTop: 12, marginBottom: 0 }}>{t("Les coordonnées sont gérées par le secrétariat.")}</p>
       </div>
     );
   }
@@ -103,26 +104,26 @@ function Overview({ p, onChanged }: { p: PatientView; onChanged: () => void }) {
   return (
     <div className="grid cols-2" style={{ alignItems: "start" }}>
       <div className="card">
-        <div className="card-head"><h2>Coordonnées</h2><div className="spacer" /><button className="btn secondary small" onClick={() => setEditing(true)}><Pencil size={14} /> Modifier</button></div>
+        <div className="card-head"><h2>{t("Coordonnées")}</h2><div className="spacer" /><button className="btn secondary small" onClick={() => setEditing(true)}><Pencil size={14} /> {t("Modifier")}</button></div>
         <div className="pad" style={{ paddingTop: 0 }}>
           <KeyValue items={[
-            ["Téléphone de contact", s.phone ?? "-"],
+            [t("Téléphone de contact"), s.phone ?? "-"],
             ["E-mail", s.email ?? "-"],
-            ["Adresse", [s.addressLine, [s.postalCode, s.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "-"],
-            ["Compte en ligne", s.linked ? "Oui" : "Non"],
-            ["Créé le", s.createdAt ? fmtDate(s.createdAt) : "-"],
-            ["Modifié le", s.updatedAt ? fmtDate(s.updatedAt) : "-"],
+            [t("Adresse"), [s.addressLine, [s.postalCode, s.city].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "-"],
+            [t("Compte en ligne"), s.linked ? t("Oui") : t("Non")],
+            [t("Créé le"), s.createdAt ? fmtDate(s.createdAt) : "-"],
+            [t("Modifié le"), s.updatedAt ? fmtDate(s.updatedAt) : "-"],
           ]} />
         </div>
       </div>
       <div className="card pad form">
-        <h2>Archivage</h2>
-        <p className="muted small" style={{ margin: 0 }}>Un dossier n'est jamais supprimé. Archivé, il n'apparaît plus dans les recherches et n'est plus accessible aux médecins.</p>
-        <button className="btn secondary" style={{ alignSelf: "flex-start" }} onClick={() => setArchiving(true)}>{s.active ? <><Archive size={15} /> Archiver</> : <><ArchiveRestore size={15} /> Restaurer</>}</button>
+        <h2>{t("Archivage")}</h2>
+        <p className="muted small" style={{ margin: 0 }}>{t("Un dossier n'est jamais supprimé. Archivé, il n'apparaît plus dans les recherches et n'est plus accessible aux médecins.")}</p>
+        <button className="btn secondary" style={{ alignSelf: "flex-start" }} onClick={() => setArchiving(true)}>{s.active ? <><Archive size={15} /> {t("Archiver")}</> : <><ArchiveRestore size={15} /> {t("Restaurer")}</>}</button>
       </div>
       {editing && <PatientForm patient={s} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); onChanged(); }} />}
-      {archiving && <ConfirmDialog title={s.active ? "Archiver ce dossier ?" : "Restaurer ce dossier ?"} busy={busy} confirmLabel={s.active ? "Archiver" : "Restaurer"} onCancel={() => setArchiving(false)} onConfirm={toggleActive}
-        message={s.active ? "Le dossier restera consultable dans « Archivés » et pourra être restauré." : "Le dossier redeviendra actif."} />}
+      {archiving && <ConfirmDialog title={s.active ? t("Archiver ce dossier ?") : t("Restaurer ce dossier ?")} busy={busy} confirmLabel={s.active ? t("Archiver") : t("Restaurer")} onCancel={() => setArchiving(false)} onConfirm={toggleActive}
+        message={s.active ? t("Le dossier restera consultable dans « Archivés » et pourra être restauré.") : t("Le dossier redeviendra actif.")} />}
     </div>
   );
 }
@@ -138,18 +139,18 @@ function PatientAppointments({ p }: { p: PatientView }) {
   return (
     <div className="card">
       <div className="card-head">
-        <button className="iconbtn" onClick={() => setStart(addDays(start, -62))} aria-label="Période précédente"><ChevronLeft size={16} /></button>
+        <button className="iconbtn" onClick={() => setStart(addDays(start, -62))} aria-label={t("Période précédente")}><ChevronLeft size={16} /></button>
         <b className="small">{fmtLocalDate(start)} – {fmtLocalDate(addDays(end, -1))}</b>
-        <button className="iconbtn" onClick={() => setStart(addDays(start, 62))} aria-label="Période suivante"><ChevronRight size={16} /></button>
+        <button className="iconbtn" onClick={() => setStart(addDays(start, 62))} aria-label={t("Période suivante")}><ChevronRight size={16} /></button>
         <div className="spacer" />
-        {p.active !== false && <button className="btn small" onClick={() => setBooking(true)}><CalendarPlus size={14} /> Nouveau rendez-vous</button>}
+        {p.active !== false && <button className="btn small" onClick={() => setBooking(true)}><CalendarPlus size={14} /> {t("Nouveau rendez-vous")}</button>}
       </div>
       {list.loading && <Loading />}
       {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
       {list.data && (items.length ? (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Date</th><th>Heure</th><th>Médecin</th><th>Statut</th></tr></thead>
+            <thead><tr><th>{t("Date")}</th><th>{t("Heure")}</th><th>{t("Médecin")}</th><th>{t("Statut")}</th></tr></thead>
             <tbody>
               {items.map((a) => (
                 <tr key={a.id} className="clickable" onClick={() => setOpen(a)}>
@@ -159,7 +160,7 @@ function PatientAppointments({ p }: { p: PatientView }) {
             </tbody>
           </table>
         </div>
-      ) : <Empty text="Aucun rendez-vous sur cette période." />)}
+      ) : <Empty text={t("Aucun rendez-vous sur cette période.")} />)}
       {open && <AppointmentModal a={open} onClose={() => setOpen(null)} onChanged={list.reload} />}
       {booking && <BookForPatient patient={p} onClose={() => setBooking(false)} onBooked={() => { setBooking(false); list.reload(); }} />}
     </div>
@@ -176,11 +177,11 @@ function PatientInvoices({ patientId }: { patientId: string }) {
       {list.data && (list.data.content.length ? (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>Numéro</th><th>Soins du</th><th className="num">Total</th><th className="num">Solde</th><th>État</th></tr></thead>
+            <thead><tr><th>{t("Numéro")}</th><th>{t("Soins du")}</th><th className="num">{t("Total")}</th><th className="num">{t("Solde")}</th><th>{t("État")}</th></tr></thead>
             <tbody>
               {list.data.content.map((i) => (
                 <tr key={i.id} className="clickable" onClick={() => setOpen(i.id)}>
-                  <td className="strong num">{i.number ?? <span className="muted">Brouillon</span>}</td><td>{fmtLocalDate(i.serviceDate)}</td>
+                  <td className="strong num">{i.number ?? <span className="muted">{t("Brouillon")}</span>}</td><td>{fmtLocalDate(i.serviceDate)}</td>
                   <td className="num">{fmtTnd(i.total)}</td><td className="num">{fmtTnd(i.balance)}</td>
                   <td>{i.status === "ISSUED" ? <PaymentStateChip state={i.paymentState} /> : <InvoiceChip status={i.status} />}</td>
                 </tr>
@@ -188,7 +189,7 @@ function PatientInvoices({ patientId }: { patientId: string }) {
             </tbody>
           </table>
         </div>
-      ) : <Empty text="Aucune facture. Une facture se crée depuis un rendez-vous terminé." />)}
+      ) : <Empty text={t("Aucune facture. Une facture se crée depuis un rendez-vous terminé.")} />)}
       {list.data && <Pager {...list.data} onPage={list.setPage} />}
       {open && <InvoiceDetailModal id={open} onClose={() => setOpen(null)} onChanged={list.reload} />}
     </div>

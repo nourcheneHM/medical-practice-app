@@ -1,3 +1,4 @@
+import { getLocale, t } from "../i18n";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { addDays, isoWeekday, todayKey } from "../utils/format";
@@ -10,8 +11,11 @@ import { addDays, isoWeekday, todayKey } from "../utils/format";
  * the arithmetic works on YYYY-MM-DD keys at noon UTC, like utils/format.
  */
 
-const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-const WEEKDAYS = [["lun.", "lundi"], ["mar.", "mardi"], ["mer.", "mercredi"], ["jeu.", "jeudi"], ["ven.", "vendredi"], ["sam.", "samedi"], ["dim.", "dimanche"]];
+/** Month names in the interface language (French: « janvier »…). */
+const monthNames = () => Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(getLocale(), { month: "long", timeZone: "UTC" }).format(Date.UTC(2024, i, 15)));
+/** [short, long] weekday names, Monday first (French: « lun. », « lundi »). 1 January 2024 was a Monday. */
+const weekdayNames = () => Array.from({ length: 7 }, (_, i) => (["short", "long"] as const).map((weekday) =>
+  new Intl.DateTimeFormat(getLocale(), { weekday, timeZone: "UTC" }).format(Date.UTC(2024, 0, 1 + i))));
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
@@ -42,7 +46,7 @@ export function formatFrDate(key: string): string {
 /** Long French label of a date key, e.g. "lundi 2 avril 1990" (for screen readers and messages). */
 export function longFrDate(key: string): string {
   const [y, m, d] = key.split("-").map(Number);
-  return `${WEEKDAYS[isoWeekday(key) - 1][1]} ${d} ${MONTHS[m - 1]} ${y}`;
+  return new Intl.DateTimeFormat(getLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(Date.UTC(y, m - 1, d));
 }
 
 /** The 6 × 7 days shown for a month, Monday first (days of the neighbouring months included). */
@@ -85,9 +89,9 @@ export function DateField({ label, value, onChange, min, max, error, hint, birth
   const parsed = parseFrDate(text);
   const outOfRange = !!parsed && ((min && parsed < min) || (max && parsed > max));
   const ownError = !text ? undefined
-    : text.length === 10 && !parsed ? "Cette date n'existe pas."
-      : outOfRange ? (min && parsed! < min ? `La date doit être au plus tôt le ${formatFrDate(min)}.` : `La date doit être au plus tard le ${formatFrDate(max!)}.`)
-        : touched && text.length < 10 ? "Format attendu : jj/mm/aaaa."
+    : text.length === 10 && !parsed ? t("Cette date n'existe pas.")
+      : outOfRange ? (min && parsed! < min ? t("La date doit être au plus tôt le {date}.", { date: formatFrDate(min) }) : t("La date doit être au plus tard le {date}.", { date: formatFrDate(max!) }))
+        : touched && text.length < 10 ? t("Format attendu : jj/mm/aaaa.")
           : undefined;
   const shownError = error ?? ownError;
 
@@ -119,14 +123,14 @@ export function DateField({ label, value, onChange, min, max, error, hint, birth
       <label htmlFor={id}>{label}</label>
       {hint && <span className="hint" id={`${id}-hint`}>{hint}</span>}
       <div className="date-input">
-        <input ref={inputRef} id={id} inputMode="numeric" autoComplete={birth ? "bday" : "off"} placeholder="jj/mm/aaaa" maxLength={10}
+        <input ref={inputRef} id={id} inputMode="numeric" autoComplete={birth ? "bday" : "off"} placeholder={t("jj/mm/aaaa")} maxLength={10}
           value={text} onChange={(e) => type(e.target.value)} onBlur={() => setTouched(true)}
           onKeyDown={(e) => { if (e.altKey && e.key === "ArrowDown") { e.preventDefault(); setOpen(true); } }}
           aria-invalid={!!shownError} aria-describedby={described} data-testid={testId} />
         <button type="button" className="date-btn" onClick={() => setOpen((o) => !o)} aria-haspopup="dialog" aria-expanded={open}
-          aria-label={`Choisir dans le calendrier : ${label}`} title="Ouvrir le calendrier"><CalendarDays size={16} /></button>
+          aria-label={t("Choisir dans le calendrier : {label}", { label })} title={t("Ouvrir le calendrier")}><CalendarDays size={16} /></button>
       </div>
-      <span className="sr-only" id={`${id}-fmt`}>Format jj/mm/aaaa. Alt + flèche bas ouvre le calendrier.</span>
+      <span className="sr-only" id={`${id}-fmt`}>{t("Format jj/mm/aaaa. Alt + flèche bas ouvre le calendrier.")}</span>
       {shownError && <span className="error-text" id={`${id}-err`}>{shownError}</span>}
       {open && (
         <Calendar label={label} selected={parsed && !outOfRange ? parsed : ""} min={min} max={max} birth={birth}
@@ -175,17 +179,17 @@ function Calendar({ label, selected, min, max, birth, onPick, onClose }: {
     <div className="calendar" role="dialog" aria-modal="false" aria-label={`Calendrier : ${label}`}
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
       <div className="calendar-head">
-        <button type="button" className="iconbtn" onClick={() => go(shiftMonth(focus, -1))} aria-label="Mois précédent"><ChevronLeft size={16} /></button>
-        <select value={m} onChange={(e) => go(`${y}-${pad(Number(e.target.value))}-${pad(Math.min(Number(focus.slice(8)), daysIn(y, Number(e.target.value))))}`)} aria-label="Mois">
-          {MONTHS.map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
+        <button type="button" className="iconbtn" onClick={() => go(shiftMonth(focus, -1))} aria-label={t("Mois précédent")}><ChevronLeft size={16} /></button>
+        <select value={m} onChange={(e) => go(`${y}-${pad(Number(e.target.value))}-${pad(Math.min(Number(focus.slice(8)), daysIn(y, Number(e.target.value))))}`)} aria-label={t("Mois")}>
+          {monthNames().map((name, i) => <option key={name} value={i + 1}>{name}</option>)}
         </select>
-        <select value={y} onChange={(e) => go(`${e.target.value}-${pad(m)}-${pad(Math.min(Number(focus.slice(8)), daysIn(Number(e.target.value), m)))}`)} aria-label="Année">
+        <select value={y} onChange={(e) => go(`${e.target.value}-${pad(m)}-${pad(Math.min(Number(focus.slice(8)), daysIn(Number(e.target.value), m)))}`)} aria-label={t("Année")}>
           {years.map((yr) => <option key={yr} value={yr}>{yr}</option>)}
         </select>
-        <button type="button" className="iconbtn" onClick={() => go(shiftMonth(focus, 1))} aria-label="Mois suivant"><ChevronRight size={16} /></button>
+        <button type="button" className="iconbtn" onClick={() => go(shiftMonth(focus, 1))} aria-label={t("Mois suivant")}><ChevronRight size={16} /></button>
       </div>
-      <table className="calendar-grid" role="grid" aria-label={`${MONTHS[m - 1]} ${y}`} ref={gridRef} onKeyDown={onKey}>
-        <thead><tr>{WEEKDAYS.map(([short, long]) => <th key={short} scope="col" abbr={long}>{short}</th>)}</tr></thead>
+      <table className="calendar-grid" role="grid" aria-label={`${monthNames()[m - 1]} ${y}`} ref={gridRef} onKeyDown={onKey}>
+        <thead><tr>{weekdayNames().map(([short, long]) => <th key={short} scope="col" abbr={long}>{short}</th>)}</tr></thead>
         <tbody>
           {Array.from({ length: 6 }, (_, w) => (
             <tr key={w}>
@@ -206,8 +210,8 @@ function Calendar({ label, selected, min, max, birth, onPick, onClose }: {
         </tbody>
       </table>
       <div className="calendar-foot">
-        <button type="button" className="btn ghost small" onClick={() => onPick(today)} disabled={disabled(today)}>Aujourd'hui</button>
-        <button type="button" className="btn secondary small" onClick={onClose}>Fermer</button>
+        <button type="button" className="btn ghost small" onClick={() => onPick(today)} disabled={disabled(today)}>{t("Aujourd'hui")}</button>
+        <button type="button" className="btn secondary small" onClick={onClose}>{t("Fermer")}</button>
       </div>
     </div>
   );
@@ -242,11 +246,11 @@ export function TimeField({ label, value, onChange, step = 1, hideLabel = false 
     setText(value.slice(0, 5));
   }, [value]);
   const valid = parseTime(text, step);
-  const err = text && touched && !valid ? (step > 1 && /^\d{2}:\d{2}$/.test(text) ? `Minutes par pas de ${step}.` : "Heure attendue : hh:mm.") : undefined;
+  const err = text && touched && !valid ? (step > 1 && /^\d{2}:\d{2}$/.test(text) ? t("Minutes par pas de {step}.", { step }) : t("Heure attendue : hh:mm.")) : undefined;
   return (
     <div className="field time-field">
       <label htmlFor={id} className={hideLabel ? "sr-only" : undefined}>{label}</label>
-      <input id={id} inputMode="numeric" placeholder="hh:mm" maxLength={5} value={text} aria-invalid={!!err} aria-describedby={err ? `${id}-err` : undefined}
+      <input id={id} inputMode="numeric" placeholder={t("hh:mm")} maxLength={5} value={text} aria-invalid={!!err} aria-describedby={err ? `${id}-err` : undefined}
         onChange={(e) => { const t = maskTime(e.target.value); setText(t); const v = parseTime(t, step); if (v) { emitted.current = v; onChange(v); } }}
         onBlur={() => setTouched(true)} />
       {err && <span className="error-text" id={`${id}-err`}>{err}</span>}

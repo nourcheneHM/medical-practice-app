@@ -12,11 +12,12 @@ import { AppointmentModal } from "../../components/staff/AppointmentModal";
 import { DateField, TimeField } from "../../components/DateField";
 import type { Appointment, WorkingInterval } from "../../types/domain";
 import { addDays, doctorName, fmtDateTime, fmtDay, fmtTime, fullName, toInstantParam, todayKey } from "../../utils/format";
+import { t } from "../../i18n";
 
 const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
 
 export function Availability() {
-  useDocumentTitle("Horaires et absences");
+  useDocumentTitle(t("Horaires et absences"));
   const { user } = useAuth();
   const isSecretary = user?.role === "SECRETARY";
   const doctors = useAsync(() => (isSecretary ? doctorsApi.list() : Promise.resolve([])), [isSecretary]);
@@ -28,9 +29,9 @@ export function Availability() {
 
   return (
     <div>
-      <PageHeader title="Horaires et absences" sub="Les patients ne voient que des créneaux libres dans ces horaires, hors absences. Modifier les horaires ne déplace aucun rendez-vous."
+      <PageHeader title={t("Horaires et absences")} sub={t("Les patients ne voient que des créneaux libres dans ces horaires, hors absences. Modifier les horaires ne déplace aucun rendez-vous.")}
         actions={isSecretary && (
-          <label className="field inline">Médecin
+          <label className="field inline">{t("Médecin")}
             <select value={chosen} onChange={(e) => setChosen(e.target.value)}>{(doctors.data ?? []).map((d) => <option key={d.id} value={d.id}>{doctorName(d)}</option>)}</select>
           </label>
         )} />
@@ -40,7 +41,7 @@ export function Availability() {
           <Unavailabilities key={`un-${doctor}`} doctor={doctor} />
         </div>
       )}
-      {isSecretary && doctors.data?.length === 0 && <Empty text="Aucun médecin actif." />}
+      {isSecretary && doctors.data?.length === 0 && <Empty text={t("Aucun médecin actif.")} />}
     </div>
   );
 }
@@ -73,15 +74,15 @@ function WorkingHours({ doctor }: { doctor: string }) {
 
   async function save() {
     const bad = week!.find((w) => w.startTime >= w.endTime);
-    if (bad) return setError(`${DAYS[bad.dayOfWeek - 1]} : le début doit précéder la fin.`);
+    if (bad) return setError(t("{day} : le début doit précéder la fin.", { day: t(DAYS[bad.dayOfWeek - 1]) }));
     setBusy(true);
     setError(null);
     try {
       const saved = await schedulingApi.saveWorkingHours(doctor, week!.map((w) => ({ dayOfWeek: w.dayOfWeek, startTime: w.startTime.slice(0, 5), endTime: w.endTime.slice(0, 5) })));
       setWeek(saved);
-      toast("Horaires enregistrés.");
+      toast(t("Horaires enregistrés."));
     } catch (e) {
-      setError(e instanceof ApiError && e.code === "VALIDATION_FAILED" ? "Horaires invalides : des intervalles se chevauchent ou une heure est incorrecte." : messageFor(e));
+      setError(e instanceof ApiError && e.code === "VALIDATION_FAILED" ? t("Horaires invalides : des intervalles se chevauchent ou une heure est incorrecte.") : messageFor(e));
     } finally {
       setBusy(false);
     }
@@ -89,31 +90,32 @@ function WorkingHours({ doctor }: { doctor: string }) {
 
   return (
     <div className="card">
-      <div className="card-head"><h2>Horaires de la semaine</h2><div className="spacer" /><button className="btn" onClick={save} disabled={busy}>{busy && <span className="spinner" />}Enregistrer</button></div>
+      <div className="card-head"><h2>{t("Horaires de la semaine")}</h2><div className="spacer" /><button className="btn" onClick={save} disabled={busy}>{busy && <span className="spinner" />}{t("Enregistrer")}</button></div>
       <div className="pad form" style={{ paddingTop: 0 }}>
         {error && <div className="alert bad" role="alert">{error}</div>}
-        {DAYS.map((label, d) => {
+        {DAYS.map((dayName, d) => {
+          const label = t(dayName);
           const day = d + 1;
           const rows = week.map((w, i) => ({ w, i })).filter(({ w }) => w.dayOfWeek === day);
           return (
             <div key={day} className="wh-day">
               <b>{label}</b>
               <div className="wh-intervals">
-                {rows.length === 0 && <span className="small muted">Fermé</span>}
+                {rows.length === 0 && <span className="small muted">{t("Fermé")}</span>}
                 {rows.map(({ w, i }) => (
                   <div key={i} className="wh-interval">
-                    <TimeField label={`${label} début`} hideLabel step={5} value={w.startTime.slice(0, 5)} onChange={(v) => update(i, { startTime: v })} />
+                    <TimeField label={t("{day} début", { day: label })} hideLabel step={5} value={w.startTime.slice(0, 5)} onChange={(v) => update(i, { startTime: v })} />
                     <span className="muted">–</span>
-                    <TimeField label={`${label} fin`} hideLabel step={5} value={w.endTime.slice(0, 5)} onChange={(v) => update(i, { endTime: v })} />
-                    <button className="iconbtn" onClick={() => setWeek(week.filter((_, j) => j !== i))} aria-label="Retirer l'intervalle"><X size={14} /></button>
+                    <TimeField label={t("{day} fin", { day: label })} hideLabel step={5} value={w.endTime.slice(0, 5)} onChange={(v) => update(i, { endTime: v })} />
+                    <button className="iconbtn" onClick={() => setWeek(week.filter((_, j) => j !== i))} aria-label={t("Retirer l'intervalle")}><X size={14} /></button>
                   </div>
                 ))}
               </div>
-              <button className="btn ghost small" onClick={() => add(day)}><Plus size={14} /> Intervalle</button>
+              <button className="btn ghost small" onClick={() => add(day)}><Plus size={14} /> {t("Intervalle")}</button>
             </div>
           );
         })}
-        <p className="small muted" style={{ margin: 0 }}>Une pause = l'écart entre deux intervalles du même jour (ex. 08:00–12:00 et 13:00–18:00).</p>
+        <p className="small muted" style={{ margin: 0 }}>{t("Une pause = l'écart entre deux intervalles du même jour (ex. 08:00–12:00 et 13:00–18:00).")}</p>
       </div>
     </div>
   );
@@ -151,7 +153,7 @@ function Unavailabilities({ doctor }: { doctor: string }) {
   async function save() {
     try {
       await schedulingApi.addUnavailability(doctor, startAt, endAt);
-      toast("Absence enregistrée.");
+      toast(t("Absence enregistrée."));
       setConflicts(null);
       setFrom({ date: "", time: "08:00" });
       setTo({ date: "", time: "18:00" });
@@ -166,7 +168,7 @@ function Unavailabilities({ doctor }: { doctor: string }) {
     setBusy(true);
     try {
       await schedulingApi.deleteUnavailability(doctor, removing);
-      toast("Absence supprimée.");
+      toast(t("Absence supprimée."));
       list.reload();
     } catch (e) {
       toast(messageFor(e), true);
@@ -182,26 +184,26 @@ function Unavailabilities({ doctor }: { doctor: string }) {
 
   return (
     <div className="card">
-      <div className="card-head"><h2>Absences</h2></div>
+      <div className="card-head"><h2>{t("Absences")}</h2></div>
       <div className="pad form" style={{ paddingTop: 0 }}>
         {error && <div className="alert bad" role="alert">{error}</div>}
         <div className="form-grid">
-          <div className="dt-pair"><DateField label="Du" min={today} value={from.date} onChange={(v) => { setFrom({ ...from, date: v }); setConflicts(null); }} /><TimeField label="Heure de début" value={from.time} onChange={(v) => { setFrom({ ...from, time: v }); setConflicts(null); }} /></div>
-          <div className="dt-pair"><DateField label="Au" min={from.date || today} value={to.date} onChange={(v) => { setTo({ ...to, date: v }); setConflicts(null); }} /><TimeField label="Heure de fin" value={to.time} onChange={(v) => { setTo({ ...to, time: v }); setConflicts(null); }} /></div>
+          <div className="dt-pair"><DateField label={t("Du")} min={today} value={from.date} onChange={(v) => { setFrom({ ...from, date: v }); setConflicts(null); }} /><TimeField label={t("Heure de début")} value={from.time} onChange={(v) => { setFrom({ ...from, time: v }); setConflicts(null); }} /></div>
+          <div className="dt-pair"><DateField label={t("Au")} min={from.date || today} value={to.date} onChange={(v) => { setTo({ ...to, date: v }); setConflicts(null); }} /><TimeField label={t("Heure de fin")} value={to.time} onChange={(v) => { setTo({ ...to, time: v }); setConflicts(null); }} /></div>
         </div>
         {conflicts && conflicts.length > 0 && (
           <div className="alert warn" role="alert">
             <div style={{ flex: 1 }}>
-              <b>{conflicts.length} rendez-vous chevauche{conflicts.length > 1 ? "nt" : ""} cette période.</b> Déplacez ou annulez chacun d'eux, puis enregistrez à nouveau. Rien n'est annulé automatiquement.
+              <b>{t(conflicts.length > 1 ? "{n} rendez-vous chevauchent cette période." : "{n} rendez-vous chevauche cette période.", { n: conflicts.length })}</b> {t("Déplacez ou annulez chacun d'eux, puis enregistrez à nouveau. Rien n'est annulé automatiquement.")}
               <ul className="conflicts">
                 {conflicts.map((a) => (
-                  <li key={a.id}><span>{fmtDay(a.start)} {fmtTime(a.start)} · {a.patient ? fullName(a.patient) : "Patient"}</span><button className="btn secondary small" onClick={() => setOpen(a)}>Gérer</button></li>
+                  <li key={a.id}><span>{fmtDay(a.start)} {fmtTime(a.start)} · {a.patient ? fullName(a.patient) : t("Patient")}</span><button className="btn secondary small" onClick={() => setOpen(a)}>{t("Gérer")}</button></li>
                 ))}
               </ul>
             </div>
           </div>
         )}
-        <button className="btn" style={{ alignSelf: "flex-start" }} disabled={!ready || busy} onClick={conflicts?.length ? save : preview}><CalendarOff size={15} /> {conflicts?.length ? "Enregistrer à nouveau" : "Vérifier et enregistrer"}</button>
+        <button className="btn" style={{ alignSelf: "flex-start" }} disabled={!ready || busy} onClick={conflicts?.length ? save : preview}><CalendarOff size={15} /> {conflicts?.length ? t("Enregistrer à nouveau") : t("Vérifier et enregistrer")}</button>
       </div>
       {list.loading && <Loading />}
       {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
@@ -210,14 +212,14 @@ function Unavailabilities({ doctor }: { doctor: string }) {
           <table className="table">
             <tbody>
               {list.data.map((u) => (
-                <tr key={u.id}><td><CalendarOff size={15} color="var(--warn)" /> {fmtDateTime(u.startAt)} → {fmtDateTime(u.endAt)}</td><td style={{ textAlign: "right" }}><button className="iconbtn" onClick={() => setRemoving(u.id)} aria-label="Supprimer"><Trash2 size={15} /></button></td></tr>
+                <tr key={u.id}><td><CalendarOff size={15} color="var(--warn)" /> {fmtDateTime(u.startAt)} → {fmtDateTime(u.endAt)}</td><td style={{ textAlign: "right" }}><button className="iconbtn" onClick={() => setRemoving(u.id)} aria-label={t("Supprimer")}><Trash2 size={15} /></button></td></tr>
               ))}
             </tbody>
           </table>
         </div>
-      ) : <Empty text="Aucune absence prévue." />)}
+      ) : <Empty text={t("Aucune absence prévue.")} />)}
       {open && <AppointmentModal a={open} onClose={() => { setOpen(null); refreshConflicts(); }} onChanged={refreshConflicts} />}
-      {removing && <ConfirmDialog title="Supprimer cette absence ?" busy={busy} confirmLabel="Supprimer" onCancel={() => setRemoving(null)} onConfirm={remove} message="Les patients pourront de nouveau réserver sur cette période." />}
+      {removing && <ConfirmDialog title={t("Supprimer cette absence ?")} busy={busy} confirmLabel={t("Supprimer")} onCancel={() => setRemoving(null)} onConfirm={remove} message={t("Les patients pourront de nouveau réserver sur cette période.")} />}
     </div>
   );
 }
