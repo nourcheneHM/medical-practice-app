@@ -50,7 +50,7 @@ const MESSAGES: Record<string, string> = {
   DOCUMENT_TYPE_NOT_ALLOWED: "Seuls les fichiers PDF, JPEG ou PNG sont acceptés.",
   DOCUMENT_TOO_LARGE: "Le fichier dépasse 10 Mo.",
   STAMP_FILE_INVALID: "Image refusée : PNG ou JPEG lisible, de 50 à 2000 pixels de côté.",
-  STAMP_FILE_TOO_LARGE: "L'image du cachet dépasse 512 Ko (aussi après conversion en PNG).",
+  STAMP_FILE_TOO_LARGE: "L'image dépasse 512 Ko.",
   STAMP_NOT_SET: "Aucun cachet n'est enregistré.",
   DOCUMENT_INTEGRITY_FAILED: "Ce document ne peut pas être ouvert, le cabinet a été prévenu.",
   // notifications

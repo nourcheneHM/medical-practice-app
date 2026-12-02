@@ -89,7 +89,7 @@ function AdminHome() {
     ["/app/patient-links", t("Comptes à rattacher"), <Link2 key="i" size={18} color="var(--p)" />, t("Comptes patients en attente de leur dossier."), links.data ? <span className="chip c-warn">{links.data.totalElements}</span> : null],
     ["/app/assignments", t("Attributions"), <UsersRound key="i" size={18} color="var(--p)" />, t("Quel médecin suit quel patient.")],
     ["/app/billing", t("Facturation"), <Receipt key="i" size={18} color="var(--p)" />, t("Tarifs, paiements, corrections et alertes."), alerts.data?.length ? <span className="chip c-bad">{t(alerts.data.length > 1 ? "{n} alertes" : "{n} alerte", { n: alerts.data.length })}</span> : null],
-    ["/app/audit", t("Journal d'audit"), <ClipboardList key="i" size={18} color="var(--p)" />, t("Qui a consulté ou modifié quoi (métadonnées).")],
+    ["/app/audit", t("Journal d'audit"), <ClipboardList key="i" size={18} color="var(--p)" />, t("Qui a consulté ou modifié quoi.")],
     ["/app/settings", t("Paramètres du cabinet"), <Settings key="i" size={18} color="var(--p)" />, t("Nom, adresse, téléphone, mentions des factures.")],
   ];
   return (
