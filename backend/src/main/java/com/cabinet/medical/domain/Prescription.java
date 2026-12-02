@@ -46,6 +46,10 @@ public class Prescription {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    /** The practice stamp active at issue, printed on the PDF (V28); NULL: issued earlier, or no active stamp. */
+    @Column(name = "stamp_id", updatable = false)
+    private UUID stampId;
+
     @Version
     @Column(nullable = false)
     private long version;
@@ -55,13 +59,14 @@ public class Prescription {
     }
 
     public Prescription(UUID id, UUID consultationId, UUID patientId, UUID doctorId, Instant issuedAt,
-                        String encryptedContent) {
+                        String encryptedContent, UUID stampId) {
         this.id = id;
         this.consultationId = consultationId;
         this.patientId = patientId;
         this.doctorId = doctorId;
         this.issuedAt = issuedAt;
         this.content = encryptedContent;
+        this.stampId = stampId;
         this.status = PrescriptionStatus.ACTIVE;
     }
 
@@ -93,6 +98,10 @@ public class Prescription {
 
     public String getContent() {
         return content;
+    }
+
+    public UUID getStampId() {
+        return stampId;
     }
 
     public PrescriptionStatus getStatus() {

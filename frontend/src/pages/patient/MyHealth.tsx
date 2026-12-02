@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, Eye, FileText, HeartPulse, Pill, Stethoscope, Trash2 } from "lucide-react";
+import { Download, Eye, FileText, HeartPulse, Pill, Printer, Stethoscope, Trash2 } from "lucide-react";
 import { myRecordApi } from "../../services/api/medical";
 import { download } from "../../services/download";
 import { messageFor } from "../../services/errors";
@@ -102,8 +102,18 @@ export function PrescriptionCard({ p, actions }: { p: Prescription; actions?: Re
   );
 }
 
-function Prescriptions() {
+/** Preview (with « Imprimer » and « Télécharger ») of a prescription PDF; the file is named by its issue date. */
+export function prescriptionPreview(p: Prescription, path: string) {
+  return { path, name: `ordonnance-${p.issuedAt.slice(0, 10)}.pdf`, title: t("Ordonnance du {date}", { date: fmtDate(p.issuedAt) }) };
+}
+
+export function PrintButton({ onClick }: { onClick: () => void }) {
+  return <button className="btn ghost small" onClick={onClick} title={t("Aperçu, impression et téléchargement")}><Printer size={14} /> {t("Imprimer / télécharger")}</button>;
+}
+
+export function Prescriptions() {
   const list = usePaged((page) => myRecordApi.prescriptions(page, 10), []);
+  const [preview, setPreview] = useState<{ path: string; name: string; title: string } | null>(null);
   if (list.loading && !list.data) return <Loading />;
   if (list.error) return <PatientError error={list.error} onRetry={list.reload} />;
   const page = list.data!;
@@ -111,9 +121,13 @@ function Prescriptions() {
     <div className="card">
       <div className="card-head"><Pill size={18} color="var(--p)" /><h2>{t("Ordonnances")}</h2></div>
       <div className="pad stack" style={{ paddingTop: 0, gap: 10 }}>
-        {page.content.length ? page.content.map((p) => <PrescriptionCard key={p.id} p={p} />) : <Empty text={t("Aucune ordonnance.")} />}
+        {page.content.length ? page.content.map((p) => (
+          // a cancelled prescription is not printable for the patient (it must not reach a pharmacy)
+          <PrescriptionCard key={p.id} p={p} actions={p.status === "ACTIVE" ? <PrintButton onClick={() => setPreview(prescriptionPreview(p, myRecordApi.prescriptionPdfPath(p.id)))} /> : null} />
+        )) : <Empty text={t("Aucune ordonnance.")} />}
       </div>
       <Pager {...page} onPage={list.setPage} />
+      {preview && <FilePreview path={preview.path} fallbackName={preview.name} title={preview.title} onClose={() => setPreview(null)} />}
     </div>
   );
 }

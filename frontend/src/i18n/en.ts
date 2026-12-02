@@ -1253,4 +1253,8 @@ export const en: Record<string, string> = {
   "État": "State",
   "Événement invalide rejeté": "Invalid event rejected",
   "à": "at",
+  "Imprimer": "Print",
+  "Imprimer / télécharger": "Print / download",
+  "Aperçu, impression et téléchargement": "Preview, print and download",
+  "Ordonnance du {date}": "Prescription of {date}",
 };

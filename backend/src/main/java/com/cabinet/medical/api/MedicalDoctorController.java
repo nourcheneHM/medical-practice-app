@@ -173,6 +173,14 @@ public class MedicalDoctorController {
         return prescriptions.getForDoctor(id);
     }
 
+    @GetMapping(value = "/prescriptions/{id}/pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @Operation(summary = "Printable prescription (PDF)",
+            description = "Any prescription the doctor can see; a cancelled one is watermarked « ANNULÉE ». "
+                    + "Audited as an EXPORT.")
+    public ResponseEntity<byte[]> prescriptionPdf(@PathVariable UUID id) {
+        return MedicalFiles.pdf(prescriptions.pdfForDoctor(id));
+    }
+
     @PatchMapping("/prescriptions/{id}/cancel")
     @Operation(summary = "Cancel your prescription (kept, marked cancelled)")
     public PrescriptionView cancelPrescription(@PathVariable UUID id) {
