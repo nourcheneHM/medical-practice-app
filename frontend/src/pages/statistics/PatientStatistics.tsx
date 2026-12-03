@@ -15,7 +15,7 @@ export function PatientStatistics() {
   const stats = useAsync(() => statisticsApi.patient(), []);
   return (
     <div>
-      <PageHeader title={t("Mes statistiques")} sub={t("Vos rendez-vous, vos factures et vos documents, en chiffres.")} />
+      <PageHeader title={t("Mes statistiques")} />
       {stats.loading && !stats.data && <Loading label={t("Chargement de vos statistiques…")} />}
       {stats.error && <PatientError error={stats.error} onRetry={stats.reload} />}
       {stats.data && !stats.error && <PatientBody s={stats.data} />}
@@ -49,11 +49,11 @@ function PatientBody({ s }: { s: Stats }) {
         </Card>
         <StatGrid>
           <StatTile label={t("Rendez-vous à venir")} value={fmtCount(s.upcomingAppointments)} />
-          <StatTile label={t("Rendez-vous au total")} value={fmtCount(s.totalAppointments)} hint={t("Tous statuts confondus")} />
-          <StatTile label={t("Consultations effectuées")} value={fmtCount(s.completedVisits)} hint={t("Rendez-vous terminés")} />
-          <StatTile label={t("Documents")} value={fmtCount(s.documents)} hint={t("Dans « Mon dossier médical »")} />
+          <StatTile label={t("Rendez-vous au total")} value={fmtCount(s.totalAppointments)} />
+          <StatTile label={t("Consultations effectuées")} value={fmtCount(s.completedVisits)} />
+          <StatTile label={t("Documents")} value={fmtCount(s.documents)} />
         </StatGrid>
-        <ChartCard title={t("Mes rendez-vous par année")} sub={t("Par statut.")} isEmpty={s.appointmentsByYear.length === 0}
+        <ChartCard title={t("Mes rendez-vous par année")} isEmpty={s.appointmentsByYear.length === 0}
           chart={<Bars data={data} series={statusLabelled()} stacked />}
           columns={[{ label: t("Année") }, ...statusLabelled().map((st) => ({ label: st.label, num: true })), { label: t("Total"), num: true }]}
           rows={data.map((r) => [r.label as string, ...STATUS_SERIES.map((st) => fmtCount(r[st.key] as number)),
@@ -62,7 +62,7 @@ function PatientBody({ s }: { s: Stats }) {
       <Section title={t("Mes factures")}>
         <StatGrid>
           <StatTile label={t("Factures")} value={fmtCount(s.invoices.invoices)} hint={s.invoices.cancelled > 0 ? t("dont {n} annulée(s)", { n: fmtCount(s.invoices.cancelled) }) : undefined} />
-          <StatTile label={t("Montant facturé")} value={fmtTnd(s.invoices.invoicedTnd)} hint={t("Hors factures annulées")} />
+          <StatTile label={t("Montant facturé")} value={fmtTnd(s.invoices.invoicedTnd)} />
           <StatTile label={t("Montant payé")} value={fmtTnd(s.invoices.paidTnd)} />
           <StatTile label={t("Reste à payer")} value={fmtTnd(s.invoices.outstandingTnd)} hint={<Link to="/patient/invoices">{t("Voir mes factures")}</Link>} />
         </StatGrid>

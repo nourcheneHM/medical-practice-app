@@ -59,7 +59,6 @@ describe("OBS-30: practice stamp card (admin)", () => {
     stub(true);
     mount();
     expect(await screen.findByAltText("Cachet du cabinet actuel")).toBeTruthy();
-    expect(screen.getByText("400 × 200 px")).toBeTruthy();
     expect(screen.getByText("Admin Testeur")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Remplacer le cachet/ })).toBeTruthy();
     expect(calls.find((c) => c.url.endsWith("/settings/stamp/image"))!.url).toMatch(/\/api\/v1\/settings\/stamp\/image$/);
@@ -68,7 +67,7 @@ describe("OBS-30: practice stamp card (admin)", () => {
   it("without a stamp, offers to add one; a wrong file is refused without any request", async () => {
     stub(false);
     mount();
-    expect(await screen.findByText("Aucun cachet : les documents sont émis sans cachet.")).toBeTruthy();
+    expect(await screen.findByText("Aucun cachet n'est enregistré.")).toBeTruthy();
     await waitFor(() => expect((screen.getByRole("button", { name: /Ajouter un cachet/ }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.change(screen.getByTestId("stamp-file"), { target: { files: [file(["<svg/>"], "x.svg", "image/svg+xml")] } });
     expect(screen.getByRole("alert").textContent).toBe("Choisissez une image PNG ou JPEG.");
@@ -114,7 +113,6 @@ describe("OBS-30: practice stamp card (admin)", () => {
     mount();
     expect(await screen.findByTestId("stamp-preview-unavailable")).toBeTruthy();
     expect(screen.getByText("Aperçu indisponible")).toBeTruthy();
-    expect(screen.getByText("400 × 200 px")).toBeTruthy();
     expect(screen.getByText("Admin Testeur")).toBeTruthy();
     expect(screen.queryByText(/Aucun cachet/)).toBeNull();
     expect(screen.queryByAltText("Cachet du cabinet actuel")).toBeNull();

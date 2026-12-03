@@ -28,7 +28,6 @@ export function SlotPicker({ doctor, picked, onPick, reloadKey = 0 }: { doctor: 
         <button className="iconbtn" onClick={() => setWeek(addDays(week, -7))} disabled={week <= thisWeek} aria-label={t("Semaine précédente")}><ChevronLeft size={16} /></button>
         <button className="iconbtn" onClick={() => setWeek(addDays(week, 7))} aria-label={t("Semaine suivante")}><ChevronRight size={16} /></button>
         <b>{t("Semaine du")} {fmtShortDay(`${week}T12:00:00Z`)}</b>
-        <span className="small muted right">{t("Heures du cabinet (Tunis)")}</span>
       </div>
       {slots.loading && <Loading label={t("Recherche des créneaux libres…")} />}
       {slots.error && <div className="pad"><ErrorBox error={slots.error} onRetry={slots.reload} /></div>}

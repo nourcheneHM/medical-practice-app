@@ -8,7 +8,7 @@ import { messageFor } from "../../services/errors";
 import { useToast } from "../../contexts/ToastContext";
 import { ConfirmDialog, KeyValue, Loading } from "../../components/ui";
 import type { PracticeStamp } from "../../types/domain";
-import { fmtBytes, fmtDateTime } from "../../utils/format";
+import { fmtDateTime } from "../../utils/format";
 
 /** Same limits as the backend (StampImageValidator); checked here first so a wrong file is not even sent. */
 export const STAMP_MAX_BYTES = 512 * 1024;
@@ -88,7 +88,7 @@ export function PracticeStampCard() {
     setBusy(true);
     try {
       await stampApi.upload(file);
-      toast(t("Cachet enregistré. Il figurera sur les prochaines factures émises et les prochains reçus."));
+      toast(t("Cachet enregistré."));
       setError(null);
       await load();
     } catch (err) {
@@ -102,7 +102,7 @@ export function PracticeStampCard() {
     setBusy(true);
     try {
       await stampApi.retire();
-      toast(t("Cachet retiré. Les prochains documents n'en auront pas."));
+      toast(t("Cachet retiré."));
       setRetiring(false);
       await load();
     } catch (err) {
@@ -116,9 +116,6 @@ export function PracticeStampCard() {
   return (
     <section className="card pad form" style={{ maxWidth: 720 }} aria-labelledby="stamp-title">
       <h2 id="stamp-title" className="row" style={{ gap: 8 }}><Stamp size={18} /> {t("Cachet du cabinet")}</h2>
-      <p className="small muted" style={{ margin: 0 }}>
-        {t("Imprimé automatiquement sur les factures émises et les reçus de paiement, quel que soit le membre du personnel ou le patient qui les télécharge. Les documents déjà émis gardent le cachet de leur émission.")}
-      </p>
       {error && <div className="alert bad" role="alert">{error}</div>}
       {loadError && (
         <div className="alert bad" role="alert" data-testid="stamp-load-error">
@@ -127,7 +124,7 @@ export function PracticeStampCard() {
         </div>
       )}
       {stamp === undefined && !loadError && <Loading label={t("Chargement du cachet…")} />}
-      {stamp === null && <div className="alert info">{t("Aucun cachet : les documents sont émis sans cachet.")}</div>}
+      {stamp === null && <div className="alert info">{t("Aucun cachet n'est enregistré.")}</div>}
       {stamp && (
         <div className="stamp-current">
           <div className="stamp-preview">
@@ -136,8 +133,6 @@ export function PracticeStampCard() {
                 : <span className="spinner" />}
           </div>
           <KeyValue items={[
-            [t("Dimensions"), `${stamp.widthPx} × ${stamp.heightPx} px`],
-            [t("Taille"), fmtBytes(stamp.sizeBytes)],
             [t("Ajouté le"), fmtDateTime(stamp.uploadedAt)],
             [t("Par"), stamp.uploadedByName],
           ]} />
@@ -150,12 +145,9 @@ export function PracticeStampCard() {
         </button>
         {stamp && <button type="button" className="btn secondary" onClick={() => setRetiring(true)} disabled={busy}><Trash2 size={15} /> {t("Retirer le cachet")}</button>}
       </div>
-      <p className="small muted" style={{ margin: 0 }}>
-        {t("PNG (fond transparent conseillé) ou JPEG, 512 Ko au plus, de 50 à 2000 pixels de côté. L'image est convertie en PNG et ses métadonnées sont retirées. Ce cachet est une image : ce n'est pas une signature électronique.")}
-      </p>
       {retiring && (
         <ConfirmDialog title={t("Retirer le cachet ?")} danger busy={busy} confirmLabel={t("Retirer le cachet")} cancelLabel={t("Annuler")} onCancel={() => setRetiring(false)} onConfirm={retire}
-          message={t("Les factures et reçus déjà émis gardent leur cachet ; les prochains n'en auront pas. L'image reste archivée et n'est jamais supprimée.")} />
+          message={t("Les factures et reçus déjà émis gardent leur cachet.")} />
       )}
     </section>
   );

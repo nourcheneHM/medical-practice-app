@@ -82,7 +82,7 @@ function HistoryForm({ patientId, entry, onClose, onSaved }: { patientId: string
       <div className="form">
         <Field label={t("Catégorie")}><select value={category} onChange={(e) => setCategory(e.target.value as HistoryCategory)}>{Object.entries(HISTORY_CATEGORY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         <Field label={t("Contenu")} hint={`${content.length} / 2000`}><textarea maxLength={2000} value={content} onChange={(e) => setContent(e.target.value)} /></Field>
-        {entry && <Field label={t("Statut")} hint={t("Rien n'est supprimé : une information qui ne s'applique plus devient inactive.")}><select value={status} onChange={(e) => setStatus(e.target.value as HistoryStatus)}><option value="ACTIVE">{t("Actif")}</option><option value="INACTIVE">{t("Inactif")}</option></select></Field>}
+        {entry && <Field label={t("Statut")}><select value={status} onChange={(e) => setStatus(e.target.value as HistoryStatus)}><option value="ACTIVE">{t("Actif")}</option><option value="INACTIVE">{t("Inactif")}</option></select></Field>}
       </div>
     </Modal>
   );
@@ -133,7 +133,7 @@ export function ConsultationsTab({ patientId }: { patientId: string }) {
 
   return (
     <div className="card">
-      <div className="card-head"><h2>{t("Consultations")}</h2><span className="small muted">{t("Finalisées et vos brouillons")}</span><div className="spacer" /><button className="btn small" onClick={() => setEditing("new")}><FilePlus2 size={14} /> {t("Nouvelle consultation")}</button></div>
+      <div className="card-head"><h2>{t("Consultations")}</h2><div className="spacer" /><button className="btn small" onClick={() => setEditing("new")}><FilePlus2 size={14} /> {t("Nouvelle consultation")}</button></div>
       {list.loading && !list.data && <Loading />}
       {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
       {list.data && (list.data.content.length ? (
@@ -198,7 +198,6 @@ function ConsultationForm({ patientId, consultation, onClose, onSaved }: { patie
         <Field label={t("Diagnostic")}><input maxLength={10000} value={f.diagnosis} onChange={set("diagnosis")} /></Field>
         <Field label={t("Notes cliniques")} hint={t("Jamais visibles par le patient.")}><textarea maxLength={10000} value={f.notes} onChange={set("notes")} /></Field>
         <Field label={t("Résumé pour le patient")} hint={t("Visible par le patient après finalisation.")}><textarea maxLength={10000} value={f.patientSummary} onChange={set("patientSummary")} /></Field>
-        <p className="small muted" style={{ margin: 0 }}>{t("Enregistrer une consultation ne change pas le statut du rendez-vous : marquez-le « Terminé » depuis l'agenda.")}</p>
       </div>
     </Modal>
   );
@@ -224,7 +223,7 @@ function AddendumForm({ c, onClose, onSaved }: { c: Consultation; onClose: () =>
   return (
     <Modal title={t("Ajouter un addendum")} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>{t("Annuler")}</button><button className="btn" onClick={save} disabled={busy || !content.trim()}>{busy && <span className="spinner" />}{t("Ajouter")}</button></>}>
       <div className="form">
-        <Field label={t("Concerne")} hint={t("Le patient voit les addenda sur le motif, le diagnostic et le résumé.")}>
+        <Field label={t("Concerne")}>
           <select value={field} onChange={(e) => setField(e.target.value as AddendumField)}>{Object.entries(ADDENDUM_FIELD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         </Field>
         <Field label={t("Texte")}><textarea maxLength={10000} value={content} onChange={(e) => setContent(e.target.value)} /></Field>
@@ -312,7 +311,6 @@ export function PrescriptionForm({ c, onClose, onSaved }: { c: Consultation; onC
           </section>
         ))}
         <button type="button" className="btn secondary add-row" onClick={add} disabled={items.length >= 30}><Plus size={15} /> {t("Ajouter un médicament")}</button>
-        <p className="small muted" style={{ margin: 0 }}>{t("Dosage, fréquence et durée se saisissent librement ; les boutons − / + et les flèches du clavier changent le nombre au début du texte.")}</p>
       </div>
     </Modal>
   );
@@ -341,7 +339,7 @@ export function PrescriptionsTab({ patientId }: { patientId: string }) {
   }
   return (
     <div className="card">
-      <div className="card-head"><h2>{t("Ordonnances")}</h2><span className="small muted">{t("Une ordonnance se rédige depuis une consultation.")}</span></div>
+      <div className="card-head"><h2>{t("Ordonnances")}</h2></div>
       {list.loading && !list.data && <Loading />}
       {list.error && <div className="pad"><ErrorBox error={list.error} onRetry={list.reload} /></div>}
       {list.data && (

@@ -41,13 +41,13 @@ const outcomeRows = (rows: Outcomes[]) => rows.map((o) => [fmtMonth(o.month), fm
 
 function LeadTimeTable({ rows }: { rows: LeadTime[] }) {
   return (
-    <TableCard title={t("Délai de réservation")} sub={t("Temps entre la prise du rendez-vous et le rendez-vous : médiane et 90ᵉ centile.")}
+    <TableCard title={t("Délai de réservation")}
       columns={[{ label: t("Mois") }, { label: t("Rendez-vous"), num: true }, { label: t("Médiane"), num: true }, { label: t("90ᵉ centile"), num: true }]}
       rows={rows.map((l) => [fmtMonth(l.month), fmtCount(l.appointments), fmtHours(l.medianLeadHours), fmtHours(l.p90LeadHours)])} />
   );
 }
 
-function Frame({ title, sub, months, setMonths, children }: { title: string; sub: string; months: Months; setMonths: (m: Months) => void; children: ReactNode }) {
+function Frame({ title, sub, months, setMonths, children }: { title: string; sub?: string; months: Months; setMonths: (m: Months) => void; children: ReactNode }) {
   return (
     <div>
       <PageHeader title={title} sub={sub} actions={<div className="stats-actions"><PeriodSelect value={months} onChange={setMonths} /></div>} />
@@ -63,7 +63,7 @@ export function DoctorStatistics() {
   useDocumentTitle(t("Mes statistiques"));
   const { months, setMonths, stats } = usePeriodStats(statisticsApi.doctor);
   return (
-    <Frame title={t("Mes statistiques")} sub={t("Votre activité uniquement : rendez-vous, occupation et activité médicale (nombres).")} months={months} setMonths={setMonths}>
+    <Frame title={t("Mes statistiques")} months={months} setMonths={setMonths}>
       {stats.loading && !stats.data && <Loading label={t("Chargement des statistiques…")} />}
       {stats.error && <ErrorBox error={stats.error} onRetry={stats.reload} />}
       {stats.data && !stats.error && <DoctorBody s={stats.data} busy={stats.loading} />}
@@ -80,14 +80,14 @@ function DoctorBody({ s, busy }: { s: DoctorStats; busy: boolean }) {
       <Section title={t("Rendez-vous")}>
         <StatGrid>
           <OutcomeTiles outcomes={s.outcomes} />
-          <StatTile label={t("Taux d'occupation")} value={fmtRate(utilisation)} hint={t("Minutes réservées / minutes de travail")} />
+          <StatTile label={t("Taux d'occupation")} value={fmtRate(utilisation)} />
         </StatGrid>
-        <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} sub={t("Vos rendez-vous, selon leur date.")} />
+        <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} />
         <TableCard title={t("Résultats par mois")} columns={outcomeColumns()} rows={outcomeRows(s.outcomes)} />
         <LeadTimeTable rows={s.leadTimes} />
       </Section>
       <Section title={t("Occupation")}>
-        <ChartCard title={t("Taux d'occupation par semaine")} sub={t("Minutes réservées (hors annulations) / minutes de travail ; vos horaires actuels sont appliqués à chaque semaine.")}
+        <ChartCard title={t("Taux d'occupation par semaine")}
           isEmpty={s.workload.length === 0}
           chart={<Lines percent data={weeks} series={[{ key: "rate", label: t("Occupation"), color: SERIES_1, format: (r) => fmtRate(r.rate as number | null) }]} />}
           columns={[{ label: t("Semaine du") }, { label: t("Réservé (min)"), num: true }, { label: t("Travail (min)"), num: true }, { label: t("Occupation"), num: true }]}
@@ -111,7 +111,7 @@ export function SecretaryStatistics() {
   useDocumentTitle(t("Statistiques"));
   const { months, setMonths, stats } = usePeriodStats(statisticsApi.secretary);
   return (
-    <Frame title={t("Statistiques du cabinet")} sub={t("Rendez-vous, dossiers patients et e-mails, tous médecins confondus.")} months={months} setMonths={setMonths}>
+    <Frame title={t("Statistiques du cabinet")} months={months} setMonths={setMonths}>
       {stats.loading && !stats.data && <Loading label={t("Chargement des statistiques…")} />}
       {stats.error && <ErrorBox error={stats.error} onRetry={stats.reload} />}
       {stats.data && !stats.error && <SecretaryBody s={stats.data} busy={stats.loading} />}
@@ -132,11 +132,11 @@ function SecretaryBody({ s, busy }: { s: SecretaryStats; busy: boolean }) {
           <OutcomeTiles outcomes={s.outcomes} />
           <StatTile label={t("Reports")} value={fmtCount(sum(s.reschedules, (r) => r.reschedules))} />
         </StatGrid>
-        <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} sub={t("Tous les médecins, selon la date du rendez-vous.")} />
+        <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={months} />
         <TableCard title={t("Résultats par mois")} columns={outcomeColumns()} rows={outcomeRows(s.outcomes)} />
         <div className="grid cols-2 stats-pair">
           <LeadTimeTable rows={s.leadTimes} />
-          <TableCard title={t("Reports par mois")} sub={t("Rendez-vous déplacés, dont vers un autre médecin.")}
+          <TableCard title={t("Reports par mois")}
             columns={[{ label: t("Mois") }, { label: t("Reports"), num: true }, { label: t("Autre médecin"), num: true }]}
             rows={s.reschedules.map((r) => [fmtMonth(r.month), fmtCount(r.reschedules), fmtCount(r.doctorChanges)])} />
         </div>
@@ -144,7 +144,7 @@ function SecretaryBody({ s, busy }: { s: SecretaryStats; busy: boolean }) {
       <Section title={t("Dossiers patients")}>
         <StatGrid>
           <StatTile label={t("Nouveaux dossiers")} value={fmtCount(sum(s.patients, (p) => p.newFiles))} />
-          <StatTile label={t("Avec compte en ligne")} value={fmtCount(sum(s.patients, (p) => p.withOnlineAccount))} hint={t("Parmi les nouveaux dossiers")} />
+          <StatTile label={t("Avec compte en ligne")} value={fmtCount(sum(s.patients, (p) => p.withOnlineAccount))} />
         </StatGrid>
         <ChartCard title={t("Nouveaux dossiers par mois")} isEmpty={s.patients.length === 0}
           chart={<Bars data={newFiles} series={[{ key: "files", label: t("Nouveaux dossiers"), color: SERIES_1 }]} />}
@@ -154,9 +154,9 @@ function SecretaryBody({ s, busy }: { s: SecretaryStats; busy: boolean }) {
       <Section title={t("E-mails")}>
         <StatGrid>
           <StatTile label={t("E-mails envoyés")} value={fmtCount(sum(s.notifications.filter((n) => n.status === "SENT"), (n) => n.notifications))} />
-          <StatTile label={t("En échec")} value={fmtCount(failed)} hint={failed > 0 ? t("À suivre dans « Suivi des e-mails »") : undefined} />
+          <StatTile label={t("En échec")} value={fmtCount(failed)} />
         </StatGrid>
-        <TableCard title={t("E-mails par type et par statut")} sub={t("Sur la période.")}
+        <TableCard title={t("E-mails par type et par statut")}
           columns={[{ label: t("Type") }, ...notifStatuses.map((st) => ({ label: label(NOTIFICATION_STATUS, st), num: true }))]}
           rows={notifTypes.map((t) => [label(NOTIFICATION_TYPE, t), ...notifStatuses.map((st) =>
             fmtCount(sum(s.notifications.filter((n) => n.type === t && n.status === st), (n) => n.notifications)))])} />

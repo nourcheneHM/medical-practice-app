@@ -76,7 +76,6 @@ export function PhoneVerification({ phone, onVerified }: { phone: string; onVeri
         </form>
       )}
       <div ref={recaptcha} />
-      <p className="small muted" style={{ margin: 0 }}>{t("Les codes sont envoyés par Firebase Authentication. Ce site est protégé par reCAPTCHA.")}</p>
     </div>
   );
 }

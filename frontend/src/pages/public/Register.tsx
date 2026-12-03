@@ -67,7 +67,6 @@ export function Register() {
           <MailCheck size={34} color="var(--p)" />
           <h1>{t("Vérifiez votre boîte mail")}</h1>
           <p>{t("Si l'adresse")} <b>{form.email}</b> {t("peut être utilisée, un e-mail de confirmation vient d'être envoyé. Cliquez sur le lien qu'il contient pour activer votre compte (valable 24 heures).")}</p>
-          <p className="muted small">{t("Le cabinet rattache ensuite votre compte à votre dossier patient. Vous pourrez vérifier votre numéro de téléphone depuis « Mon compte ».")}</p>
           <Link to="/login" className="btn secondary">{t("Aller à la connexion")}</Link>
         </div>
       </div>
@@ -83,7 +82,6 @@ export function Register() {
       <form className="card pad auth-card form" onSubmit={submit} noValidate style={{ maxWidth: 580 }}>
         <div>
           <h1>{t("Créer un compte patient")}</h1>
-          <p className="muted">{t("Les comptes du personnel sont créés par l'administrateur.")}</p>
         </div>
         {error && <div className="alert bad" role="alert">{error}</div>}
         <div className="form-grid">

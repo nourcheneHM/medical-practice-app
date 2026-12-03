@@ -74,14 +74,10 @@ export function HelpAssistant() {
         <div className="spark"><LifeBuoy size={16} /></div>
         <div>
           <h2>{t("Assistant d'aide")}</h2>
-          <div className="small muted">{t("Réponses tirées du guide de l'application")}</div>
         </div>
         <button className="iconbtn right" onClick={() => setOpen(false)} aria-label={t("Fermer l'assistant d'aide")}><X size={16} /></button>
       </div>
       <div className="thread" ref={thread} aria-live="polite" style={{ marginTop: 10 }}>
-        {turns.length === 0 && (
-          <div className="bubble-a small">{t("Posez une question sur l'utilisation de l'application : rendez-vous, annulation, factures, votre compte… Je réponds uniquement à partir du guide et je ne donne jamais d'avis médical.")}</div>
-        )}
         {turns.map((turn, i) => (
           <div key={i} className="stack" style={{ gap: 8 }}>
             <div className="bubble-q">{turn.question}</div>
@@ -115,7 +111,6 @@ export function HelpAssistant() {
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(text); } }} data-testid="help-input" />
           <button className="send" type="submit" disabled={busy || !text.trim()} aria-label={t("Envoyer")}><ArrowRight size={16} /></button>
         </form>
-        <div className="priv">{t("N'écrivez ni détail médical, ni mot de passe, ni numéro d'identité. En cas d'urgence, appelez le SAMU au 190.")}</div>
       </div>
     </section>
   );

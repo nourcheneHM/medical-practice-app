@@ -157,16 +157,11 @@ describe("batch 2: patient menu and the two phone numbers (OBS-10, OBS-12, OBS-1
   it("« Mes coordonnées » says it is the patient-file contact phone and links to « Mon compte »", async () => {
     render(<MemoryRouter><ToastProvider><MyContact /></ToastProvider></MemoryRouter>);
     expect(await screen.findByText("Téléphone de contact (dossier)")).toBeTruthy();
-    const help = screen.getByRole("region", { name: "Deux numéros de téléphone distincts" });
-    expect(within(help).getByRole("link", { name: "Mon compte" }).getAttribute("href")).toBe("/account");
-    expect(within(help).getByText("sur cette page").closest(".phone-help-item")!.textContent).toContain("Téléphone de contact");
   });
 
   it("« Mon compte » of a patient explains the account phone and links to « Mes coordonnées »; staff see no patient wording", async () => {
     const { unmount } = render(<MemoryRouter><AuthProvider><ToastProvider><Account /></ToastProvider></AuthProvider></MemoryRouter>);
-    const help = screen.getByRole("region", { name: "Deux numéros de téléphone distincts" });
-    expect(within(help).getByRole("link", { name: "Mes coordonnées" }).getAttribute("href")).toBe("/patient/profile");
-    expect(within(help).getByText("sur cette page").closest(".phone-help-item")!.textContent).toContain("Téléphone du compte");
+    expect(await screen.findByText("Téléphone du compte (vérifié par SMS)")).toBeTruthy();
     unmount();
     setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user: staff });
     render(<MemoryRouter><AuthProvider><ToastProvider><Account /></ToastProvider></AuthProvider></MemoryRouter>);
@@ -502,9 +497,7 @@ describe("batch 1: resend countdown (OBS-11)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Envoyer le lien" }));
     const again = await screen.findByRole("button", { name: /Renvoyer le lien \(dans 60 s\)/ });
     expect((again as HTMLButtonElement).disabled).toBe(true);
-    const note = screen.getByTestId("resend-note").textContent!;
-    expect(note).toContain("60 secondes");
-    expect(note).not.toContain("x@test.local");
+    expect(document.body.textContent).not.toContain("x@test.local");
     // Let React run the effect that starts the countdown interval before moving the fake clock.
     await act(async () => { await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(30_000); });

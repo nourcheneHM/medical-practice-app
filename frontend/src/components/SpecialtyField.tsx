@@ -37,9 +37,8 @@ export function SpecialtyField({ value, onChange, label = t("Spécialité"), err
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <span className="hint" id={`${id}-hint`}>{t("Choisissez une proposition ou saisissez librement (")}{SPECIALTY_MAX} {t("caractères max.).")}</span>
       <input id={id} list={`${id}-list`} maxLength={SPECIALTY_MAX} value={value} onChange={(e) => onChange(e.target.value)} placeholder={t("Médecine générale")}
-        autoComplete="off" aria-describedby={`${id}-hint`} aria-invalid={!!error} data-testid="specialty-input" />
+        autoComplete="off" aria-invalid={!!error} data-testid="specialty-input" />
       <datalist id={`${id}-list`} data-testid="specialty-suggestions">
         {suggestions.map((s) => <option key={s} value={s} />)}
       </datalist>

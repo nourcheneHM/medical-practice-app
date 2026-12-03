@@ -6,7 +6,7 @@ import { authApi } from "../../services/api/account";
 import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
-import { PasswordField, ResendNote, useCooldown } from "../../components/forms";
+import { PasswordField, useCooldown } from "../../components/forms";
 import { t } from "../../i18n";
 
 export function Login() {
@@ -57,7 +57,6 @@ export function Login() {
       <form className="card pad auth-card form" onSubmit={submit} noValidate>
         <div>
           <h1>{t("Connexion")}</h1>
-          <p className="muted">{t("Patients, médecins, secrétariat et administration utilisent la même page.")}</p>
         </div>
         {state?.expired && !error && <div className="alert info">{t("Votre session a expiré. Reconnectez-vous.")}</div>}
         {error && (
@@ -75,7 +74,6 @@ export function Login() {
             <MailCheck size={16} />
             <div className="stack" style={{ gap: 6 }}>
               <div>{t("Si l'adresse correspond à un compte non confirmé, un nouvel e-mail de confirmation vient d'être envoyé (lien valable 24 h).")}</div>
-              <ResendNote left={cooldown.left} />
               <div><button type="button" className="link-btn" onClick={resend} disabled={busy || cooldown.left > 0}>{cooldown.left > 0 ? `Renvoyer l'e-mail (dans ${cooldown.left} s)` : t("Renvoyer l'e-mail")}</button></div>
             </div>
           </div>
@@ -84,7 +82,6 @@ export function Login() {
           <input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} data-testid="login-email" />
         </label>
         <PasswordField label={t("Mot de passe")} autoComplete="current-password" value={password} onChange={setPassword} testId="login-password" />
-        <p className="small muted" style={{ margin: 0 }}>{t("Email ou mot de passe incorrect ? Après plusieurs échecs, le compte est temporairement bloqué (15 minutes, ou réinitialisez votre mot de passe).")}</p>
         <button className="btn block" disabled={busy || !email || !password} data-testid="login-submit">{busy ? <span className="spinner" /> : <LogIn size={16} />} {t("Se connecter")}</button>
         <div className="row" style={{ justifyContent: "space-between" }}>
           <Link to="/forgot-password">{t("Mot de passe oublié ?")}</Link>

@@ -88,7 +88,7 @@ describe("A1: set-up and reset link states (OBS-09, OBS-18)", () => {
     const calls = route(noContent, noContent);
     mountReset("?token=fresh&setup=1");
     expect(await screen.findByLabelText("Nouveau mot de passe")).toBeTruthy();
-    expect(screen.getByText(/Bienvenue/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Définissez votre mot de passe" })).toBeTruthy();
     expect(calls.filter((c) => c.url.endsWith("/check"))).toHaveLength(1);
     expect(calls.some((c) => c.url.endsWith("/reset-password"))).toBe(false);
   });
@@ -174,7 +174,7 @@ describe("A2: password change (OBS-14; OBS-15 session behaviour unchanged)", () 
     mount();
     await userEvent.type(screen.getByLabelText("Mot de passe actuel"), "Ancien-mot-1");
     const rules = () => screen.getByTestId("password-rules");
-    expect(rules().querySelectorAll("li.ok")).toHaveLength(0);
+    expect(screen.queryByTestId("password-rules")).toBeNull();   // shown once the new password is being typed
     await userEvent.type(screen.getByLabelText("Nouveau mot de passe"), "secret");
     expect(rules().querySelectorAll("li.ok")).toHaveLength(2);   // a letter, different from the current one
     await userEvent.type(screen.getByLabelText("Nouveau mot de passe"), "word42");
@@ -265,7 +265,6 @@ describe("A3: specialty suggestions and the doctor's own specialty (OBS-05)", ()
     render(<MemoryRouter><AuthProvider><ToastProvider><Account /></ToastProvider></AuthProvider></MemoryRouter>);
     const input = await screen.findByTestId("specialty-input") as HTMLInputElement;
     await vi.waitFor(() => expect(input.value).toBe("cardiologie"));
-    expect(screen.getByText(/30 min \(réglée par l'administrateur\)/)).toBeTruthy();
     expect((screen.getByTestId("save-specialty") as HTMLButtonElement).disabled).toBe(true);
     await userEvent.clear(input);
     await userEvent.type(input, "Cardiologie pédiatrique");

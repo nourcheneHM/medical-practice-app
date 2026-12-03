@@ -29,7 +29,7 @@ export function Availability() {
 
   return (
     <div>
-      <PageHeader title={t("Horaires et absences")} sub={t("Les patients ne voient que des créneaux libres dans ces horaires, hors absences. Modifier les horaires ne déplace aucun rendez-vous.")}
+      <PageHeader title={t("Horaires et absences")}
         actions={isSecretary && (
           <label className="field inline">{t("Médecin")}
             <select value={chosen} onChange={(e) => setChosen(e.target.value)}>{(doctors.data ?? []).map((d) => <option key={d.id} value={d.id}>{doctorName(d)}</option>)}</select>
@@ -115,7 +115,6 @@ function WorkingHours({ doctor }: { doctor: string }) {
             </div>
           );
         })}
-        <p className="small muted" style={{ margin: 0 }}>{t("Une pause = l'écart entre deux intervalles du même jour (ex. 08:00–12:00 et 13:00–18:00).")}</p>
       </div>
     </div>
   );

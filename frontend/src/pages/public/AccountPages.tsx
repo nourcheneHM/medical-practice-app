@@ -7,7 +7,7 @@ import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
 import { Field } from "../../components/ui";
-import { PasswordField, PasswordMatch, ResendNote, useCooldown } from "../../components/forms";
+import { PasswordField, PasswordMatch, useCooldown } from "../../components/forms";
 import { passwordProblem } from "../../utils/format";
 
 /** Landing page of the confirmation link (/verify-email?token=…). The token is sent once (a used token is refused). */
@@ -54,7 +54,6 @@ export function VerifyEmail() {
             {resent ? (
               <>
                 <div className="alert ok">{t("Si l'adresse correspond à un compte non confirmé, un nouvel e-mail vient d'être envoyé.")}</div>
-                <ResendNote left={cooldown.left} />
                 <button type="button" className="btn secondary" onClick={() => resend()} disabled={busy || cooldown.left > 0}>
                   {busy && <span className="spinner" />}{cooldown.left > 0 ? `Renvoyer l'e-mail (dans ${cooldown.left} s)` : t("Renvoyer l'e-mail")}
                 </button>
@@ -95,14 +94,12 @@ export function ForgotPassword() {
         {sent ? (
           <>
             <div className="alert ok">{t("Si un compte existe pour cette adresse, un e-mail vient d'être envoyé. Le lien est valable 60 minutes.")}</div>
-            <ResendNote left={cooldown.left} />
             <button type="button" className="btn secondary" onClick={() => submit()} disabled={busy || cooldown.left > 0}>
               {busy && <span className="spinner" />}{cooldown.left > 0 ? t("Renvoyer le lien (dans {s} s)", { s: cooldown.left }) : t("Renvoyer le lien")}
             </button>
           </>
         ) : (
           <>
-            <p className="muted">{t("Indiquez votre adresse e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.")}</p>
             <Field label={t("Adresse e-mail")}><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
             <button className="btn block" disabled={busy || !email}>{busy && <span className="spinner" />}{t("Envoyer le lien")}</button>
           </>
@@ -208,7 +205,6 @@ export function ResetPassword() {
         {state === "invalid" && <InvalidLinkPanel setup={setup} />}
         {state === "form" && (
           <>
-            {setup && <p className="muted">{t("Bienvenue ! Choisissez le mot de passe de votre compte professionnel.")}</p>}
             {error && <div className="alert bad" role="alert">{error}</div>}
             <PasswordField label={t("Nouveau mot de passe")} hint={t("10 à 128 caractères, avec au moins une lettre et un chiffre.")} error={problem ?? undefined}
               autoComplete="new-password" value={password} onChange={setPassword} />
@@ -239,7 +235,6 @@ export function PrivacyNotice() {
         </ul>
         <h3>{t("Vos droits")}</h3>
         <p>{t("Vous pouvez demander l'accès, la rectification ou l'effacement de vos données en vous adressant au cabinet. Vos coordonnées de contact se modifient aussi depuis « Mes coordonnées ».")}</p>
-        <p className="muted small">{t("Le consentement donné à l'inscription est enregistré avec la version de cette politique.")}</p>
       </div>
     </div>
   );

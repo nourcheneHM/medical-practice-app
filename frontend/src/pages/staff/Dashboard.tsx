@@ -27,7 +27,6 @@ export function Dashboard() {
         {user?.role === "DOCTOR" && config.assistantEnabled && <AnalyticsAssistant compact />}
         <Link className="card pad tile" to="/app/statistics">
           <div className="row"><BarChart3 size={18} color="var(--p)" /><b>{t("Statistiques")}</b></div>
-          <p className="muted" style={{ marginTop: 8 }}>{user?.role === "DOCTOR" ? t("Votre activité en chiffres : rendez-vous, occupation, consultations.") : t("Rendez-vous, dossiers patients et e-mails du cabinet, en chiffres.")}</p>
         </Link>
       </div>
     </div>
@@ -84,27 +83,25 @@ function SecretaryTasks() {
 function AdminHome() {
   const links = useAsync(() => adminPeopleApi.pendingLinks({ size: 1 }), []);
   const alerts = useAsync(() => billingAdminApi.alerts(false), []);
-  const tiles: [string, string, React.ReactNode, string, React.ReactNode?][] = [
-    ["/app/users", t("Utilisateurs"), <UserCog key="i" size={18} color="var(--p)" />, t("Comptes du personnel, rôles, médecins.")],
-    ["/app/patient-links", t("Comptes à rattacher"), <Link2 key="i" size={18} color="var(--p)" />, t("Comptes patients en attente de leur dossier."), links.data ? <span className="chip c-warn">{links.data.totalElements}</span> : null],
-    ["/app/assignments", t("Attributions"), <UsersRound key="i" size={18} color="var(--p)" />, t("Quel médecin suit quel patient.")],
-    ["/app/billing", t("Facturation"), <Receipt key="i" size={18} color="var(--p)" />, t("Tarifs, paiements, corrections et alertes."), alerts.data?.length ? <span className="chip c-bad">{t(alerts.data.length > 1 ? "{n} alertes" : "{n} alerte", { n: alerts.data.length })}</span> : null],
-    ["/app/audit", t("Journal d'audit"), <ClipboardList key="i" size={18} color="var(--p)" />, t("Qui a consulté ou modifié quoi (métadonnées).")],
-    ["/app/settings", t("Paramètres du cabinet"), <Settings key="i" size={18} color="var(--p)" />, t("Nom, adresse, téléphone, mentions des factures.")],
+  const tiles: [string, string, React.ReactNode, React.ReactNode?][] = [
+    ["/app/users", t("Utilisateurs"), <UserCog key="i" size={18} color="var(--p)" />],
+    ["/app/patient-links", t("Comptes à rattacher"), <Link2 key="i" size={18} color="var(--p)" />, links.data ? <span className="chip c-warn">{links.data.totalElements}</span> : null],
+    ["/app/assignments", t("Attributions"), <UsersRound key="i" size={18} color="var(--p)" />],
+    ["/app/billing", t("Facturation"), <Receipt key="i" size={18} color="var(--p)" />, alerts.data?.length ? <span className="chip c-bad">{t(alerts.data.length > 1 ? "{n} alertes" : "{n} alerte", { n: alerts.data.length })}</span> : null],
+    ["/app/audit", t("Journal d'audit"), <ClipboardList key="i" size={18} color="var(--p)" />],
+    ["/app/settings", t("Paramètres du cabinet"), <Settings key="i" size={18} color="var(--p)" />],
   ];
   return (
     <div>
-      <div className="page-head"><div><h1>{t("Administration")}</h1><div className="sub">{t("L'administrateur n'a accès ni aux rendez-vous, ni aux dossiers médicaux, ni aux factures des patients.")}</div></div></div>
+      <div className="page-head"><div><h1>{t("Administration")}</h1></div></div>
       <div className="grid cols-3">
-        {tiles.map(([to, title, icon, text, badge]) => (
+        {tiles.map(([to, title, icon, badge]) => (
           <Link key={to} to={to} className="card pad tile">
             <div className="row">{icon}<b>{title}</b><span className="right">{badge}</span></div>
-            <p className="muted" style={{ marginTop: 8 }}>{text}</p>
           </Link>
         ))}
         <Link className="card pad tile" to="/app/statistics">
           <div className="row"><BarChart3 size={18} color="var(--p)" /><b>{t("Statistiques")}</b></div>
-          <p className="muted" style={{ marginTop: 8 }}>{t("Rendez-vous, patients, activité médicale (nombres) et finances du cabinet.")}</p>
         </Link>
       </div>
     </div>

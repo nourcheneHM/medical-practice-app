@@ -50,7 +50,6 @@ export function MyAppointments() {
       <div className="page-head">
         <div>
           <h1>{t("Mes rendez-vous")}</h1>
-          <div className="sub">{t("Annulation en ligne possible jusqu'à 24 h avant le rendez-vous. Pour déplacer un rendez-vous, appelez le cabinet")}<PracticePhone />.</div>
         </div>
         <div className="spacer" />
         <Link to="/patient/book" className="btn"><CalendarPlus size={16} /> {t("Prendre rendez-vous")}</Link>

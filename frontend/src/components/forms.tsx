@@ -27,7 +27,7 @@ export function PasswordField({ label, hint, error, value, onChange, autoComplet
         <input id={id} type={shown ? "text" : "password"} autoComplete={autoComplete} value={value} onChange={(e) => onChange(e.target.value)}
           aria-invalid={!!error} aria-describedby={described} spellCheck={false} autoCapitalize="off" data-testid={testId} />
         <button type="button" className="pw-toggle" onClick={() => setShown((s) => !s)} aria-pressed={shown}
-          aria-label={shown ? `Masquer : ${label}` : `Afficher : ${label}`} title={shown ? t("Masquer le mot de passe") : t("Afficher le mot de passe")}>
+          aria-label={shown ? t("Masquer : {label}", { label }) : t("Afficher : {label}", { label })} title={shown ? t("Masquer le mot de passe") : t("Afficher le mot de passe")}>
           {shown ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
       </div>
@@ -65,6 +65,7 @@ export function passwordRules(password: string, current?: string): { label: stri
 }
 
 export function PasswordRules({ password, current }: { password: string; current?: string }) {
+  if (!password) return null;
   const rules = passwordRules(password, current);
   return (
     <ul className="pw-rules" aria-label={t("Règles du mot de passe")} data-testid="password-rules">

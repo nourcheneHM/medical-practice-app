@@ -65,7 +65,6 @@ export function BookAppointment() {
   return (
     <div className="pub-main">
       <h1>{t("Prendre rendez-vous")}</h1>
-      <div className="sub muted">{t("Seuls les créneaux libres sont proposés, de 2 heures à 90 jours à l'avance. Heures du cabinet (Tunis).")}</div>
       <div className="stepper">
         <div className={`step ${doctorId ? "done" : "on"}`}><b>{doctorId ? "✓" : 1}</b>{t("Médecin")}</div>
         <div className={`step ${slot ? "done" : "on"}`}><b>{slot ? "✓" : 2}</b>{t("Créneau")}</div>
@@ -102,7 +101,6 @@ export function BookAppointment() {
               [t("Heure"), slot ? `${fmtTime(slot.start)} – ${fmtTime(slot.end)}` : "-"],
             ]} />
             <button className="btn block" onClick={confirm} disabled={!slot || busy} data-testid="book-confirm">{busy && <span className="spinner" />}{t("Réserver ce créneau")}</button>
-            <div className="alert info small"><Info size={15} /><div>{t("Annulation en ligne possible jusqu'à 24 h avant le rendez-vous. Pour le déplacer, appelez le cabinet")}<PracticePhone />{t(". Le tarif est indiqué sur la facture après la consultation.")}</div></div>
           </aside>
         </div>
       )}

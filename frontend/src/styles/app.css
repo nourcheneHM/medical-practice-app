@@ -131,10 +131,6 @@ p { margin: 0 0 10px; line-height: 1.5; }
 .pub-head nav a { padding: 8px 14px; border-radius: var(--radius-s); color: #3d5553; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .pub-head nav a svg { flex-shrink: 0; }
 /* OBS-13: the two phone numbers side by side. */
-.phone-help-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-.phone-help-item { border: 1px solid var(--bd); border-radius: var(--radius-s); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-.phone-help-item.here { border-color: var(--p100); background: var(--p50); }
-.phone-help-item ul { margin: 0; padding-left: 18px; }
 .pub-head nav a.active { background: var(--arctic); color: var(--p-dark); font-weight: 600; }
 .pub-head nav a:hover { text-decoration: none; color: var(--p-dark); background: rgba(255, 255, 255, 0.7); }
 .pub-main { max-width: 1180px; margin: 0 auto; padding: 28px 24px 48px; }

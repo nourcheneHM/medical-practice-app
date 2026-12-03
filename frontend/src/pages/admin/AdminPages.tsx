@@ -51,14 +51,14 @@ export function SettingsPage() {
   }
 
   const input = (k: keyof Settings, lbl: string, hint?: string) => (
-    <Field label={lbl} hint={hint ?? t("{n} caractères max.", { n: LIMITS[k] })} error={errors[k]}>
+    <Field label={lbl} hint={hint} error={errors[k]}>
       {k === "invoiceFooter" || k === "practiceAddress" ? <textarea maxLength={LIMITS[k]} value={f![k]} onChange={(e) => setF({ ...f!, [k]: e.target.value })} /> : <input maxLength={LIMITS[k]} value={f![k]} onChange={(e) => setF({ ...f!, [k]: e.target.value })} />}
     </Field>
   );
 
   return (
     <div>
-      <PageHeader title={t("Paramètres du cabinet")} sub={t("Informations reprises sur les factures et les reçus. Réservé à l'administrateur.")} />
+      <PageHeader title={t("Paramètres du cabinet")} />
       {s.loading && !f && <Loading />}
       {s.error && <ErrorBox error={s.error} onRetry={s.reload} />}
       {f && (
@@ -69,8 +69,7 @@ export function SettingsPage() {
             {input("practicePhone", t("Téléphone"), t("Chiffres, espaces, + ( ) . -"))}
             {input("practiceTaxId", t("Matricule fiscal"))}
           </div>
-          {input("invoiceFooter", t("Pied de page des factures"), t("Texte simple, 500 caractères max."))}
-          <p className="small muted" style={{ margin: 0 }}>{t("Le numéro affiché aux patients sur le site est réglé séparément (variable VITE_PRACTICE_PHONE).")}</p>
+          {input("invoiceFooter", t("Pied de page des factures"))}
           <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy}>{busy && <span className="spinner" />}{t("Enregistrer")}</button>
         </form>
       )}
@@ -101,7 +100,7 @@ export function AuditLog() {
 
   return (
     <div>
-      <PageHeader title={t("Journal d'audit")} sub={t("Qui a consulté ou modifié quoi, sans aucun contenu. Consulter ce journal est aussi enregistré.")} />
+      <PageHeader title={t("Journal d'audit")} />
       <form className="card pad filters" onSubmit={(e) => { e.preventDefault(); setApplied({ from, to, action, targetType, patientId, actorId }); }}>
         <DateField label={t("Du")} value={from} max={to || undefined} onChange={setFrom} />
         <DateField label={t("Au")} value={to} min={from || undefined} onChange={setTo} />
@@ -148,7 +147,7 @@ export function BillingAdmin() {
   const [tab, setTab] = useState<BillingTab>("items");
   return (
     <div>
-      <PageHeader title={t("Facturation")} sub={t("Tarifs, registre des paiements, corrections et alertes. L'administrateur ne voit pas les factures des patients.")} />
+      <PageHeader title={t("Facturation")} />
       <div className="underline-tabs">
         {([["items", "Tarifs"], ["ledger", "Registre des paiements"], ["alerts", "Alertes"], ["export", "Export CSV"]] as [BillingTab, string][]).map(([k, v]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t(v)}</button>)}
       </div>
@@ -217,7 +216,7 @@ function ItemForm({ item, onClose, onSaved }: { item?: BillingItem; onClose: () 
       <div className="form">
         <div className="tariff-grid">
           <Field label={t("Libellé de la prestation")}><input value={lbl} onChange={(e) => setLabel(e.target.value)} placeholder={t("Ex. Consultation")} maxLength={100} /></Field>
-          <Field label={t("Prix unitaire")} hint={amount ? t("Affiché : {amount}", { amount: fmtTnd(amount) }) : t("Jusqu'à 3 décimales, ex. 50 ou 50.500")} error={price && !amount ? t("Montant invalide (3 décimales max.).") : undefined}>
+          <Field label={t("Prix unitaire")} error={price && !amount ? t("Montant invalide (3 décimales max.).") : undefined}>
             <div className="input-suffix">
               <input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="50.000" aria-invalid={!!price && !amount} />
               <span aria-hidden="true">{t("TND")}</span>
@@ -368,7 +367,7 @@ export function ReportingExport() {
 
   return (
     <div>
-      <PageHeader title={t("Export statistiques")} sub={t("Données agrégées et anonymes du cabinet, au format CSV. Les graphiques sont dans « Statistiques ».")} />
+      <PageHeader title={t("Export statistiques")} />
       {datasets.loading && <Loading />}
       {datasets.error && <ErrorBox error={datasets.error} onRetry={datasets.reload} />}
       {datasets.data && ds && (
@@ -382,9 +381,8 @@ export function ReportingExport() {
               <DateField label={t("Du")} value={from} max={to || undefined} onChange={setFrom} />
               <DateField label={t("Au")} value={to} min={from || undefined} onChange={setTo} error={tooLong ? t("366 jours au maximum.") : undefined} />
             </div>
-          ) : <p className="small muted" style={{ margin: 0 }}>{t("Instantané à la date du jour (pas de période).")}</p>}
+          ) : null}
           <button className="btn" style={{ alignSelf: "flex-start" }} disabled={busy || !!tooLong} onClick={run}><Download size={15} /> {t("Télécharger le CSV")}</button>
-          <p className="small muted" style={{ margin: 0 }}>{t("Aucun nom, contact ni contenu médical. Chaque export est enregistré dans le journal.")}</p>
         </div>
       )}
     </div>

@@ -69,7 +69,7 @@ export function Users() {
 
   return (
     <div>
-      <PageHeader title={t("Utilisateurs")} sub={t("Comptes du personnel et des patients. Les comptes patients sont créés par l'inscription en ligne.")} actions={<button className="btn" onClick={() => setCreating(true)}><UserPlus size={16} /> {t("Nouveau membre du personnel")}</button>} />
+      <PageHeader title={t("Utilisateurs")} actions={<button className="btn" onClick={() => setCreating(true)}><UserPlus size={16} /> {t("Nouveau membre du personnel")}</button>} />
       <div className="card">
         <div className="card-head">
           <div className="input-icon" style={{ flex: 1, maxWidth: 360 }}><Search size={15} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Nom ou e-mail…")} aria-label={t("Rechercher")} /></div>
@@ -187,9 +187,8 @@ function CreateStaff({ onClose, onCreated }: { onClose: () => void; onCreated: (
           <Field label={t("Prénom")} error={errors.firstName}><input value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} /></Field>
           <Field label={t("Nom")} error={errors.lastName}><input value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} /></Field>
         </div>
-        <Field label={t("Adresse e-mail")} hint={t("Elle ne pourra plus être modifiée : vérifiez-la.")} error={errors.email}><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+        <Field label={t("Adresse e-mail")} error={errors.email}><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         <Field label={t("Rôle")}><select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as StaffRole })}>{STAFF.map((r) => <option key={r} value={r}>{ROLE[r]}</option>)}</select></Field>
-        {f.role === "DOCTOR" && <p className="small muted" style={{ margin: 0 }}>{t("Le profil médecin (spécialité, durée des rendez-vous) s'ouvre juste après la création ; il reste modifiable avec « Modifier · profil médecin ».")}</p>}
       </div>
     </Modal>
   );
@@ -254,23 +253,22 @@ export function EditUser({ u, focusDoctor = false, onClose, onSaved, onChanged }
         {error && <div className="alert bad" role="alert">{error}</div>}
         <section className="edit-section" aria-labelledby="edit-account">
           <h3 id="edit-account"><UserRound size={16} /> {t("Compte")}</h3>
-          <KeyValue items={[[t("Adresse e-mail"), <>{u.email} <span className="small muted">{t("(non modifiable)")}</span></>], [t("Rôle"), <>{ROLE[u.role]} <span className="small muted">{t("(se change dans la liste)")}</span></>]]} />
+          <KeyValue items={[[t("Adresse e-mail"), <>{u.email}</>], [t("Rôle"), <>{ROLE[u.role]}</>]]} />
           <div className="form-grid">
             <Field label={t("Prénom")}><input value={f.firstName} onChange={(e) => setF({ ...f, firstName: e.target.value })} /></Field>
             <Field label={t("Nom")}><input value={f.lastName} onChange={(e) => setF({ ...f, lastName: e.target.value })} /></Field>
           </div>
-          <Field label={t("Téléphone du compte")} hint={t("Vide = supprimer. Un numéro modifié n'est plus vérifié.")}><input type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+          <Field label={t("Téléphone du compte")}><input type="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
         </section>
         {isDoctor && (
           <section className="edit-section" aria-labelledby="edit-doctor" ref={doctorRef}>
             <h3 id="edit-doctor"><Stethoscope size={16} /> {t("Profil médecin")}</h3>
-            <p className="small muted" style={{ margin: 0 }}>{t("Affiché aux patients et utilisé par l'agenda : la durée définit la grille des créneaux de prise de rendez-vous.")}</p>
             {doctor.loading && <Loading />}
             {doctor.error && <ErrorBox error={doctor.error} />}
             {doctor.data && (
               <div className="form-grid">
                 <SpecialtyField value={spec} onChange={setSpecialty} />
-                <Field label={t("Durée d'un rendez-vous (minutes)")} hint={t("Entre 10 et 120, multiple de 5.")} error={durationOk ? undefined : t("Valeur invalide.")}>
+                <Field label={t("Durée d'un rendez-vous (minutes)")} error={durationOk ? undefined : t("Valeur invalide.")}>
                   <input type="number" min={10} max={120} step={5} value={dur} onChange={(e) => setDuration(Number(e.target.value))} />
                 </Field>
               </div>

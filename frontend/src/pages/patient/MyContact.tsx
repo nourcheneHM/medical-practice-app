@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Pencil } from "lucide-react";
 import { patientsApi } from "../../services/api/people";
 import { ApiError } from "../../services/http";
@@ -8,7 +7,6 @@ import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { useToast } from "../../contexts/ToastContext";
 import { Field, KeyValue, Loading } from "../../components/ui";
 import { PatientError } from "../../components/PendingProfile";
-import { PhoneNumbersHelp } from "../../components/PhoneNumbers";
 import type { PatientOwnView } from "../../types/domain";
 import { fmtLocalDate, isValidE164, toE164 } from "../../utils/format";
 import { t } from "../../i18n";
@@ -25,7 +23,7 @@ export function MyContact() {
   const p = file.data;
   return (
     <div className="pub-main">
-      <div className="page-head"><div><h1>{t("Mes coordonnées")}</h1><div className="sub">{t("Les coordonnées de votre")} <b>{t("dossier patient")}</b>{t(", que le cabinet utilise pour vous contacter. Elles ne servent pas à vous connecter : votre compte se gère dans")} <Link to="/account">{t("Mon compte")}</Link>{t(". Vos nom, prénom, date de naissance et e-mail sont corrigés par le cabinet.")}</div></div></div>
+      <div className="page-head"><div><h1>{t("Mes coordonnées")}</h1></div></div>
       {file.loading && <Loading />}
       {file.error && <PatientError error={file.error} onRetry={file.reload} />}
       {p && (
@@ -46,7 +44,6 @@ export function MyContact() {
               )}
             </div>
           </div>
-          <PhoneNumbersHelp here="contact" />
         </div>
       )}
     </div>
@@ -82,7 +79,7 @@ function ContactForm({ patient, onCancel, onSaved }: { patient: PatientOwnView; 
   return (
     <form className="form" onSubmit={save} noValidate>
       {error && <div className="alert bad" role="alert">{error}</div>}
-      <Field label={t("Téléphone de contact (dossier)")} hint={t("Sert au cabinet pour vous joindre ; pas de vérification par SMS. Ce n'est pas le téléphone de votre compte, qui se modifie dans « Mon compte ».")} error={errors.phone}>
+      <Field label={t("Téléphone de contact (dossier)")} error={errors.phone}>
         <input type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+216 20 123 456" />
       </Field>
       <Field label={t("Adresse")} error={errors.addressLine}><input autoComplete="street-address" maxLength={200} value={addressLine} onChange={(e) => setAddress(e.target.value)} /></Field>

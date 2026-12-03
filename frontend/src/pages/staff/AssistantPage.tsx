@@ -8,7 +8,7 @@ export function AssistantPage() {
   useDocumentTitle(t("Assistant statistiques"));
   return (
     <div>
-      <PageHeader title={t("Assistant statistiques")} sub={t("Posez vos questions en langage courant. L'assistant choisit une statistique prédéfinie et une période ; les chiffres viennent directement des vues agrégées du cabinet.")} />
+      <PageHeader title={t("Assistant statistiques")} />
       <AnalyticsAssistant />
     </div>
   );

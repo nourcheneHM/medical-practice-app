@@ -23,7 +23,7 @@ export function MyHealth() {
   const [tab, setTab] = useState<Tab>("summary");
   return (
     <div className="pub-main">
-      <div className="page-head"><div><h1>{t("Mon dossier médical")}</h1><div className="sub">{t("Vos antécédents, consultations, ordonnances et documents. Seuls vous et vos médecins y avez accès, et chaque consultation est enregistrée.")}</div></div></div>
+      <div className="page-head"><div><h1>{t("Mon dossier médical")}</h1></div></div>
       <div className="underline-tabs" role="tablist">
         {TABS.map(([k, v]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t(v)}</button>)}
       </div>
@@ -57,7 +57,6 @@ function Summary() {
       <div className="card pad form">
         <h2>{t("Allergies")}</h2>
         {allergies.length ? allergies.map((a) => <div key={a.id} className="alert bad">{a.content}</div>) : <p className="muted" style={{ margin: 0 }}>{t("Aucune allergie connue.")}</p>}
-        <p className="small muted" style={{ margin: 0 }}>{t("Une information est fausse ? Signalez-la à votre médecin : seul un médecin peut modifier votre dossier.")}</p>
       </div>
     </div>
   );
@@ -164,7 +163,7 @@ function Documents() {
   return (
     <div className="stack">
       <div className="card">
-        <div className="card-head"><h2>{t("Ajouter un document")}</h2><span className="small muted right">{t("Visible par vos médecins")}</span></div>
+        <div className="card-head"><h2>{t("Ajouter un document")}</h2></div>
         <div className="pad" style={{ paddingTop: 0 }}><DocumentUpload onUpload={(f, c, t) => myRecordApi.upload(f, c, t)} onDone={() => { toast(t("Document ajouté.")); list.reload(); }} /></div>
       </div>
       <div className="card">

@@ -141,7 +141,6 @@ export function AnalyticsAssistant({ compact = false }: { compact?: boolean }) {
         <span className="pill">{user?.role === "ADMIN" ? t("Tout le cabinet") : t("Vos chiffres uniquement")}</span>
       </div>
       <div className="thread" ref={thread} aria-live="polite">
-        {turns.length === 0 && <p className="muted small" style={{ margin: 0 }}>{t("Posez une question sur les rendez-vous, les absences, les annulations, l'occupation ou les délais de réservation. Les réponses utilisent uniquement des chiffres agrégés.")}</p>}
         {turns.map((turn, i) => {
           const a = turn.answer;
           const chart = a ? chartOf(a) : null;
@@ -184,7 +183,6 @@ export function AnalyticsAssistant({ compact = false }: { compact?: boolean }) {
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(text); } }} maxLength={500} data-testid="analytics-input" />
         <button className="send" type="submit" disabled={busy || !text.trim()} aria-label={t("Envoyer")}><ArrowRight size={16} /></button>
       </form>
-      <div className="priv">{t("Chiffres agrégés uniquement : aucun nom, aucune donnée médicale. Le modèle tourne sur le serveur du cabinet.")}</div>
     </section>
   );
 }
