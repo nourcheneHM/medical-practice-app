@@ -10,7 +10,7 @@ import type { NotificationStatus } from "../../types/domain";
 import { fmtTnd, sumAmounts } from "../../utils/format";
 import { config } from "../../config";
 import {
-  AppointmentsByStatusCard, Bars, ChartCard, PeriodSelect, SERIES_1, SERIES_2, Section, StatGrid, StatTile, TableCard,
+  AppointmentsByStatusCard, Bars, ChartCard, MoneyCard, PeriodSelect, SERIES_1, Section, StatGrid, StatTile, TableCard,
   fmtCount, fmtHours, fmtMonth, fmtRate, monthsBetween, rate, sum,
 } from "./parts";
 
@@ -69,15 +69,9 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
     };
   }).filter((r) => r.finalized + r.drafts + r.issued + r.rxCancelled + r.documents > 0);
 
-  // Money: exact decimal strings summed in millimes; numbers are used only for bar heights.
-  const invoicedByMonth = months.map((m) => sumAmounts(s.invoicing.filter((x) => x.month === m).map((x) => x.invoicedTnd)));
-  const collectedByMonth = months.map((m) => sumAmounts(s.payments.filter((x) => x.month === m).map((x) => x.collectedTnd)));
-  const moneyData = months.map((m, i) => ({
-    month: m, label: fmtMonth(m), invoiced: Number(invoicedByMonth[i]), collected: Number(collectedByMonth[i]),
-    invoicedTnd: invoicedByMonth[i], collectedTnd: collectedByMonth[i],
-  }));
-  const invoiced = sumAmounts(invoicedByMonth);
-  const collected = sumAmounts(collectedByMonth);
+  // Money: exact decimal strings summed in millimes.
+  const invoiced = sumAmounts(s.invoicing.map((x) => x.invoicedTnd));
+  const collected = sumAmounts(s.payments.map((x) => x.collectedTnd));
   const outstanding = sumAmounts(s.receivables.map((r) => r.outstandingTnd));
   const online = sumAmounts(s.onlinePayments.map((r) => r.amountTnd));
   const methods = [...new Set(s.payments.map((p) => p.method))];
@@ -141,14 +135,7 @@ function AdminBody({ s, busy }: { s: Stats; busy: boolean }) {
           <StatTile label={t("Restant dû aujourd'hui")} value={fmtTnd(outstanding)} />
           <StatTile label={t("Paiements en ligne")} value={fmtTnd(online)} />
         </StatGrid>
-        <ChartCard title={t("Facturé et encaissé par mois")}
-          isEmpty={s.invoicing.length === 0 && s.payments.length === 0}
-          chart={<Bars data={moneyData} integer={false} series={[
-            { key: "invoiced", label: t("Facturé"), color: SERIES_1, format: (r) => fmtTnd(r.invoicedTnd as string) },
-            { key: "collected", label: t("Encaissé"), color: SERIES_2, format: (r) => fmtTnd(r.collectedTnd as string) },
-          ]} />}
-          columns={[{ label: t("Mois") }, { label: t("Facturé"), num: true }, { label: t("Encaissé"), num: true }]}
-          rows={moneyData.map((r) => [r.label, fmtTnd(r.invoicedTnd), fmtTnd(r.collectedTnd)])} />
+        <MoneyCard s={s} />
         <div className="grid cols-2 stats-pair">
           <TableCard title={t("Encaissements par mode de paiement")}
             columns={[{ label: t("Mode") }, { label: t("Paiements"), num: true }, { label: t("Montant"), num: true }, { label: t("Corrigés"), num: true }]}

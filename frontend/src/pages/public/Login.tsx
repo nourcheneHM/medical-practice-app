@@ -6,6 +6,7 @@ import { authApi } from "../../services/api/account";
 import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
+import { AuthShell } from "../../components/AuthShell";
 import { PasswordField, useCooldown } from "../../components/forms";
 import { t } from "../../i18n";
 
@@ -53,7 +54,7 @@ export function Login() {
   }
 
   return (
-    <div className="auth-wrap">
+    <AuthShell>
       <form className="card pad auth-card form" onSubmit={submit} noValidate>
         <div>
           <h1>{t("Connexion")}</h1>
@@ -74,7 +75,7 @@ export function Login() {
             <MailCheck size={16} />
             <div className="stack" style={{ gap: 6 }}>
               <div>{t("Si l'adresse correspond à un compte non confirmé, un nouvel e-mail de confirmation vient d'être envoyé (lien valable 24 h).")}</div>
-              <div><button type="button" className="link-btn" onClick={resend} disabled={busy || cooldown.left > 0}>{cooldown.left > 0 ? `Renvoyer l'e-mail (dans ${cooldown.left} s)` : t("Renvoyer l'e-mail")}</button></div>
+              <div><button type="button" className="link-btn" onClick={resend} disabled={busy || cooldown.left > 0}>{cooldown.left > 0 ? t("Renvoyer l'e-mail (dans {s} s)", { s: cooldown.left }) : t("Renvoyer l'e-mail")}</button></div>
             </div>
           </div>
         )}
@@ -88,6 +89,6 @@ export function Login() {
           <Link to="/register">{t("Créer un compte patient")}</Link>
         </div>
       </form>
-    </div>
+    </AuthShell>
   );
 }

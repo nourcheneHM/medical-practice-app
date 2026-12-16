@@ -6,6 +6,7 @@ import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
 import { useDocumentTitle } from "../../hooks/useAsync";
 import { Field } from "../../components/ui";
+import { AuthShell } from "../../components/AuthShell";
 import { PasswordField } from "../../components/forms";
 import { DateField } from "../../components/DateField";
 import { addDays, isValidE164, nameProblem, passwordProblem, toE164, todayKey } from "../../utils/format";
@@ -62,14 +63,14 @@ export function Register() {
 
   if (done) {
     return (
-      <div className="auth-wrap">
+      <AuthShell steps>
         <div className="card pad auth-card form">
           <MailCheck size={34} color="var(--p)" />
           <h1>{t("Vérifiez votre boîte mail")}</h1>
           <p>{t("Si l'adresse")} <b>{form.email}</b> {t("peut être utilisée, un e-mail de confirmation vient d'être envoyé. Cliquez sur le lien qu'il contient pour activer votre compte (valable 24 heures).")}</p>
           <Link to="/login" className="btn secondary">{t("Aller à la connexion")}</Link>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
@@ -78,8 +79,8 @@ export function Register() {
   );
 
   return (
-    <div className="auth-wrap">
-      <form className="card pad auth-card form" onSubmit={submit} noValidate style={{ maxWidth: 580 }}>
+    <AuthShell steps>
+      <form className="card pad auth-card wide form" onSubmit={submit} noValidate>
         <div>
           <h1>{t("Créer un compte patient")}</h1>
         </div>
@@ -103,6 +104,6 @@ export function Register() {
         <button className="btn block" disabled={busy}>{busy && <span className="spinner" />}{t("Créer mon compte")}</button>
         <p className="small muted">{t("Déjà inscrit ?")} <Link to="/login">{t("Se connecter")}</Link></p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

@@ -140,7 +140,7 @@ export function MyInvoice() {
       {d && (
         <div className="card" style={{ marginTop: 12 }}>
           <div className="card-head">
-            <h2>{t("Facture")} {d.number}</h2>
+            <h1>{t("Facture")} {d.number}</h1>
             {d.status === "ISSUED" ? <PaymentStateChip state={d.paymentState} /> : <InvoiceChip status={d.status} />}
             <div className="spacer" />
             <button className="btn secondary small" onClick={() => setPreview({ path: `/patients/me/invoices/${d.id}/pdf`, name: `${d.number}.pdf`, title: t("Facture {number}", { number: d.number }) })}><Eye size={14} /> {t("Aperçu")}</button>

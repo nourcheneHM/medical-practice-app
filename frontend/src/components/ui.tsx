@@ -52,7 +52,7 @@ export function Avatar({ first, last, large }: { first?: string | null; last?: s
   return <div className={`avatar${large ? " lg" : ""}`} aria-hidden="true">{initials(first, last)}</div>;
 }
 
-export function Loading({ label = "Chargement…" }: { label?: string }) {
+export function Loading({ label = t("Chargement…") }: { label?: string }) {
   return (
     <div className="loading" role="status">
       <span className="spinner" /> {label}

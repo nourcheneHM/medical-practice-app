@@ -12,6 +12,7 @@ import { useAsync, useDocumentTitle } from "../../hooks/useAsync";
 import { ErrorBox, Field, KeyValue, Loading, PageHeader } from "../../components/ui";
 import { SpecialtyField } from "../../components/SpecialtyField";
 import { PhoneVerification } from "../../components/PhoneVerification";
+import { AuthShell } from "../../components/AuthShell";
 import { LogoutAction, PasswordField, PasswordMatch, PasswordRules } from "../../components/forms";
 import { ROLE } from "../../i18n/labels";
 import { fmtDate, isValidE164, nameProblem, passwordProblem, toE164 } from "../../utils/format";
@@ -210,7 +211,7 @@ export function ChangePassword({ forced = false }: { forced?: boolean }) {
 
   return (
     <form className="card pad form" onSubmit={submit} noValidate>
-      <h2><KeyRound size={17} /> {forced ? t("Choisissez un nouveau mot de passe") : t("Mot de passe")}</h2>
+      {forced ? <h1>{t("Choisissez un nouveau mot de passe")}</h1> : <h2><KeyRound size={17} /> {t("Mot de passe")}</h2>}
       {forced && <div className="alert warn">{t("Pour des raisons de sécurité, vous devez changer votre mot de passe avant de continuer.")}</div>}
       <PasswordField label={t("Mot de passe actuel")} error={errors.currentPassword} autoComplete="current-password" value={current} onChange={setCurrent} />
       <PasswordField label={t("Nouveau mot de passe")} error={errors.newPassword}
@@ -227,11 +228,11 @@ export function ForcedPasswordChange() {
   useDocumentTitle(t("Changer le mot de passe"));
   const { user } = useAuth();
   return (
-    <div className="auth-wrap">
+    <AuthShell>
       <div className="auth-card stack">
         <ChangePassword forced={!!user?.mustChangePassword} />
         <LogoutAction render={(open) => <button className="btn ghost" onClick={open}>{t("Se déconnecter")}</button>} />
       </div>
-    </div>
+    </AuthShell>
   );
 }

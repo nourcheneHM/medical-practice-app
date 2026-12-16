@@ -328,7 +328,7 @@ describe("OBS-25: navigation", () => {
     (config as { metabaseUrl: string }).metabaseUrl = "http://localhost:3000";
     for (const role of ["DOCTOR", "ADMIN"] as const) {
       setSession({ accessToken: "tok", expiresAt: new Date(Date.now() + HOUR).toISOString(), user: user(role) });
-      vi.stubGlobal("fetch", vi.fn((url: string) => json(String(url).includes("/users/me") ? user(role) : String(url).includes("appointments") ? [] : { content: [], totalElements: 0, totalPages: 0, page: 0, size: 20 })));
+      vi.stubGlobal("fetch", vi.fn((url: string) => json(String(url).includes("/users/me") ? user(role) : String(url).includes("/statistics/") ? (role === "ADMIN" ? adminStats : doctorStats) : String(url).includes("appointments") ? [] : { content: [], totalElements: 0, totalPages: 0, page: 0, size: 20 })));
       const { unmount } = render(<MemoryRouter><AuthProvider><ToastProvider><Dashboard /></ToastProvider></AuthProvider></MemoryRouter>);
       const tile = await screen.findByRole("link", { name: /Statistiques/ });
       expect(tile.getAttribute("href")).toBe("/app/statistics");

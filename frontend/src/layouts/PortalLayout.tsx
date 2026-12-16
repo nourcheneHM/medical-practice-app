@@ -8,6 +8,7 @@ import { LogoMark } from "../components/Logo";
 import { HOME_SECTIONS } from "../pages/public/Home";
 import { t } from "../i18n";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { HelpAssistant } from "../components/ai/HelpAssistant";
 import { config } from "../config";
 
@@ -45,12 +46,14 @@ export function PortalLayout() {
         </nav>
         {user ? (
           <div className="row">
+            <ThemeToggle />
             <LanguageSwitcher />
             <Link to={homeFor(user.role)} className="btn secondary small">{user.role === "PATIENT" ? t("Mon espace") : t("Espace professionnel")}</Link>
             <LogoutAction render={(open) => <button className="iconbtn" onClick={open} aria-label={t("Se déconnecter")} title={t("Se déconnecter")}><LogOut size={16} /></button>} />
           </div>
         ) : (
           <div className="row">
+            <ThemeToggle />
             <LanguageSwitcher />
             <Link to="/login" className="btn secondary small">{t("Se connecter")}</Link>
             <Link to="/register" className="btn small">{t("Créer un compte")}</Link>

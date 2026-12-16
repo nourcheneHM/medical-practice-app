@@ -6,6 +6,12 @@
     <meta name="description" content="CabinetCare : prise de rendez-vous, dossiers patients, rappels et facturation du cabinet médical." />
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Before the first paint (no flash): the saved theme, else the system's. Same key as src/theme.ts.
+      let theme;
+      try { theme = localStorage.getItem("cabinet.theme"); } catch { /* storage blocked */ }
+      document.documentElement.dataset.theme = theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    </script>
     <title>CabinetCare</title>
   </head>
   <body>

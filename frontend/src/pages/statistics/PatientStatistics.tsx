@@ -7,7 +7,7 @@ import { PatientError } from "../../components/PendingProfile";
 import { statisticsApi, type PatientStatistics as Stats } from "../../services/api/statistics";
 import { APPOINTMENT_STATUS } from "../../i18n/labels";
 import { fmtDay, fmtTime, fmtTnd } from "../../utils/format";
-import { Bars, ChartCard, statusLabelled, STATUS_SERIES, Section, StatGrid, StatTile, fmtCount, sum } from "./parts";
+import { AppointmentsByYearCard, Section, StatGrid, StatTile, fmtCount } from "./parts";
 
 /** PATIENT: counts and totals of the patient's own records only (the backend resolves the patient from the token). */
 export function PatientStatistics() {
@@ -24,12 +24,6 @@ export function PatientStatistics() {
 }
 
 function PatientBody({ s }: { s: Stats }) {
-  const years = [...new Set(s.appointmentsByYear.map((r) => r.year))].sort((a, b) => a - b);
-  const data = years.map((year) => {
-    const row: Record<string, unknown> = { label: String(year), year };
-    for (const st of STATUS_SERIES) row[st.key] = sum(s.appointmentsByYear.filter((r) => r.year === year && r.status === st.key), (r) => r.appointments);
-    return row;
-  });
   const next = s.nextAppointment;
   return (
     <div className="stats-body">
@@ -53,11 +47,7 @@ function PatientBody({ s }: { s: Stats }) {
           <StatTile label={t("Consultations effectuées")} value={fmtCount(s.completedVisits)} />
           <StatTile label={t("Documents")} value={fmtCount(s.documents)} />
         </StatGrid>
-        <ChartCard title={t("Mes rendez-vous par année")} isEmpty={s.appointmentsByYear.length === 0}
-          chart={<Bars data={data} series={statusLabelled()} stacked />}
-          columns={[{ label: t("Année") }, ...statusLabelled().map((st) => ({ label: st.label, num: true })), { label: t("Total"), num: true }]}
-          rows={data.map((r) => [r.label as string, ...STATUS_SERIES.map((st) => fmtCount(r[st.key] as number)),
-            fmtCount(sum(STATUS_SERIES, (st) => r[st.key] as number))])} />
+        <AppointmentsByYearCard rows={s.appointmentsByYear} />
       </Section>
       <Section title={t("Mes factures")}>
         <StatGrid>

@@ -44,7 +44,6 @@ export function Home() {
       <section className="lp-hero" aria-labelledby="lp-title">
         <div className="lp-wrap lp-hero-grid">
           <div className="lp-hero-text">
-            <span className="chip c-brand">{t("Prise de rendez-vous en ligne")}</span>
             <h1 id="lp-title">{t("Prenez rendez-vous en ligne et retrouvez votre dossier en toute sécurité.")}</h1>
             <p className="lp-lead">
               {t("Consultez les créneaux libres de nos médecins, recevez un rappel par e-mail la veille, et retrouvez vos factures, ordonnances et documents dans un espace protégé.")}
@@ -76,7 +75,6 @@ export function Home() {
       <section id="services" className="lp-section" aria-labelledby="lp-services">
         <div className="lp-wrap">
           <header className="lp-head">
-            <span className="lp-eyebrow">{t("Services")}</span>
             <h2 id="lp-services">{t("Votre suivi médical, en ligne")}</h2>
             <p className="muted">{t("Tout ce que votre espace patient vous permet de faire, sans vous déplacer.")}</p>
           </header>
@@ -95,7 +93,6 @@ export function Home() {
       <section id="rendez-vous" className="lp-section lp-band" aria-labelledby="lp-steps">
         <div className="lp-wrap">
           <header className="lp-head">
-            <span className="lp-eyebrow">{t("Rendez-vous")}</span>
             <h2 id="lp-steps">{t("Comment prendre rendez-vous")}</h2>
           </header>
           <ol className="lp-steps">
@@ -134,7 +131,6 @@ export function Home() {
       <section id="cabinet" className="lp-section" aria-labelledby="lp-practice">
         <div className="lp-wrap">
           <header className="lp-head">
-            <span className="lp-eyebrow">{t("Le cabinet")}</span>
             <h2 id="lp-practice">{t("Qui s'occupe de vous")}</h2>
             <p className="muted">{t("Chacun n'accède qu'aux informations dont il a besoin pour son rôle.")}</p>
           </header>

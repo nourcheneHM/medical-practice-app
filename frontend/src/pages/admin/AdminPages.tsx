@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { CheckCircle2, Download, Plus, RotateCcw } from "lucide-react";
 import { settingsApi } from "../../services/api/account";
 import { auditApi, billingAdminApi, reportingApi } from "../../services/api/billing";
@@ -144,7 +145,7 @@ type BillingTab = "items" | "ledger" | "alerts" | "export";
 
 export function BillingAdmin() {
   useDocumentTitle(t("Facturation"));
-  const [tab, setTab] = useState<BillingTab>("items");
+  const [tab, setTab] = useState<BillingTab>((useLocation().state as { tab?: BillingTab } | null)?.tab ?? "items");
   return (
     <div>
       <PageHeader title={t("Facturation")} />

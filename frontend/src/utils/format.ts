@@ -155,7 +155,7 @@ export function passwordProblem(password: string): string | null {
 /** Backend rule for names: 1–100 characters, letters (accents allowed), spaces, - ' ’ . and at least one letter. */
 export function nameProblem(name: string): string | null {
   const s = name.trim();
-  if (!s) return "Obligatoire.";
+  if (!s) return t("Obligatoire.");
   if (s.length > 100) return t("100 caractères au maximum.");
   if (!/^[\p{L} \-'’.]+$/u.test(s) || !/\p{L}/u.test(s)) return t("Lettres, espaces, - ' et . uniquement.");
   return null;

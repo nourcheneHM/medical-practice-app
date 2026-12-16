@@ -5,6 +5,7 @@ import { CheckCircle2, KeyRound, MailQuestion } from "lucide-react";
 import { authApi } from "../../services/api/account";
 import { ApiError } from "../../services/http";
 import { messageFor } from "../../services/errors";
+import { AuthShell } from "../../components/AuthShell";
 import { useDocumentTitle } from "../../hooks/useAsync";
 import { Field } from "../../components/ui";
 import { PasswordField, PasswordMatch, useCooldown } from "../../components/forms";
@@ -36,7 +37,7 @@ export function VerifyEmail() {
   }
 
   return (
-    <div className="auth-wrap">
+    <AuthShell>
       <div className="card pad auth-card form">
         {state === "busy" && <p><span className="spinner" /> {t("Confirmation de votre adresse…")}</p>}
         {state === "ok" && (
@@ -68,7 +69,7 @@ export function VerifyEmail() {
           </form>
         )}
       </div>
-    </div>
+    </AuthShell>
   );
 }
 
@@ -87,7 +88,7 @@ export function ForgotPassword() {
     cooldown.start();
   }
   return (
-    <div className="auth-wrap">
+    <AuthShell>
       <form className="card pad auth-card form" onSubmit={submit}>
         <MailQuestion size={32} color="var(--p)" />
         <h1>{t("Mot de passe oublié ?")}</h1>
@@ -106,7 +107,7 @@ export function ForgotPassword() {
         )}
         <Link to="/login">{t("Retour à la connexion")}</Link>
       </form>
-    </div>
+    </AuthShell>
   );
 }
 
@@ -185,7 +186,7 @@ export function ResetPassword() {
   }
 
   return (
-    <div className="auth-wrap">
+    <AuthShell>
       <form className="card pad auth-card form" onSubmit={submit}>
         <KeyRound size={32} color="var(--p)" />
         <h1>{state === "invalid" ? t("Lien non valide") : setup ? t("Définissez votre mot de passe") : t("Choisissez un nouveau mot de passe")}</h1>
@@ -214,7 +215,7 @@ export function ResetPassword() {
           </>
         )}
       </form>
-    </div>
+    </AuthShell>
   );
 }
 
@@ -243,12 +244,12 @@ export function PrivacyNotice() {
 export function NotFound() {
   useDocumentTitle(t("Page introuvable"));
   return (
-    <div className="auth-wrap">
-      <div className="card pad auth-card form" style={{ textAlign: "center" }}>
+    <AuthShell>
+      <div className="card pad auth-card form">
         <h1>{t("Page introuvable")}</h1>
         <p className="muted">{t("La page demandée n'existe pas.")}</p>
         <Link className="btn" to="/">{t("Retour à l'accueil")}</Link>
       </div>
-    </div>
+    </AuthShell>
   );
 }

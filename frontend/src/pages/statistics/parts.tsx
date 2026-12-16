@@ -2,9 +2,10 @@ import { getLocale, t } from "../../i18n";
 import type { ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, Empty } from "../../components/ui";
-import { PERIODS, type Months } from "../../services/api/statistics";
+import { PERIODS, type AdminStatistics, type AppointmentsByYear, type Months } from "../../services/api/statistics";
 import type { AppointmentStatus } from "../../types/domain";
 import { APPOINTMENT_STATUS } from "../../i18n/labels";
+import { fmtTnd, sumAmounts } from "../../utils/format";
 
 // ---------------------------------------------------------------- formatting (interface language, never a hidden value as 0)
 
@@ -52,20 +53,20 @@ export const sum = <T,>(rows: T[], pick: (r: T) => number) => rows.reduce((s, r)
 
 /**
  * Stack order and colour of each status, so a status keeps its colour on every chart, whatever statuses a period
- * contains. Hues derived from the visual identity (Sapphire teal, Bubblegum coral, Lace amber) plus a blue and a violet,
+ * contains. The values are in app.css, one set per theme. Hues derived from the visual identity (Sapphire teal, Bubblegum coral, Lace amber) plus a blue and a violet,
  * saturated enough for marks; checked with the dataviz palette validator (lightness band, chroma floor, colour-blind and
- * normal-vision separation of neighbours: pass). Two slots are below 3:1 contrast on white: every chart has a legend
+ * normal-vision separation of neighbours: pass). Two slots are below 3:1 contrast on white (none on the dark surface): every chart has a legend
  * and its data table.
  */
 export const STATUS_SERIES: { key: AppointmentStatus; color: string }[] = [
-  { key: "TERMINE", color: "#008a7e" },
-  { key: "CONFIRME", color: "#4170c8" },
-  { key: "PLANIFIE", color: "#eb7a62" },
-  { key: "ABSENT", color: "#9567c2" },
-  { key: "ANNULE", color: "#d9a033" },
+  { key: "TERMINE", color: "var(--chart-1)" },
+  { key: "CONFIRME", color: "var(--chart-2)" },
+  { key: "PLANIFIE", color: "var(--chart-3)" },
+  { key: "ABSENT", color: "var(--chart-4)" },
+  { key: "ANNULE", color: "var(--chart-5)" },
 ];
-export const SERIES_1 = "#008a7e";
-export const SERIES_2 = "#4170c8";
+export const SERIES_1 = "var(--chart-1)";
+export const SERIES_2 = "var(--chart-2)";
 
 // ---------------------------------------------------------------- page pieces
 
@@ -160,8 +161,15 @@ export function ChartCard({ title, sub, isEmpty, chart, columns, rows, note }: {
 
 // ---------------------------------------------------------------- charts (Recharts)
 
-const AXIS = { fontSize: 12, fill: "#566b69" };
-const GRID = "#e3eeed";
+const AXIS = { fontSize: 12, fill: "var(--mut)" };
+const GRID = "var(--bd)";
+
+const TOOLTIP = {
+  cursor: { fill: "var(--grey50)", stroke: "var(--bd)" },
+  contentStyle: { background: "var(--card)", border: "1px solid var(--bd)", borderRadius: 10 },
+  labelStyle: { color: "var(--ink)", fontWeight: 600 },
+  itemStyle: { color: "var(--ink)" },
+};
 
 export interface Series { key: string; label: string; color: string; format?: (row: Record<string, unknown>) => string }
 
@@ -177,13 +185,13 @@ export function Bars({ data, series, stacked = false, integer = true }: {
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#b9cbc9" }} interval="preserveStartEnd" minTickGap={8} />
+        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "var(--input-bd)" }} interval="preserveStartEnd" minTickGap={8} />
         <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={!integer} width={56} tickFormatter={(v: number) => nf().format(v)} />
-        <Tooltip cursor={{ fill: "rgba(16, 34, 49, 0.05)" }} formatter={tooltipFormatter(series)} />
-        {series.length > 1 && <Legend iconType="square" wrapperStyle={{ fontSize: 12.5 }} />}
+        <Tooltip {...TOOLTIP} formatter={tooltipFormatter(series)} />
+        {series.length > 1 && <Legend itemSorter={null} iconType="square" wrapperStyle={{ fontSize: 12.5 }} />}
         {series.map((s, i) => (
           <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} stackId={stacked ? "s" : undefined} maxBarSize={36}
-            stroke="#ffffff" strokeWidth={stacked ? 1 : 0} radius={!stacked || i === last ? [4, 4, 0, 0] : undefined} isAnimationActive={false} />
+            stroke="var(--card)" strokeWidth={stacked ? 1 : 0} radius={!stacked || i === last ? [4, 4, 0, 0] : undefined} isAnimationActive={false} />
         ))}
       </BarChart>
     </ResponsiveContainer>
@@ -196,10 +204,10 @@ export function Lines({ data, series, percent = false }: { data: Record<string, 
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "#b9cbc9" }} interval="preserveStartEnd" minTickGap={12} />
+        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "var(--input-bd)" }} interval="preserveStartEnd" minTickGap={12} />
         <YAxis tick={AXIS} tickLine={false} axisLine={false} width={56} tickFormatter={(v: number) => (percent ? pf().format(v) : nf().format(v))} />
-        <Tooltip formatter={tooltipFormatter(series)} />
-        {series.length > 1 && <Legend iconType="plainline" wrapperStyle={{ fontSize: 12.5 }} />}
+        <Tooltip {...TOOLTIP} formatter={tooltipFormatter(series)} />
+        {series.length > 1 && <Legend itemSorter={null} iconType="plainline" wrapperStyle={{ fontSize: 12.5 }} />}
         {series.map((s) => (
           <Line key={s.key} dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
         ))}
@@ -244,5 +252,42 @@ export function AppointmentsByStatusCard({ rows, months, sub }: {
         ...STATUS_SERIES.map((s) => fmtCount(r[s.key] as number)),
         fmtCount(sum(STATUS_SERIES, (s) => r[s.key] as number)),
       ])} />
+  );
+}
+
+/** Chart and table of the appointments per year and status (patient pages). */
+export function AppointmentsByYearCard({ rows }: { rows: AppointmentsByYear[] }) {
+  const years = [...new Set(rows.map((r) => r.year))].sort((a, b) => a - b);
+  const data = years.map((year) => {
+    const row: Record<string, unknown> = { label: String(year), year };
+    for (const st of STATUS_SERIES) row[st.key] = sum(rows.filter((r) => r.year === year && r.status === st.key), (r) => r.appointments);
+    return row;
+  });
+  return (
+    <ChartCard title={t("Mes rendez-vous par année")} isEmpty={rows.length === 0}
+      chart={<Bars data={data} series={statusLabelled()} stacked />}
+      columns={[{ label: t("Année") }, ...statusLabelled().map((st) => ({ label: st.label, num: true })), { label: t("Total"), num: true }]}
+      rows={data.map((r) => [r.label as string, ...STATUS_SERIES.map((st) => fmtCount(r[st.key] as number)),
+        fmtCount(sum(STATUS_SERIES, (st) => r[st.key] as number))])} />
+  );
+}
+
+/** Chart and table of the amounts invoiced and collected per month (administrator). */
+export function MoneyCard({ s }: { s: Pick<AdminStatistics, "period" | "invoicing" | "payments"> }) {
+  // Exact decimal strings summed in millimes; numbers are used only for bar heights.
+  const data = monthsBetween(s.period.from, s.period.to).map((m) => {
+    const invoicedTnd = sumAmounts(s.invoicing.filter((x) => x.month === m).map((x) => x.invoicedTnd));
+    const collectedTnd = sumAmounts(s.payments.filter((x) => x.month === m).map((x) => x.collectedTnd));
+    return { label: fmtMonth(m), invoiced: Number(invoicedTnd), collected: Number(collectedTnd), invoicedTnd, collectedTnd };
+  });
+  return (
+    <ChartCard title={t("Facturé et encaissé par mois")}
+      isEmpty={s.invoicing.length === 0 && s.payments.length === 0}
+      chart={<Bars data={data} integer={false} series={[
+        { key: "invoiced", label: t("Facturé"), color: SERIES_1, format: (r) => fmtTnd(r.invoicedTnd as string) },
+        { key: "collected", label: t("Encaissé"), color: SERIES_2, format: (r) => fmtTnd(r.collectedTnd as string) },
+      ]} />}
+      columns={[{ label: t("Mois") }, { label: t("Facturé"), num: true }, { label: t("Encaissé"), num: true }]}
+      rows={data.map((r) => [r.label, fmtTnd(r.invoicedTnd), fmtTnd(r.collectedTnd)])} />
   );
 }

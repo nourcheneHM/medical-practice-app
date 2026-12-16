@@ -14,6 +14,7 @@ import { ROLE } from "../i18n/labels";
 import { fmtDay, greeting } from "../utils/format";
 import { config } from "../config";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
+import { ThemeToggle } from "../components/ThemeToggle";
 import { HelpAssistant } from "../components/ai/HelpAssistant";
 
 export interface NavItem {
@@ -137,7 +138,7 @@ export function AppLayout() {
         <header className="topbar">
           <button className="iconbtn menu-toggle" onClick={() => setOpen(!open)} aria-label={open ? t("Fermer le menu") : t("Ouvrir le menu")} aria-expanded={open} aria-controls="sidebar"><Menu size={18} /></button>
           <div className="title">
-            <h1>{greeting()}, {user.role === "DOCTOR" ? `Dr ${user.lastName}` : user.firstName}</h1>
+            <p>{greeting()}, {user.role === "DOCTOR" ? `Dr ${user.lastName}` : user.firstName}</p>
             <div>{fmtDay(new Date())}</div>
           </div>
           {canSearch ? (
@@ -147,6 +148,7 @@ export function AppLayout() {
               <input id="top-search" placeholder={user.role === "SECRETARY" ? t("Nom, n° de dossier, téléphone…") : t("Rechercher un patient…")} value={q} onChange={(e) => setQ(e.target.value)} />
             </form>
           ) : <div className="spacer" />}
+          <ThemeToggle />
           <LanguageSwitcher />
         </header>
         <main className="content" id="main">

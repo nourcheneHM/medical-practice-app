@@ -25,7 +25,7 @@ import { agendaHours } from "../../utils/agenda";
 import { config } from "../../config";
 
 const COLORS: Record<AppointmentStatus, [string, string]> = {
-  CONFIRME: ["#2F6F6A", "#fff"], PLANIFIE: ["#EAF1FA", "#2F64A8"], TERMINE: ["#EEF3F2", "#566B69"], ABSENT: ["#FCEBE9", "#B83A32"], ANNULE: ["#FFFFFF", "#5F7472"],
+  CONFIRME: ["var(--p)", "var(--on-fill)"], PLANIFIE: ["var(--blue50)", "var(--blue)"], TERMINE: ["var(--grey50)", "var(--mut)"], ABSENT: ["var(--bad50)", "var(--bad)"], ANNULE: ["var(--card)", "var(--mut)"],
 };
 
 /**

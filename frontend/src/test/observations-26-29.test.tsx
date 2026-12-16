@@ -330,6 +330,7 @@ describe("OBS-29: confirmation before a role change", () => {
       calls.push({ url: String(url), method, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       if (String(url).endsWith("/users/s1/role")) return roleResponse();
       if (String(url).includes("/doctors/")) return json({ id: "s1", firstName: "Salma", lastName: "Testeur", specialty: null, appointmentDurationMinutes: 30 });
+      if (String(url).endsWith("/doctors")) return json([]);
       if (String(url).endsWith("/users/me")) return json(admin);
       return json(page([admin, salma, patient]));
     }));

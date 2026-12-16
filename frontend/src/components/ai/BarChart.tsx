@@ -24,7 +24,7 @@ export function BarChart({ spec, height = 140 }: { spec: ChartSpec; height?: num
     <div className="chart-box">
       <div className="t">{spec.title}{spec.reference ? ` · ${spec.reference.label}` : ""}</div>
       <svg width="100%" viewBox={`0 0 ${w} ${height}`} role="img" aria-label={`${spec.title}: ${spec.labels.map((l, i) => `${l} ${spec.display(spec.values[i])}`).join(", ")}`}>
-        <line x1="0" y1={top + plotH} x2={w} y2={top + plotH} stroke="#E2E8EE" />
+        <line x1="0" y1={top + plotH} x2={w} y2={top + plotH} stroke="var(--bd)" />
         {spec.values.map((v, i) => {
           const x = i * slot + (slot - barW) / 2;
           const hi = i === maxIndex && v > 0;
@@ -32,13 +32,13 @@ export function BarChart({ spec, height = 140 }: { spec: ChartSpec; height?: num
           const inside = h > 18 && !small;
           return (
             <g key={`${spec.labels[i]}-${i}`} fontFamily="inherit" fontSize={small ? 9 : 10.5} textAnchor="middle">
-              <rect x={x} y={y(v)} width={barW} height={h} rx="4" fill={hi ? "#0E7C86" : "#9DD1D6"} />
-              <text x={x + barW / 2} y={inside ? y(v) + 13 : y(v) - 4} fill={hi && inside ? "#fff" : "#0A5F67"} fontWeight="600">{spec.display(v)}</text>
-              <text x={x + barW / 2} y={height - 6} fill="#5D6E7E">{spec.labels[i]}</text>
+              <rect x={x} y={y(v)} width={barW} height={h} rx="4" fill={hi ? "var(--p)" : "var(--arctic)"} />
+              <text x={x + barW / 2} y={inside ? y(v) + 13 : y(v) - 4} fill={hi && inside ? "var(--on-fill)" : "var(--p-dark)"} fontWeight="600">{spec.display(v)}</text>
+              <text x={x + barW / 2} y={height - 6} fill="var(--mut)">{spec.labels[i]}</text>
             </g>
           );
         })}
-        {spec.reference && <line x1="0" y1={y(spec.reference.value)} x2={w} y2={y(spec.reference.value)} stroke="#5D6E7E" strokeDasharray="3 3" opacity=".7" />}
+        {spec.reference && <line x1="0" y1={y(spec.reference.value)} x2={w} y2={y(spec.reference.value)} stroke="var(--mut)" strokeDasharray="3 3" opacity=".7" />}
       </svg>
     </div>
   );
