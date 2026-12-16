@@ -35,6 +35,13 @@ export function PortalLayout() {
         <nav id="pub-nav" aria-label={t("Menu principal")} className={open ? "open" : undefined}>
           <NavLink to="/" end>{t("Accueil")}</NavLink>
           {HOME_SECTIONS.map((s) => <Link key={s.id} to={{ pathname: "/", hash: `#${s.id}` }}>{t(s.label)}</Link>)}
+          {/* Phones only (CSS): the header buttons do not fit there. */}
+          {open && (user
+            ? <Link to={homeFor(user.role)} className="menu-account">{user.role === "PATIENT" ? t("Mon espace") : t("Espace professionnel")}</Link>
+            : <>
+                <Link to="/login" className="menu-account">{t("Se connecter")}</Link>
+                <Link to="/register" className="menu-account">{t("Créer un compte")}</Link>
+              </>)}
         </nav>
         {user ? (
           <div className="row">

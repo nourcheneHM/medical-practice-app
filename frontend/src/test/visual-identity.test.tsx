@@ -100,6 +100,9 @@ describe("public landing page", () => {
     fireEvent.click(toggle);
     expect(nav.className).toBe("open");
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    // Phones hide the header buttons: the open menu must offer the same way in.
+    expect(within(nav).getByRole("link", { name: "Se connecter" }).getAttribute("href")).toBe("/login");
+    expect(within(nav).getByRole("link", { name: "Créer un compte" }).getAttribute("href")).toBe("/register");
     fireEvent.click(screen.getByRole("button", { name: "Fermer le menu" }));
     expect(nav.className).toBe("");
   });

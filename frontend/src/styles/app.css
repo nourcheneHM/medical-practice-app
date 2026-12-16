@@ -426,7 +426,7 @@ table.table { width: 100%; border-collapse: collapse; }
 .list { margin: 0; padding-left: 20px; line-height: 1.6; }
 .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
 .nowrap { white-space: nowrap; }
-.pub-head .menu-toggle { display: none; }
+.pub-head .menu-toggle, .pub-head .menu-account { display: none; }
 
 /* ---------------------------------------------------------------- optional AI assistant (G-33) */
 .ai-panel { display: flex; flex-direction: column; padding: 18px; min-height: 560px; }
@@ -624,7 +624,7 @@ table.table { width: 100%; border-collapse: collapse; }
 .lp-contact { margin-top: 28px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 22px 26px; border-radius: 18px; background: var(--arctic); color: var(--ink); }
 .lp-contact h3 { font-size: 16.5px; margin-bottom: 4px; }
 .lp-contact p { margin: 0; color: var(--ink); }
-.lp-contact a { color: var(--p-dark); }
+.lp-contact a:not(.btn) { color: var(--p-dark); }
 .lp-contact-icon { width: 46px; height: 46px; border-radius: 50%; background: #fff; color: var(--p-dark); display: grid; place-items: center; flex-shrink: 0; }
 .lp-contact-cta { margin-left: auto; }
 .pub-foot { background: #fff; border-top: 1px solid var(--bd); color: var(--mut); font-size: 13.5px; }
@@ -648,7 +648,6 @@ table.table { width: 100%; border-collapse: collapse; }
   .lp-hero { padding: 36px 0 44px; }
   .lp-hero::after { display: none; }
   .lp-hero-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .lp-hero-art { order: -1; }
   .lp-illustration { max-width: 400px; }
   .lp-hero h1 { font-size: 32px; }
   .lp-lead { font-size: 16px; }
@@ -691,12 +690,14 @@ table.table { width: 100%; border-collapse: collapse; }
 .lp-steps li:nth-child(3n+3) .lp-step-icon { color: var(--bubble-icon); }
 .lp-contact-icon { color: var(--bubble-icon); }
 /* ---------------------------------------------------------------- language menu on phones (after the responsive rules) */
-@media (max-width: 600px) {
+@media (max-width: 640px) {
   .lang-switch { padding: 0 2px 0 7px; gap: 3px; height: 32px; }
   .lang-switch select { padding: 4px 2px; font-size: 12.5px; }
   .pub-head > .row { flex-wrap: nowrap; gap: 6px; }
-  /* Visitor header (language + log in + sign up): a second row rather than a page wider than the phone. */
-  .pub-head { flex-wrap: wrap; height: auto; min-height: 64px; row-gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+  /* One row: the account links move into the menu. */
+  .pub-head { flex-wrap: nowrap; }
+  .pub-head > .row > .btn { display: none; }
+  .pub-head .menu-account { display: inline-flex; }
   .pub-head nav.open { top: 100%; }
 }
 @media (max-width: 420px) {
