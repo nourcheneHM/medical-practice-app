@@ -7,7 +7,7 @@ stylesheet with design tokens). The interface is in French. It talks only to the
 ## Start
 
 Prerequisites: Node.js 22+ and the backend running (see `backend/README.md`:
-`mvn spring-boot:run -Dspring-boot.run.profiles=dev,local`, port 8080, CORS allowing `http://localhost:5173`).
+`mvn spring-boot:run "-Dspring-boot.run.profiles=dev,local"`, port 8080, CORS allowing `http://localhost:5173`).
 
 ```powershell
 cd frontend

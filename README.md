@@ -33,21 +33,26 @@ All commands below run from the `backend/` folder.
 
 ## First run
 ```bash
-cp .env.example .env         # fill in every empty value (generate secrets: openssl rand -base64 48)
+cp .env.example .env         # fill in the PostgreSQL passwords (generate them: openssl rand -base64 48, in Git Bash on Windows)
 docker compose -f docker-compose.dev.yml --env-file .env up -d      # PostgreSQL + Mailpit
 ```
+The containers must be healthy before the backend starts: `docker compose -f docker-compose.dev.yml --env-file .env ps`.
+
 Create your personal, git-ignored configuration from the committed template:
 ```bash
 cp config/application-local.example.yml config/application-local.yml   # then edit it with your own values
 ```
-It holds your database URLs/passwords, your JWT secret (at least 32 characters), the encryption keyring
+It holds your database URLs/passwords (`spring.datasource.password` = `CABINET_APP_PASSWORD` and `spring.flyway.password` =
+`CABINET_OWNER_PASSWORD` of `.env`), your JWT secret (at least 32 characters), the encryption keyring
 (`app.encryption.active-key-id` / `app.encryption.keys.k1`, Base64 of 32 bytes) and, optionally, the Firebase credentials path.
 Spring Boot loads `config/application-local.yml` automatically when the `local` profile is active **and the working directory is
 `backend/`** (in an IDE, set the run configuration's working directory to the `backend` folder).
-The file lives outside `src/`, so it is never packaged into the jar or the Docker image. Run with both profiles:
+The file lives outside `src/`, so it is never packaged into the jar or the Docker image. Run with both profiles, **keeping
+the quotes** (without them PowerShell splits the argument and Maven answers "Unknown lifecycle phase"):
 ```bash
-mvn spring-boot:run -Dspring-boot.run.profiles=dev,local
+mvn spring-boot:run "-Dspring-boot.run.profiles=dev,local"
 ```
+Maven is not installed? `..\mvnw.cmd` (Windows) or `../mvnw` replaces `mvn`.
 * Health: http://localhost:8080/actuator/health
 * Swagger UI (dev profile only): http://localhost:8080/swagger-ui.html
 * Mailpit (e-mails sent by the app): http://localhost:8025
@@ -56,9 +61,18 @@ mvn spring-boot:run -Dspring-boot.run.profiles=dev,local
 (or `APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD`), start once, log in, change the password when asked, then remove
 both settings. Nothing happens if an administrator already exists. See `backend/docs/security.md` section 3.
 
+**If it does not start**
+* `Migration checksum mismatch` / `Migrations have failed validation`: the database was created by another version of the project.
+  Docker Compose names the containers and the volume after the folder (`backend`), so another project whose compose file is also
+  in a `backend` folder uses the same database. Add `COMPOSE_PROJECT_NAME=cabinetcare` to `.env` (already in `.env.example`),
+  run `docker compose -p backend stop`, then `up -d` again: this project gets its own, empty database and the other one is kept.
+  Do not run `flyway repair`, and do not use `down -v` while the name is shared: it would delete the other project's data.
+* `port is already allocated` (5433, 1025, 8025) or `Port 8080 was already in use`: the other project is still running; stop it.
+* `Connection to localhost:5433 refused`: Docker Desktop or the containers are not running.
+
 The PostgreSQL role script only runs on an empty data directory. After changing role passwords, recreate the volume:
-`docker compose -f docker-compose.dev.yml down -v` (this deletes the dev database). The dev database runs PostgreSQL 18.6
-(volume `backend_pgdata18`), like the tests. The former PostgreSQL 17 volume `backend_pgdata` is kept, unused, until its
+`docker compose -f docker-compose.dev.yml --env-file .env down -v` (this deletes the dev database). The dev database runs PostgreSQL 18.6
+(volume `<project name>_pgdata18`), like the tests. The former PostgreSQL 17 volume `backend_pgdata` is kept, unused, until its
 deletion is explicitly approved. Database dumps go to the git-ignored `backups/` folder.
 
 ## Tests

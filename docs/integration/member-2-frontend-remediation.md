@@ -27,7 +27,7 @@ disagree, tell Member 1: Swagger reflects the code.
 * **Correct**: `VITE_API_URL=http://localhost:8080`; every path starts with `/api/v1`.
 * **Change**: in `config.ts` default `apiUrl` to `http://localhost:8080`; add `apiBase = apiUrl + "/api/v1"` and use it in
   `http()` so call sites pass `/doctors`, `/appointments`, …
-* **Acceptance**: with the backend running (`mvn spring-boot:run -Dspring-boot.run.profiles=dev,local`), the login page
+* **Acceptance**: with the backend running (`mvn spring-boot:run "-Dspring-boot.run.profiles=dev,local"`), the login page
   reaches `POST /api/v1/auth/login`.
 
 ### G-02 CORS

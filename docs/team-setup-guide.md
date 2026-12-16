@@ -127,12 +127,8 @@ Replace:
 * `app.jwt.secret` → the generated base64-48 value;
 * `app.encryption.keys.k1` → the generated base64-32 value.
 
-Then, **unless you have the corresponding credentials**, comment out these lines with `#` (verified: the backend
-does **not** start while they keep their placeholder values):
-* the two Firebase lines `firebase:` and `credentials-file: …` → without them the backend starts and phone
-  verification answers 503 (expected);
-* the two Stripe lines `secret-key: CHANGE_ME_sk_test_...` and `webhook-secret: CHANGE_ME_whsec_...` → without them
-  online payment answers 503 (expected). Keep `currency: TND`.
+The Firebase and Stripe blocks are commented out: without them the backend starts, phone verification and online payment
+answer 503 (expected). Uncomment a block only with real values: a placeholder stops the start. Keep `currency: TND`.
 
 First administrator (needed once, to log in as ADMIN): uncomment the `bootstrap-admin:` block and set an e-mail of
 your choice and a password of 10–128 characters with at least one letter and one digit. After the first start, log in,
@@ -301,7 +297,7 @@ You do not need the frontend running.
 |---|---|---|---|
 | 1 | The repository is private | Clone fails | Owner invites each member as collaborator |
 | 2 | The latest corrections are only on `phase-7-reporting` | `main` has the integrated frontend without its latest corrections, and lacks this guide | Check out `phase-7-reporting` until it is merged |
-| 3 | The local configuration template keeps Firebase and Stripe placeholders | Backend refuses to start | Comment out those lines (§3.3) unless you have the credentials |
+| 3 | Another project whose compose file is also in a folder named `backend` | Both share one database: "Migration checksum mismatch" | Keep `COMPOSE_PROJECT_NAME=cabinetcare` in `.env` (see `README.md`, "If it does not start") |
 | 4 | The frontend needs the running backend (no mock mode) | "Le serveur ne répond pas" | Start the backend first (§4); the frontend must be opened at exactly http://localhost:5173 (CORS) |
 | 5 | Unquoted `-Dspring-boot.run.profiles=dev,local` in PowerShell | "Unknown lifecycle phase" | Keep the quotes (§4) |
 | 6 | Docker Desktop not running | Database does not start; backend tests fail | Start Docker Desktop first |
