@@ -54,7 +54,7 @@ Every `VITE_*` value is compiled into the JavaScript bundle: never put a secret 
 * **Appearance** (`styles/app.css`, `theme.ts`): every colour is a token of `:root`; the dark theme only gives those tokens other
   values (`:root[data-theme="dark"]`), so never write a colour in a component. It follows the system setting until the
   header button is used; the choice stays in this browser (`localStorage` `cabinet.theme`, applied by `index.html` before the
-  first paint). The font (Nunito, OFL) is bundled: no request to a font service.
+  first paint). The font (Manrope, OFL) is bundled: no request to a font service.
 * **Money**: decimal strings as received (`"120.500"`), formatted without converting to a number; inputs accept at
   most 3 decimals.
 * **Times**: instants are sent with their `+01:00` offset (`toInstantParam`) and always displayed in Africa/Tunis,

@@ -186,7 +186,7 @@ describe("OBS-26: layout contracts (jsdom cannot measure layout; the browser che
   it("headers grow with their content instead of having a fixed height", () => {
     expect(rule(".topbar")).toContain("min-height: 68px");
     expect(rule(".topbar")).not.toMatch(/(^|[\s;])height:/);
-    expect(rule(".pub-head")).toContain("min-height: 64px");
+    expect(rule(".pub-head")).toContain("min-height: 68px");
     expect(rule(".pub-head")).toContain("flex-wrap: wrap");
   });
 

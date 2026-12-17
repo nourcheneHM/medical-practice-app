@@ -1,5 +1,6 @@
 import { t } from "../i18n";
-import { useEffect, useState, type ReactNode } from "react";
+import { usePageFade } from "../hooks/motion";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BarChart3, Bell, CalendarDays, CalendarPlus, ChevronsLeft, ChevronsRight, ClipboardList, Clock, FileHeart, FileSpreadsheet, FileText,
@@ -86,6 +87,8 @@ export function AppLayout() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+  usePageFade(main, pathname);
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [q, setQ] = useState("");
@@ -151,7 +154,7 @@ export function AppLayout() {
           <ThemeToggle />
           <LanguageSwitcher />
         </header>
-        <main className="content" id="main">
+        <main className="content" id="main" ref={main}>
           <Outlet />
         </main>
           {config.assistantEnabled && <HelpAssistant />}

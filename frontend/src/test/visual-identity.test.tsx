@@ -41,12 +41,12 @@ describe("design tokens", () => {
   it("declares the Calm care palette with its exact values", () => {
     expect(token("--p")).toBe("#0e6e66");
     expect(token("--mint")).toBe("#c5eadc");
-    expect(token("--wash")).toBe("#cdeee1");
+    expect(token("--wash")).toBe("#e3f3ec");
     expect(token("--action")).toBe("#ffab6e");
   });
 
   it("keeps semantic state colours distinct from the brand colours", () => {
-    const brand = ["--leaf", "--mint", "--wash", "--apricot", "--p"].map(token);
+    const brand = ["--leaf", "--mint", "--wash", "--action", "--p"].map(token);
     for (const state of ["--ok", "--warn", "--bad", "--ocean"]) expect(brand).not.toContain(token(state));
   });
 
@@ -107,11 +107,14 @@ describe("public landing page", () => {
     expect(nav.className).toBe("");
   });
 
-  it("the illustration is decorative only", () => {
+  it("shows the still glass cross, decorative, where the live one cannot run", () => {
     renderHome();
-    const svg = document.querySelector("svg.lp-illustration")!;
-    expect(svg.getAttribute("aria-hidden")).toBe("true");
-    expect(document.querySelectorAll(".lp img").length).toBe(0);
+    const stills = Array.from(document.querySelectorAll(".lp .cross img"));
+    expect(stills).toHaveLength(2); // one per theme, the style sheet hides the other
+    for (const img of stills) expect(img.getAttribute("alt")).toBe("");
+    expect(document.querySelector(".cross canvas, .cross button")).toBeNull();
+    // Without motion nothing waits for a scroll to show.
+    expect(document.querySelector(".waiting")).toBeNull();
   });
 
   it("header and footer show the practice's logo, decorative next to the name", () => {
