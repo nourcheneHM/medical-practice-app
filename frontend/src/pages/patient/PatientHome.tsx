@@ -24,7 +24,7 @@ export function PatientHome() {
 
   return (
     <div className="pub-main">
-      <PageHeader title={t("Mon espace")} actions={<Link to="/patient/book" className="btn"><CalendarPlus size={16} /> {t("Prendre rendez-vous")}</Link>} />
+      <PageHeader hello title={t("Mon espace")} actions={<Link to="/patient/book" className="btn"><CalendarPlus size={16} /> {t("Prendre rendez-vous")}</Link>} />
       <StatGrid>
         <StatTile label={t("Rendez-vous à venir")} value={appts.data ? fmtCount(upcoming.length) : appts.error ? "-" : "…"} hint={<Link to="/patient/appointments">{t("Gérer mes rendez-vous")}</Link>} />
         <StatTile label={t("Consultations effectuées")} value={s ? fmtCount(s.completedVisits) : wait} hint={<Link to="/patient/health">{t("Mon dossier médical")}</Link>} />

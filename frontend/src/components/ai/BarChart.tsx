@@ -32,7 +32,7 @@ export function BarChart({ spec, height = 140 }: { spec: ChartSpec; height?: num
           const inside = h > 18 && !small;
           return (
             <g key={`${spec.labels[i]}-${i}`} fontFamily="inherit" fontSize={small ? 9 : 10.5} textAnchor="middle">
-              <rect x={x} y={y(v)} width={barW} height={h} rx="4" fill={hi ? "var(--p)" : "var(--arctic)"} />
+              <rect x={x} y={y(v)} width={barW} height={h} rx="4" fill={hi ? "var(--p)" : "var(--mint)"} />
               <text x={x + barW / 2} y={inside ? y(v) + 13 : y(v) - 4} fill={hi && inside ? "var(--on-fill)" : "var(--p-dark)"} fontWeight="600">{spec.display(v)}</text>
               <text x={x + barW / 2} y={height - 6} fill="var(--mut)">{spec.labels[i]}</text>
             </g>

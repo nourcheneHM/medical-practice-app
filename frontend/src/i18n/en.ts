@@ -1121,4 +1121,9 @@ export const en: Record<string, string> = {
   "État": "State",
   "Événement invalide rejeté": "Invalid event rejected",
   "à": "at",
+  "Heures les plus chargées": "Busiest hours",
+  "8 dernières semaines": "Last 8 weeks",
+  "Survolez ou touchez une case pour lire son nombre de rendez-vous.": "Hover over or tap a cell to read its number of appointments.",
+  "{day}, {hour} h : {n} rendez-vous": "{day}, {hour}:00: {n} appointments",
+  "Jour": "Day",
 };

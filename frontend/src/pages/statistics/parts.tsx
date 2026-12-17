@@ -1,6 +1,6 @@
 import { getLocale, t } from "../../i18n";
 import type { ReactNode } from "react";
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, Empty } from "../../components/ui";
 import { PERIODS, type AdminStatistics, type AppointmentsByYear, type Months } from "../../services/api/statistics";
 import type { AppointmentStatus } from "../../types/domain";
@@ -53,7 +53,7 @@ export const sum = <T,>(rows: T[], pick: (r: T) => number) => rows.reduce((s, r)
 
 /**
  * Stack order and colour of each status, so a status keeps its colour on every chart, whatever statuses a period
- * contains. The values are in app.css, one set per theme. Hues derived from the visual identity (Sapphire teal, Bubblegum coral, Lace amber) plus a blue and a violet,
+ * contains. The values are in app.css, one set per theme. Hues derived from the visual identity (teal, coral, amber) plus a blue and a violet,
  * saturated enough for marks; checked with the dataviz palette validator (lightness band, chroma floor, colour-blind and
  * normal-vision separation of neighbours: pass). Two slots are below 3:1 contrast on white (none on the dark surface): every chart has a legend
  * and its data table.
@@ -81,12 +81,28 @@ export function PeriodSelect({ value, onChange }: { value: Months; onChange: (m:
   );
 }
 
-export function StatTile({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+/** The last values of a key figure as a small line. Decorative: the exact figures are on the statistics page. */
+function Trend({ values }: { values: (number | null)[] }) {
+  const v = values.filter((x) => x !== null);
+  const lo = Math.min(...v), hi = Math.max(...v);
+  if (v.length < 2 || lo === hi) return null;
+  const points = v.map((n, i) => [(i * 84) / (v.length - 1), 27 - ((n - lo) / (hi - lo)) * 24]);
+  const [x, y] = points[points.length - 1];
+  return (
+    <svg className="trend" viewBox="0 0 84 30" aria-hidden="true">
+      <path pathLength={1} d={`M${points.map((p) => p.map((c) => c.toFixed(1)).join(" ")).join("L")}`} />
+      <circle cx={x} cy={y} r="4.5" />
+    </svg>
+  );
+}
+
+export function StatTile({ label, value, hint, trend }: { label: string; value: ReactNode; hint?: ReactNode; trend?: (number | null)[] }) {
   return (
     <div className="card pad stat-tile">
       <div className="stat-label">{label}</div>
       <div className="stat-value">{value}</div>
       {hint && <div className="stat-hint">{hint}</div>}
+      {trend && <Trend values={trend} />}
     </div>
   );
 }
@@ -161,14 +177,14 @@ export function ChartCard({ title, sub, isEmpty, chart, columns, rows, note }: {
 
 // ---------------------------------------------------------------- charts (Recharts)
 
-const AXIS = { fontSize: 12, fill: "var(--mut)" };
+const AXIS = { fontSize: 13, fill: "var(--mut)" };
 const GRID = "var(--bd)";
 
 const TOOLTIP = {
-  cursor: { fill: "var(--grey50)", stroke: "var(--bd)" },
-  contentStyle: { background: "var(--card)", border: "1px solid var(--bd)", borderRadius: 10 },
-  labelStyle: { color: "var(--ink)", fontWeight: 600 },
-  itemStyle: { color: "var(--ink)" },
+  cursor: { fill: "var(--p50)", stroke: "var(--mut)", strokeDasharray: "4 4" },
+  contentStyle: { background: "var(--toast-bg)", border: 0, borderRadius: 14, padding: "8px 14px" },
+  labelStyle: { color: "var(--toast-ink)", fontWeight: 800 },
+  itemStyle: { color: "var(--toast-ink)", padding: 0 },
 };
 
 export interface Series { key: string; label: string; color: string; format?: (row: Record<string, unknown>) => string }
@@ -185,33 +201,34 @@ export function Bars({ data, series, stacked = false, integer = true }: {
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="22%">
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "var(--input-bd)" }} interval="preserveStartEnd" minTickGap={8} />
+        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "var(--bd)" }} interval="preserveStartEnd" minTickGap={8} />
         <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={!integer} width={56} tickFormatter={(v: number) => nf().format(v)} />
         <Tooltip {...TOOLTIP} formatter={tooltipFormatter(series)} />
         {series.length > 1 && <Legend itemSorter={null} iconType="square" wrapperStyle={{ fontSize: 12.5 }} />}
         {series.map((s, i) => (
           <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} stackId={stacked ? "s" : undefined} maxBarSize={36}
-            stroke="var(--card)" strokeWidth={stacked ? 1 : 0} radius={!stacked || i === last ? [4, 4, 0, 0] : undefined} isAnimationActive={false} />
+            stroke="var(--card)" strokeWidth={stacked ? 1 : 0} radius={!stacked || i === last ? [8, 8, 0, 0] : undefined} isAnimationActive={false} />
         ))}
       </BarChart>
     </ResponsiveContainer>
   );
 }
 
-/** One or more lines over time (2 px, ≥ 8 px markers). */
+/** One or more lines over time, each over a light tint of its colour. */
 export function Lines({ data, series, percent = false }: { data: Record<string, unknown>[]; series: Series[]; percent?: boolean }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+      <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
         <CartesianGrid vertical={false} stroke={GRID} />
-        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "var(--input-bd)" }} interval="preserveStartEnd" minTickGap={12} />
+        <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: "var(--bd)" }} interval="preserveStartEnd" minTickGap={12} />
         <YAxis tick={AXIS} tickLine={false} axisLine={false} width={56} tickFormatter={(v: number) => (percent ? pf().format(v) : nf().format(v))} />
         <Tooltip {...TOOLTIP} formatter={tooltipFormatter(series)} />
         {series.length > 1 && <Legend itemSorter={null} iconType="plainline" wrapperStyle={{ fontSize: 12.5 }} />}
         {series.map((s) => (
-          <Line key={s.key} dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
+          <Area key={s.key} dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={3} strokeLinejoin="round" fill={s.color} fillOpacity={0.16} dot={{ r: 3.5, fill: s.color, fillOpacity: 1 }}
+            activeDot={{ r: 6, stroke: "var(--card)", strokeWidth: 3 }} connectNulls={false} isAnimationActive={false} />
         ))}
-      </LineChart>
+      </AreaChart>
     </ResponsiveContainer>
   );
 }
