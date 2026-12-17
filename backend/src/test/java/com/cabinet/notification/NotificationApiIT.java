@@ -17,6 +17,7 @@ import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
@@ -120,8 +121,10 @@ class NotificationApiIT extends NotificationTestSupport {
         String failed = fail(id, "APPOINTMENT_BOOKED");
         String secretary = bearer(activeUser(Role.SECRETARY));
 
-        CompletableFuture<MvcResult> a = CompletableFuture.supplyAsync(() -> resendUnchecked(secretary, failed));
-        CompletableFuture<MvcResult> b = CompletableFuture.supplyAsync(() -> resendUnchecked(secretary, failed));
+        // Own threads: on Java 25 with 2 CPUs the shared async pool has one thread, and the two calls would not overlap.
+        Executor own = Thread::startVirtualThread;
+        CompletableFuture<MvcResult> a = CompletableFuture.supplyAsync(() -> resendUnchecked(secretary, failed), own);
+        CompletableFuture<MvcResult> b = CompletableFuture.supplyAsync(() -> resendUnchecked(secretary, failed), own);
         List<Integer> statuses = List.of(a.get(10, TimeUnit.SECONDS).getResponse().getStatus(),
                 b.get(10, TimeUnit.SECONDS).getResponse().getStatus());
 

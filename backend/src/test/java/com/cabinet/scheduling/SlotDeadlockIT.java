@@ -79,7 +79,8 @@ class SlotDeadlockIT extends SchedulingTestSupport {
         try (Connection t1 = connectAs(APP)) {
             t1.setAutoCommit(false);
             insert(t1, otherDoctor.getId(), patient.getId(), slot);                 // 1
-            CompletableFuture<MvcResult> r = CompletableFuture.supplyAsync(request);  // 2
+            // Own thread: on Java 25 with 2 CPUs the shared async pool has one thread, which another task may hold.
+            CompletableFuture<MvcResult> r = CompletableFuture.supplyAsync(request, Thread::startVirtualThread);  // 2
             awaitSomeoneWaitingForALock(r);
             insert(t1, doctor.getId(), otherPatient.getId(), slot);                 // 3: returns once R is aborted
             awaitSomeoneWaitingForALock(r);                                          // 4: R's retry waits for T1

@@ -146,8 +146,9 @@ class NotificationDispatcherIT extends NotificationTestSupport {
         }
         mail.setDelay(Duration.ofMillis(50), patient.getEmail());
 
-        CompletableFuture<Void> a = CompletableFuture.runAsync(this::drain);
-        CompletableFuture<Void> b = CompletableFuture.runAsync(this::drain);
+        // Own threads: on Java 25 with 2 CPUs the shared async pool has one thread, and the drains would not overlap.
+        CompletableFuture<Void> a = CompletableFuture.runAsync(this::drain, Thread::startVirtualThread);
+        CompletableFuture<Void> b = CompletableFuture.runAsync(this::drain, Thread::startVirtualThread);
         CompletableFuture.allOf(a, b).get(30, TimeUnit.SECONDS);
 
         assertThat(jdbc.queryForObject("select count(*) from notification where appointment_id = ?::uuid "

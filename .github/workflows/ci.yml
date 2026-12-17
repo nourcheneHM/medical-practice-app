@@ -31,7 +31,8 @@ jobs:
           docker pull public.ecr.aws/docker/library/postgres:18.6
           docker tag public.ecr.aws/docker/library/postgres:18.6 postgres:18.6
       - name: Unit and integration tests
-        run: sh ../mvnw -B -ntp verify
+        # Spring logs go to the test reports (uploaded below on failure), so the summary stays readable here.
+        run: sh ../mvnw -B -ntp verify -Dmaven.test.redirectTestOutputToFile=true
         env:
           TESTCONTAINERS_RYUK_DISABLED: "true" # the runner is thrown away, and its image is on Docker Hub
       - name: Keep the test reports of a failed run
