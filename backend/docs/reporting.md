@@ -350,21 +350,30 @@ integration test, §6).
 
 ## 7. Demo data (development database only)
 
-`docker/demo/seed-demo.sql` creates **synthetic** data: 2 doctors, 1 secretary, 30 patient files, about 4 months of
-appointments with outcomes, consultations (no clinical text), invoices and desk payments. Every e-mail ends with
-`@demo.cabinet.invalid`; the demo staff accounts have no password, so nobody can log in with them. It refuses to run
-without the confirmation variable, and refuses if demo data already exists.
+`.\start.ps1 -Seed` (repository root) loads **synthetic** data: 4 doctors, 2 secretaries, 1 administrator, about 230 patient files and
+six months of appointments with consultations, prescriptions, documents, invoices, payments and e-mails. Every e-mail ends
+with `@demo.cabinet.invalid`. The accounts have public passwords (root README, "Demo accounts"): never load this anywhere
+but on a development database.
+
+Two files do it. `docker/demo/demo-data.mjs` writes the people and the medical texts, encrypted with the key of
+`config/application-local.yml`, and the encrypted documents in `storage/documents`; `docker/demo/seed-demo.sql` turns them
+into rows, refuses to run without the confirmation variable, and refuses if demo data already exists.
+
+By hand:
 
 ```powershell
 cd backend
+node docker/demo/demo-data.mjs config/application-local.yml storage/documents demo-data.sql
 docker compose -f docker-compose.dev.yml --env-file .env cp docker/demo/seed-demo.sql postgres:/tmp/seed-demo.sql
+docker compose -f docker-compose.dev.yml --env-file .env cp demo-data.sql postgres:/tmp/demo-data.sql
 docker compose -f docker-compose.dev.yml --env-file .env exec postgres `
-    sh -c 'psql -v ON_ERROR_STOP=1 -v confirm_dev=yes -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /tmp/seed-demo.sql'
+    sh -c 'psql -q -v ON_ERROR_STOP=1 -v confirm_dev=yes -U $POSTGRES_USER -d $POSTGRES_DB -f /tmp/demo-data.sql'
+Remove-Item demo-data.sql
 # demo dashboards: provision one demo doctor and the demo secretary
-docker compose -f docker-compose.dev.yml --env-file .env exec postgres bash /reporting/add-metabase-user.sh dr.amine.demo@demo.cabinet.invalid
-docker compose -f docker-compose.dev.yml --env-file .env exec postgres bash /reporting/add-metabase-user.sh sonia.demo@demo.cabinet.invalid
+docker compose -f docker-compose.dev.yml --env-file .env exec postgres bash /reporting/add-metabase-user.sh doctor@demo.cabinet.invalid
+docker compose -f docker-compose.dev.yml --env-file .env exec postgres bash /reporting/add-metabase-user.sh secretary@demo.cabinet.invalid
 ```
 
-Removal: run `remove-metabase-user.sh` for the demo roles first (the script refuses otherwise), then the same two
-commands with `remove-demo.sql` (copy, then `-f /tmp/remove-demo.sql`). It deletes only rows of the demo accounts and files (triggers are disabled for its
+Removal: run `remove-metabase-user.sh` for the demo roles first (the script refuses otherwise), then copy and run
+`remove-demo.sql` the same way (`-f /tmp/remove-demo.sql`). It deletes only rows of the demo accounts and files (triggers are disabled for its
 own transaction only, which is acceptable for synthetic development data and nothing else).

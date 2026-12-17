@@ -29,15 +29,28 @@ Spring Boot backend of the medical practice management application (lives in `ba
 Once the two configuration files exist (see "First run"), with Docker Desktop running, from this folder:
 ```powershell
 .\start.ps1          # containers, backend and frontend in their own windows, then the browser
-.\start.ps1 -Seed    # the same, and loads the demo data (2 doctors, 1 secretary, 30 patients, 4 months of activity)
+.\start.ps1 -Seed    # the same, and loads the demo data (4 doctors, 230 patients, 6 months of activity)
 .\start.ps1 -Stop    # stops everything; the database is kept
 ```
 If PowerShell refuses to run scripts: `powershell -ExecutionPolicy Bypass -File .\start.ps1`. The script names whatever is missing.
 The first start downloads Maven and the dependencies (several minutes). It is safe to run again when everything is already running.
 
-The demo staff have no password. To log in as one of them, use "Mot de passe oublié ?" with `dr.amine.demo@demo.cabinet.invalid`,
-`dr.salma.demo@demo.cabinet.invalid` or `sonia.demo@demo.cabinet.invalid` (secretary), then open the link received in the local
-mailbox, http://localhost:8025.
+### Demo accounts
+Loaded by `.\start.ps1 -Seed`. Everyone is fictitious and the passwords are public: development database only.
+
+| Role | E-mail | Password |
+|---|---|---|
+| Patient | `patient@demo.cabinet.invalid` | `Demo-patient-2026` |
+| Doctor | `doctor@demo.cabinet.invalid` | `Demo-doctor-2026` |
+| Secretary | `secretary@demo.cabinet.invalid` | `Demo-secretary-2026` |
+| Administrator | `admin@demo.cabinet.invalid` | `Demo-admin-2026` |
+
+The dates are relative to the day of loading. To load the data again (or to replace an older version of it), remove it first:
+```powershell
+docker compose -f backend\docker-compose.dev.yml --env-file backend\.env cp backend\docker\demo\remove-demo.sql postgres:/tmp/remove-demo.sql
+docker compose -f backend\docker-compose.dev.yml --env-file backend\.env exec postgres sh -c 'psql -q -v ON_ERROR_STOP=1 -v confirm_dev=yes -U $POSTGRES_USER -d $POSTGRES_DB -f /tmp/remove-demo.sql'
+.\start.ps1 -Seed
+```
 
 The commands below do the same by hand; they run from the `backend/` folder.
 
