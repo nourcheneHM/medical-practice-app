@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" font-family="Nunito, 'Segoe UI', Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">CabinetCare architecture</title>
+  <desc id="d">The browser runs the React application, which calls the Spring Boot API. The API stores data in PostgreSQL and encrypted documents on disk, sends e-mails through an outbox, and talks to Stripe and Firebase. Metabase reads reporting views only.</desc>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#456461"/></marker></defs>
+  <style>.h{font-size:19px;font-weight:800;fill:#123c3a}.s{font-size:14.5px;fill:#456461}.w{font-size:19px;font-weight:800;fill:#fff}.ws{font-size:14.5px;fill:#d9f2ea}.l{font-size:13.5px;font-weight:700;fill:#456461}.b{fill:#fff;stroke:#9fd3c4;stroke-width:2}.n{stroke:#456461;stroke-width:2;fill:none;marker-end:url(#a)}</style>
+  <rect width="1120" height="560" rx="28" fill="#eff9f5"/>
+  <rect class="b" x="36" y="200" width="210" height="160" rx="20"/>
+  <text class="h" x="58" y="234">React application</text>
+  <text class="s" x="58" y="262">React 19, TypeScript, Vite</text>
+  <text class="s" x="58" y="286">Four role spaces</text>
+  <text class="s" x="58" y="310">French, English, German</text>
+  <text class="s" x="58" y="334">Light and dark</text>
+  <path class="n" d="M246 280H358"/><text class="l" x="262" y="268">REST, JWT</text>
+  <rect x="362" y="44" width="376" height="472" rx="24" fill="#0e6e66"/>
+  <text class="w" x="388" y="82">Spring Boot API</text><text class="ws" x="388" y="106">Java 25, one package per module</text>
+  <g fill="#0b5a54"><rect x="388" y="126" width="324" height="66" rx="14"/><rect x="388" y="204" width="324" height="66" rx="14"/><rect x="388" y="282" width="324" height="66" rx="14"/><rect x="388" y="360" width="324" height="66" rx="14"/></g>
+  <text class="w" font-size="16" x="406" y="154">Security</text><text class="ws" x="406" y="177">Roles, doctor-patient access, lockout, audit</text>
+  <text class="w" x="406" y="232">Scheduling</text><text class="ws" x="406" y="255">Free slots, absences, reminders</text>
+  <text class="w" x="406" y="310">Medical records</text><text class="ws" x="406" y="333">Consultations, prescriptions, documents</text>
+  <text class="w" x="406" y="388">Billing and reporting</text><text class="ws" x="406" y="411">Invoices, payments, statistics</text>
+  <rect x="388" y="440" width="324" height="52" rx="14" fill="#ffab6e"/><text x="406" y="472" font-size="16" font-weight="800" fill="#3b1b05">AES-256-GCM field encryption</text>
+  <path class="n" d="M738 120H852"/><text class="l" x="752" y="108">SQL, Flyway</text>
+  <rect class="b" x="856" y="44" width="228" height="136" rx="20"/>
+  <text class="h" x="878" y="78">PostgreSQL 18</text><text class="s" x="878" y="104">No-overlap constraints</text><text class="s" x="878" y="127">Append-only audit log</text><text class="s" x="878" y="150">E-mail outbox</text>
+  <path class="n" d="M970 246V184"/><text class="l" x="980" y="222">read-only views</text>
+  <rect class="b" x="856" y="250" width="228" height="52" rx="18"/><text class="h" x="878" y="282">Metabase <tspan class="s" font-weight="500">(optional)</tspan></text>
+  <path class="n" d="M738 346H852"/><rect class="b" x="856" y="320" width="228" height="52" rx="18"/><text class="h" x="878" y="352">Encrypted files</text>
+  <path class="n" d="M738 416H852"/><text class="l" x="764" y="406">outbox</text><rect class="b" x="856" y="390" width="228" height="52" rx="18"/><text class="h" x="878" y="422">SMTP <tspan class="s" font-weight="500">(Mailpit in dev)</tspan></text>
+  <path class="n" style="marker-start:url(#a)" d="M742 486H852"/><text class="l" x="758" y="476">webhooks</text><rect class="b" x="856" y="460" width="228" height="52" rx="18"/><text class="h" x="878" y="492">Stripe, Firebase</text>
+</svg>
