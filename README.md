@@ -25,10 +25,24 @@ Spring Boot backend of the medical practice management application (lives in `ba
   revocation scripts, an automated Metabase configuration check (C1–C10), and an audited anonymised CSV export for admins.
   Set-up and procedures: `docs/reporting.md`.
 
-All commands below run from the `backend/` folder.
+## Quick start (Windows)
+Once the two configuration files exist (see "First run"), with Docker Desktop running, from this folder:
+```powershell
+.\start.ps1          # containers, backend and frontend in their own windows, then the browser
+.\start.ps1 -Seed    # the same, and loads the demo data (2 doctors, 1 secretary, 30 patients, 4 months of activity)
+.\start.ps1 -Stop    # stops everything; the database is kept
+```
+If PowerShell refuses to run scripts: `powershell -ExecutionPolicy Bypass -File .\start.ps1`. The script names whatever is missing.
+The first start downloads Maven and the dependencies (several minutes). It is safe to run again when everything is already running.
+
+The demo staff have no password. To log in as one of them, use "Mot de passe oublié ?" with `dr.amine.demo@demo.cabinet.invalid`,
+`dr.salma.demo@demo.cabinet.invalid` or `sonia.demo@demo.cabinet.invalid` (secretary), then open the link received in the local
+mailbox, http://localhost:8025.
+
+The commands below do the same by hand; they run from the `backend/` folder.
 
 ## Prerequisites
-* JDK 25 and Maven 3.9+
+* JDK 25 (Maven is optional: `..\mvnw.cmd` downloads it) and Node.js 22+
 * Docker (PostgreSQL and Mailpit for development, and **required by the integration tests**)
 
 ## First run
