@@ -1,5 +1,7 @@
 # Cabinet médical - backend
 
+[![CI](https://github.com/nourcheneHM/medical-practice-app/actions/workflows/ci.yml/badge.svg)](https://github.com/nourcheneHM/medical-practice-app/actions/workflows/ci.yml)
+
 Spring Boot backend of the medical practice management application (lives in `backend/` of the team repository).
 **Current state: Phase 7 (reporting and analytics) implemented and tested.**
 * Phase 0: database roles + Flyway, JWT/Argon2 security, error handling, OpenAPI.
