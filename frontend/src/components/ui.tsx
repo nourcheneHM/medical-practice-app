@@ -23,7 +23,7 @@ export function Card({ title, actions, children, className = "", pad = false }: 
   );
 }
 
-/** `hello`: the larger title of the home pages. */
+/** `hello`: the greeting panel of the home pages. */
 export function PageHeader({ title, sub, actions, hello }: { title: string; sub?: ReactNode; actions?: ReactNode; hello?: boolean }) {
   return (
     <div className={`page-head${hello ? " hello" : ""}`}>
@@ -53,12 +53,10 @@ export function Avatar({ first, last, large }: { first?: string | null; last?: s
   return <div className={`avatar${large ? " lg" : ""}`} aria-hidden="true">{initials(first, last)}</div>;
 }
 
-/** Placeholder lines while a request runs. */
 export function Loading({ label = t("Chargement…") }: { label?: string }) {
   return (
     <div className="loading" role="status">
-      <span className="skel" /><span className="skel" /><span className="skel" />
-      <span className="sr-only">{label}</span>
+      <span className="spinner" /> {label}
     </div>
   );
 }

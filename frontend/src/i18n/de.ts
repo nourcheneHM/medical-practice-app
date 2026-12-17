@@ -1128,6 +1128,4 @@ export const de: Record<string, string> = {
   "Survolez ou touchez une case pour lire son nombre de rendez-vous.": "Feld berühren oder mit der Maus darüberfahren, um die Anzahl der Termine zu lesen.",
   "{day}, {hour} h : {n} rendez-vous": "{day}, {hour} Uhr: {n} Termine",
   "Jour": "Tag",
-  "Mettre l'animation en pause": "Animation anhalten",
-  "Reprendre l'animation": "Animation fortsetzen",
 };

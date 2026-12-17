@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
 import { LogOut, Menu, Siren, X } from "lucide-react";
 import { useAuth, homeFor } from "../contexts/AuthContext";
@@ -7,7 +7,6 @@ import { PracticePhone } from "../components/ui";
 import { LogoMark } from "../components/Logo";
 import { HOME_SECTIONS } from "../pages/public/Home";
 import { t } from "../i18n";
-import { usePageFade } from "../hooks/motion";
 import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { HelpAssistant } from "../components/ai/HelpAssistant";
@@ -20,8 +19,6 @@ import { config } from "../config";
 export function PortalLayout() {
   const { user } = useAuth();
   const location = useLocation();
-  const main = useRef<HTMLElement>(null);
-  usePageFade(main, location.pathname);
   const [open, setOpen] = useState(false);
 
   // The small-screen menu closes on every navigation.
@@ -63,7 +60,7 @@ export function PortalLayout() {
           </div>
         )}
       </header>
-      <main id="main" ref={main}>
+      <main id="main">
         <Outlet />
       </main>
       {config.assistantEnabled && <HelpAssistant />}

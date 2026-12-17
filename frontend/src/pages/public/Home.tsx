@@ -8,8 +8,7 @@ import {
 import { useDocumentTitle } from "../../hooks/useAsync";
 import { PracticePhone } from "../../components/ui";
 import { useAuth, homeFor } from "../../contexts/AuthContext";
-import { HeroCross } from "../../components/HeroCross";
-import { Reveal } from "../../components/Reveal";
+import { HeroIllustration } from "./HeroIllustration";
 
 /** Section anchors of the landing page, also used by the links of the public header. */
 export const HOME_SECTIONS = [
@@ -62,19 +61,19 @@ export function Home() {
               )}
             </div>
             <ul className="lp-facts" aria-label={t("Bon à savoir")}>
-              <li><CalendarClock size={19} strokeWidth={1.4} aria-hidden="true" /><span><b>{t("Annulation en ligne")}</b> {t("jusqu'à 24 h avant")}</span></li>
-              <li><MailCheck size={19} strokeWidth={1.4} aria-hidden="true" /><span><b>{t("Rappel par e-mail")}</b> {t("24 h avant le rendez-vous")}</span></li>
-              <li><CreditCard size={19} strokeWidth={1.4} aria-hidden="true" /><span><b>{t("Paiement en ligne")}</b> {t("sécurisé (Stripe)")}</span></li>
+              <li><CalendarClock size={18} aria-hidden="true" /><span><b>{t("Annulation en ligne")}</b> {t("jusqu'à 24 h avant")}</span></li>
+              <li><MailCheck size={18} aria-hidden="true" /><span><b>{t("Rappel par e-mail")}</b> {t("24 h avant le rendez-vous")}</span></li>
+              <li><CreditCard size={18} aria-hidden="true" /><span><b>{t("Paiement en ligne")}</b> {t("sécurisé (Stripe)")}</span></li>
             </ul>
           </div>
           <div className="lp-hero-art">
-            <HeroCross />
+            <HeroIllustration />
           </div>
         </div>
       </section>
 
       <section id="services" className="lp-section" aria-labelledby="lp-services">
-        <Reveal className="lp-wrap">
+        <div className="lp-wrap">
           <header className="lp-head">
             <h2 id="lp-services">{t("Votre suivi médical, en ligne")}</h2>
             <p className="muted">{t("Tout ce que votre espace patient vous permet de faire, sans vous déplacer.")}</p>
@@ -88,11 +87,11 @@ export function Home() {
               </article>
             ))}
           </div>
-        </Reveal>
+        </div>
       </section>
 
       <section id="rendez-vous" className="lp-section lp-band" aria-labelledby="lp-steps">
-        <Reveal className="lp-wrap">
+        <div className="lp-wrap">
           <header className="lp-head">
             <h2 id="lp-steps">{t("Comment prendre rendez-vous")}</h2>
           </header>
@@ -126,11 +125,11 @@ export function Home() {
             <Siren size={18} aria-hidden="true" />
             <span><b>{t("Urgence :")}</b> {t("appelez le SAMU au")} <a href="tel:190">190</a>{t(". N'utilisez pas la prise de rendez-vous en ligne.")}</span>
           </div>
-        </Reveal>
+        </div>
       </section>
 
       <section id="cabinet" className="lp-section" aria-labelledby="lp-practice">
-        <Reveal className="lp-wrap">
+        <div className="lp-wrap">
           <header className="lp-head">
             <h2 id="lp-practice">{t("Qui s'occupe de vous")}</h2>
             <p className="muted">{t("Chacun n'accède qu'aux informations dont il a besoin pour son rôle.")}</p>
@@ -153,14 +152,14 @@ export function Home() {
             </article>
           </div>
           <div className="lp-contact">
-            <div className="lp-contact-icon" aria-hidden="true"><Phone size={22} strokeWidth={1.4} /></div>
+            <div className="lp-contact-icon" aria-hidden="true"><Phone size={20} /></div>
             <div>
               <h3>{t("Une question ?")}</h3>
               <p className="muted">{t("Appelez le cabinet")}<PracticePhone />{t(". Pour toute urgence, appelez le SAMU au 190.")}</p>
             </div>
             {!user && <Link to="/register" className="btn lp-btn lp-contact-cta">{t("Créer un compte")}</Link>}
           </div>
-        </Reveal>
+        </div>
       </section>
     </div>
   );

@@ -1,10 +1,7 @@
 import { getLocale, t } from "../../i18n";
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Card, Empty } from "../../components/ui";
-import { CountUp } from "../../components/CountUp";
-import { Reveal } from "../../components/Reveal";
-import { motionAllowed, useInView } from "../../hooks/motion";
 import { PERIODS, type AdminStatistics, type AppointmentsByYear, type Months } from "../../services/api/statistics";
 import type { AppointmentStatus } from "../../types/domain";
 import { APPOINTMENT_STATUS } from "../../i18n/labels";
@@ -94,17 +91,16 @@ function Trend({ values }: { values: (number | null)[] }) {
   return (
     <svg className="trend" viewBox="0 0 84 30" aria-hidden="true">
       <path pathLength={1} d={`M${points.map((p) => p.map((c) => c.toFixed(1)).join(" ")).join("L")}`} />
-      <circle cx={x} cy={y} r="3" />
+      <circle cx={x} cy={y} r="4.5" />
     </svg>
   );
 }
 
-/** A key figure; "…" is one still loading. */
 export function StatTile({ label, value, hint, trend }: { label: string; value: ReactNode; hint?: ReactNode; trend?: (number | null)[] }) {
   return (
-    <div className="stat-tile">
+    <div className="card pad stat-tile">
       <div className="stat-label">{label}</div>
-      <div className="stat-value">{value === "…" ? <span className="skel" /> : typeof value === "string" ? <CountUp text={value} /> : value}</div>
+      <div className="stat-value">{value}</div>
       {hint && <div className="stat-hint">{hint}</div>}
       {trend && <Trend values={trend} />}
     </div>
@@ -117,11 +113,9 @@ export function StatGrid({ children }: { children: ReactNode }) {
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section aria-label={title}>
-      <Reveal className="stats-section">
-        <h2>{title}</h2>
-        {children}
-      </Reveal>
+    <section className="stats-section" aria-label={title}>
+      <h2>{title}</h2>
+      {children}
     </section>
   );
 }
@@ -157,13 +151,6 @@ export function TableCard({ title, sub, columns, rows, empty = t("Aucune donnée
   );
 }
 
-/** Draws its chart when it enters the screen, so that the drawing is seen. */
-function ChartBox({ label, children }: { label: string; children: ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const seen = useInView(ref);
-  return <div className="chart" ref={ref} role="img" aria-label={label}>{seen && children}</div>;
-}
-
 /**
  * A chart with its table alternative (the same figures, exact values) under « Voir le tableau ». When `isEmpty`, only
  * the empty message is shown.
@@ -176,7 +163,7 @@ export function ChartCard({ title, sub, isEmpty, chart, columns, rows, note }: {
       {sub && <p className="muted small stats-sub">{sub}</p>}
       {isEmpty ? <Empty text={t("Aucune donnée sur la période.")} /> : (
         <>
-          <ChartBox label={t("{title} (graphique ; les valeurs sont dans le tableau)", { title })}>{chart}</ChartBox>
+          <div className="chart" role="img" aria-label={t("{title} (graphique ; les valeurs sont dans le tableau)", { title })}>{chart}</div>
           {note && <p className="muted small stats-sub">{note}</p>}
           <details className="chart-table">
             <summary>{t("Voir le tableau")}</summary>
@@ -195,13 +182,10 @@ const GRID = "var(--bd)";
 
 const TOOLTIP = {
   cursor: { fill: "var(--p50)", stroke: "var(--mut)", strokeDasharray: "4 4" },
-  contentStyle: { background: "var(--toast-bg)", border: 0, borderRadius: 7, padding: "8px 14px" },
-  labelStyle: { color: "var(--toast-ink)", fontWeight: 600 },
+  contentStyle: { background: "var(--toast-bg)", border: 0, borderRadius: 14, padding: "8px 14px" },
+  labelStyle: { color: "var(--toast-ink)", fontWeight: 800 },
   itemStyle: { color: "var(--toast-ink)", padding: 0 },
 };
-
-/** The marks draw in once, slowly. */
-const draw = () => ({ isAnimationActive: motionAllowed(), animationDuration: 1100, animationEasing: "ease-out" }) as const;
 
 export interface Series { key: string; label: string; color: string; format?: (row: Record<string, unknown>) => string }
 
@@ -223,7 +207,7 @@ export function Bars({ data, series, stacked = false, integer = true }: {
         {series.length > 1 && <Legend itemSorter={null} iconType="square" wrapperStyle={{ fontSize: 12.5 }} />}
         {series.map((s, i) => (
           <Bar key={s.key} dataKey={s.key} name={s.label} fill={s.color} stackId={stacked ? "s" : undefined} maxBarSize={36}
-            stroke="var(--card)" strokeWidth={stacked ? 1 : 0} radius={!stacked || i === last ? [3, 3, 0, 0] : undefined} {...draw()} />
+            stroke="var(--card)" strokeWidth={stacked ? 1 : 0} radius={!stacked || i === last ? [8, 8, 0, 0] : undefined} isAnimationActive={false} />
         ))}
       </BarChart>
     </ResponsiveContainer>
@@ -241,8 +225,8 @@ export function Lines({ data, series, percent = false }: { data: Record<string, 
         <Tooltip {...TOOLTIP} formatter={tooltipFormatter(series)} />
         {series.length > 1 && <Legend itemSorter={null} iconType="plainline" wrapperStyle={{ fontSize: 12.5 }} />}
         {series.map((s) => (
-          <Area key={s.key} dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} strokeLinejoin="round" fill={s.color} fillOpacity={0.1} dot={{ r: 2.5, fill: s.color, fillOpacity: 1 }}
-            activeDot={{ r: 5, stroke: "var(--card)", strokeWidth: 2 }} connectNulls={false} {...draw()} />
+          <Area key={s.key} dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={3} strokeLinejoin="round" fill={s.color} fillOpacity={0.16} dot={{ r: 3.5, fill: s.color, fillOpacity: 1 }}
+            activeDot={{ r: 6, stroke: "var(--card)", strokeWidth: 3 }} connectNulls={false} isAnimationActive={false} />
         ))}
       </AreaChart>
     </ResponsiveContainer>

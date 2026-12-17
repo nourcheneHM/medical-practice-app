@@ -1126,6 +1126,4 @@ export const en: Record<string, string> = {
   "Survolez ou touchez une case pour lire son nombre de rendez-vous.": "Hover over or tap a cell to read its number of appointments.",
   "{day}, {hour} h : {n} rendez-vous": "{day}, {hour}:00: {n} appointments",
   "Jour": "Day",
-  "Mettre l'animation en pause": "Pause the animation",
-  "Reprendre l'animation": "Resume the animation",
 };

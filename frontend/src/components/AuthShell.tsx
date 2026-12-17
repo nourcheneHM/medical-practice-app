@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
-import { HeroCross } from "./HeroCross";
+import { HeroIllustration } from "../pages/public/HeroIllustration";
 import { t } from "../i18n";
 
-/** Account pages: the form and, beside it on wide screens, the glass cross. `steps`: what follows the registration. */
+/** Account pages: the form and, beside it on wide screens, the illustration. `steps`: what follows the registration. */
 export function AuthShell({ children, steps }: { children: ReactNode; steps?: boolean }) {
   return (
     <div className="auth-split">
       <div className="auth-main">{children}</div>
       <aside className="auth-side">
-        <HeroCross />
+        <HeroIllustration />
         <div className="auth-side-text">
           {steps ? (
             <ol className="auth-steps">
