@@ -1123,4 +1123,9 @@ export const de: Record<string, string> = {
   "État": "Zustand",
   "Événement invalide rejeté": "Ungültiges Ereignis abgelehnt",
   "à": "um",
+  "Heures les plus chargées": "Am stärksten belegte Stunden",
+  "8 dernières semaines": "Letzte 8 Wochen",
+  "Survolez ou touchez une case pour lire son nombre de rendez-vous.": "Feld berühren oder mit der Maus darüberfahren, um die Anzahl der Termine zu lesen.",
+  "{day}, {hour} h : {n} rendez-vous": "{day}, {hour} Uhr: {n} Termine",
+  "Jour": "Tag",
 };

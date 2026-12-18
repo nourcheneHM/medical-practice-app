@@ -111,7 +111,8 @@ class ReminderIT extends NotificationTestSupport {
 
         moveClockTo(start.minus(Duration.ofHours(20)));
         mail.setDelay(Duration.ofMillis(1500), patient.getEmail());   // slow SMTP for this patient only
-        CompletableFuture<Void> sending = CompletableFuture.runAsync(this::drain);
+        // Own thread: on Java 25 with 2 CPUs the shared async pool has one thread, which another task may hold.
+        CompletableFuture<Void> sending = CompletableFuture.runAsync(this::drain, Thread::startVirtualThread);
         mail.awaitInFlight(patient.getEmail());   // the dispatcher holds the appointment share lock, "talking to SMTP"
 
         long t0 = System.nanoTime();

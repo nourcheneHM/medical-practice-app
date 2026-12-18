@@ -83,7 +83,7 @@ describe("session (G-03)", () => {
 
 describe("downloads (G-31)", () => {
   it("fetch with the Authorization header, never with the token in the URL", async () => {
-    const f = vi.fn(() => Promise.resolve(new Response(new Blob(["%PDF"]), { status: 200, headers: { "Content-Disposition": 'attachment; filename="facture-F-2026-000001.pdf"' } })));
+    const f = vi.fn(() => Promise.resolve(new Response("%PDF", { status: 200, headers: { "Content-Disposition": 'attachment; filename="facture-F-2026-000001.pdf"' } })));
     vi.stubGlobal("fetch", f);
     const created = vi.fn(() => "blob:x");
     vi.stubGlobal("URL", Object.assign(Object.create(URL), { createObjectURL: created, revokeObjectURL: vi.fn() }));

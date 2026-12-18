@@ -170,11 +170,26 @@ Wait-Service 'frontend' $appUrl
 
 # ---------------------------------------------------------------- 4. demo data (the tables exist once the backend has started)
 if ($Seed) {
-    docker @compose cp "$backend\docker\demo\seed-demo.sql" postgres:/tmp/seed-demo.sql *> $null
-    $out = docker @compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -v confirm_dev=yes -U $POSTGRES_USER -d $POSTGRES_DB -f /tmp/seed-demo.sql' 2>&1 | ForEach-Object { "$_" }
-    if ($LASTEXITCODE -eq 0) { Write-Host 'Demo data loaded.' }
-    elseif ($out -match 'demo data is already present') { Write-Host 'The demo data was already loaded.' }
-    else { Stop-WithMessage (@('The demo data could not be loaded:') + $out) }
+    $psql = 'psql -q -tA -v ON_ERROR_STOP=1 -v confirm_dev=yes -U $POSTGRES_USER -d $POSTGRES_DB'
+    $loaded = "SELECT count(*) FROM users WHERE email = 'admin@demo.cabinet.invalid'" | docker @compose exec -T postgres sh -c $psql
+    if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The demo data could not be loaded: the database does not answer (see above).' }
+    if ($loaded -eq '1') { Write-Host 'The demo data was already loaded (README, "Demo accounts", to load it again).' }
+    else {
+        Write-Host 'Loading the demo data...'
+        # Medical texts are encrypted with the key of application-local.yml, so they are written here and not stored in Git.
+        $sql = Join-Path $env:TEMP 'cabinetcare-demo.sql'
+        & node "$backend\docker\demo\demo-data.mjs" $local "$backend\storage\documents" $sql
+        if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The demo data could not be prepared (see above).' }
+        docker @compose cp "$backend\docker\demo\seed-demo.sql" postgres:/tmp/seed-demo.sql *> $null
+        docker @compose cp $sql postgres:/tmp/demo-data.sql *> $null
+        Remove-Item $sql
+        $out = docker @compose exec -T postgres sh -c "$psql -f /tmp/demo-data.sql" 2>&1 | ForEach-Object { "$_" }
+        if ($LASTEXITCODE -eq 0) { Write-Host 'Demo data loaded.' }
+        elseif ($out -match 'demo data is already present') {
+            Write-Host 'An older version of the demo data is there: remove it, then run this again (README, "Demo accounts").' -ForegroundColor Yellow
+        }
+        else { Stop-WithMessage (@('The demo data could not be loaded:') + $out) }
+    }
 }
 
 Start-Process $appUrl

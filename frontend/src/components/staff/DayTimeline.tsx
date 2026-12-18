@@ -9,8 +9,8 @@ const minutes = (iso: string | Date) => {
   const [h, m] = localTime(iso).split(":").map(Number);
   return h * 60 + m;
 };
-/** Below this height (px) the line of an appointment no longer fits in it. */
-const MIN_EVENT = 24;
+/** A line must fit, and be easy to touch (44px target plus its 2px of spacing). */
+const MIN_EVENT = 46;
 
 /**
  * One day's appointments drawn to scale, from the hour of the first one to the hour after the last one. `byDoctor` gives

@@ -407,8 +407,8 @@ a test-mode demonstration only. See "Phase 6" below.
   (`PropertiesLauncher`), with no Spring context.
 * **Dev compose**: the reporting scripts are mounted at `/reporting` (read-only), which recreates the `postgres`
   container once (the data volume is kept); Metabase is behind the `metabase` profile, on `127.0.0.1:3000`.
-* **Demo data**: staff accounts without password (cannot log in), e-mails `@demo.cabinet.invalid`, no clinical text,
-  no prescriptions (a fake ciphertext would be undecryptable). `remove-demo.sql` disables triggers for its own
+* **Demo data**: accounts with public passwords (development only), e-mails `@demo.cabinet.invalid`, medical texts encrypted
+  with the local key by `demo-data.mjs`. `remove-demo.sql` disables triggers for its own
   transaction (append-only tables), development only.
 * **Unchanged**: no Phase 0–6 code, endpoint, permission, table or migration changed. Additive test support only:
   `FoundationIT` migration list (V25, V26) and `PostgresContainerSupport` (init script, scripts, superuser connection,

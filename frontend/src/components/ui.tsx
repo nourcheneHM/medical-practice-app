@@ -23,9 +23,10 @@ export function Card({ title, actions, children, className = "", pad = false }: 
   );
 }
 
-export function PageHeader({ title, sub, actions }: { title: string; sub?: ReactNode; actions?: ReactNode }) {
+/** `hello`: the greeting panel of the home pages. */
+export function PageHeader({ title, sub, actions, hello }: { title: string; sub?: ReactNode; actions?: ReactNode; hello?: boolean }) {
   return (
-    <div className="page-head">
+    <div className={`page-head${hello ? " hello" : ""}`}>
       <div>
         <h1>{title}</h1>
         {sub && <div className="sub">{sub}</div>}

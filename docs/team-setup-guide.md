@@ -133,7 +133,7 @@ answer 503 (expected). Uncomment a block only with real values: a placeholder st
 First administrator (needed once, to log in as ADMIN): uncomment the `bootstrap-admin:` block and set an e-mail of
 your choice and a password of 10–128 characters with at least one letter and one digit. After the first start, log in,
 change the password when asked, then comment the block out again. (Verified with the equivalent environment variables
-`APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD`; the YAML block is the method of `README.md`.)
+`APP_BOOTSTRAP_ADMIN_EMAIL` / `APP_BOOTSTRAP_ADMIN_PASSWORD`; the YAML block is the method of `backend/README.md`.)
 
 ---
 
@@ -148,7 +148,7 @@ docker compose -f docker-compose.dev.yml --env-file .env ps        # postgres: h
 
 The first start creates an empty database and runs `docker/postgres/init/01-roles.sh` and `02-reporting-roles.sh`
 (roles and passwords from your `.env`). They run **only on an empty volume**: if you change the role passwords later,
-see `README.md` ("recreate the volume", which deletes your local database).
+see `backend/README.md` ("recreate the volume", which deletes your local database).
 
 Start the backend (the quotes are **required** in PowerShell; without them the command fails with "Unknown lifecycle
 phase"):

@@ -10,6 +10,7 @@ import { useAsync, useDocumentTitle, useNow } from "../../hooks/useAsync";
 import { useAuth } from "../../contexts/AuthContext";
 import { Card, Empty, ErrorBox, Loading, PageHeader } from "../../components/ui";
 import { AppointmentModal } from "../../components/staff/AppointmentModal";
+import { BusyHours } from "../../components/staff/BusyHours";
 import { DayTimeline } from "../../components/staff/DayTimeline";
 import { AnalyticsAssistant } from "../../components/ai/AnalyticsAssistant";
 import { PAYMENT_METHOD, PAYMENT_STATUS } from "../../i18n/labels";
@@ -32,7 +33,7 @@ export function Dashboard() {
   const { user } = useAuth();
   return (
     <div>
-      <PageHeader title={t("Aujourd'hui")} actions={<Link className="btn secondary small" to="/app/statistics"><BarChart3 size={15} /> {t("Statistiques")}</Link>} />
+      <PageHeader hello title={t("Aujourd'hui")} actions={<Link className="btn secondary small" to="/app/statistics"><BarChart3 size={15} /> {t("Statistiques")}</Link>} />
       {user?.role === "ADMIN" ? <AdminHome /> : user?.role === "SECRETARY" ? <SecretaryHome /> : <DoctorHome />}
     </div>
   );
@@ -46,16 +47,17 @@ function DoctorHome() {
     <>
       <StatGrid>
         <TodayTile today={today} />
-        <StatTile label={t("Taux d'occupation")} hint={period}
+        <StatTile label={t("Taux d'occupation")} hint={period} trend={stats.data?.workload.slice(-12).map((w) => w.utilisationRate)}
           value={figure(stats, (s) => fmtRate(rate(sum(s.workload, (w) => w.bookedMinutes), sum(s.workload, (w) => w.workingMinutes))))} />
-        <StatTile label={t("Taux d'absence")} hint={period} value={figure(stats, (s) => noShowRate(s.outcomes))} />
-        <StatTile label={t("Consultations finalisées")} hint={t("Ce mois-ci")}
+        <StatTile label={t("Taux d'absence")} hint={period} trend={stats.data?.outcomes.map((o) => o.noShowRate)} value={figure(stats, (s) => noShowRate(s.outcomes))} />
+        <StatTile label={t("Consultations finalisées")} hint={t("Ce mois-ci")} trend={stats.data?.clinicalActivity.map((c) => c.consultationsFinalized)}
           value={figure(stats, (s) => fmtCount(sum(s.clinicalActivity.filter((c) => isLastMonth(c, s.period)), (c) => c.consultationsFinalized)))} />
       </StatGrid>
       <div className="dash">
         <TodayCard today={today} />
         <div className="stack">
           <StatsCard stats={stats}>{(s) => <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={monthsBetween(s.period.from, s.period.to)} />}</StatsCard>
+          <BusyHours />
           {config.assistantEnabled && <AnalyticsAssistant compact />}
         </div>
       </div>
@@ -73,9 +75,9 @@ function SecretaryHome() {
     <>
       <StatGrid>
         <TodayTile today={today} />
-        <StatTile label={t("Nouveaux dossiers")} hint={t("Ce mois-ci")} value={figure(stats, newFiles)} />
-        <StatTile label={t("Taux d'absence")} hint={period} value={figure(stats, (s) => noShowRate(s.outcomes))} />
-        <StatTile label={t("Taux d'annulation")} hint={period} value={figure(stats, (s) => fmtRate(rate(sum(s.outcomes, (o) => o.cancelled), sum(s.outcomes, (o) => o.booked))))} />
+        <StatTile label={t("Nouveaux dossiers")} hint={t("Ce mois-ci")} trend={stats.data?.patients.map((p) => p.newFiles)} value={figure(stats, newFiles)} />
+        <StatTile label={t("Taux d'absence")} hint={period} trend={stats.data?.outcomes.map((o) => o.noShowRate)} value={figure(stats, (s) => noShowRate(s.outcomes))} />
+        <StatTile label={t("Taux d'annulation")} hint={period} trend={stats.data?.outcomes.map((o) => o.cancellationRate)} value={figure(stats, (s) => fmtRate(rate(sum(s.outcomes, (o) => o.cancelled), sum(s.outcomes, (o) => o.booked))))} />
       </StatGrid>
       <div className="dash">
         <TodayCard today={today} byDoctor />
@@ -87,6 +89,7 @@ function SecretaryHome() {
             </div>
           </Card>
           <StatsCard stats={stats}>{(s) => <AppointmentsByStatusCard rows={s.appointmentsByStatus} months={monthsBetween(s.period.from, s.period.to)} />}</StatsCard>
+          <BusyHours />
         </div>
       </div>
     </>

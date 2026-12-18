@@ -11,7 +11,7 @@ import { STATUS_SERIES } from "../pages/statistics/parts";
 import { setSession } from "../services/session";
 import type { User } from "../types/domain";
 
-/** Visual identity of 1 Dec. 2026: palette tokens and the redesigned public landing page. */
+/** Visual identity: the Calm care palette tokens and the redesigned public landing page. */
 
 const HOUR = 3_600_000;
 const patient: User = {
@@ -38,15 +38,15 @@ describe("design tokens", () => {
   const root = /:root \{([^}]*)\}/.exec(css)![1];
   const token = (name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(root)?.[1].trim();
 
-  it("declares the official palette with its exact values", () => {
-    expect(token("--sapphire")).toBe("#72b0ab");
-    expect(token("--arctic")).toBe("#bcdddc");
-    expect(token("--lace")).toBe("#ffedd1");
-    expect(token("--bubblegum")).toBe("#fdc1b4");
+  it("declares the Calm care palette with its exact values", () => {
+    expect(token("--p")).toBe("#0e6e66");
+    expect(token("--mint")).toBe("#c5eadc");
+    expect(token("--wash")).toBe("#cdeee1");
+    expect(token("--action")).toBe("#ffab6e");
   });
 
   it("keeps semantic state colours distinct from the brand colours", () => {
-    const brand = ["--sapphire", "--arctic", "--lace", "--bubblegum", "--p"].map(token);
+    const brand = ["--leaf", "--mint", "--wash", "--apricot", "--p"].map(token);
     for (const state of ["--ok", "--warn", "--bad", "--ocean"]) expect(brand).not.toContain(token(state));
   });
 

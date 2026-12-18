@@ -113,7 +113,7 @@ class ReportingRevocationIT extends ReportingTestSupport {
             } catch (SQLException e) {
                 throw new IllegalStateException(e);
             }
-        });
+        }, Thread::startVirtualThread);   // own thread: on 2 CPUs the shared async pool has one, and this loop holds it
 
         // The open session waits in a long statement: it ends when the backend is terminated.
         AtomicReference<Long> terminatedAt = new AtomicReference<>();
@@ -123,12 +123,24 @@ class ReportingRevocationIT extends ReportingTestSupport {
             } catch (SQLException e) {
                 terminatedAt.set(System.nanoTime());
             }
-        });
-        Thread.sleep(300);
+        }, Thread::startVirtualThread);
 
-        ScriptResult r = runReportingScript("remove-metabase-user.sh", p.role());
-        session.get(30, TimeUnit.SECONDS);
-        stop.set(true);
+        ScriptResult r;
+        try {
+            // Wait for pg_sleep to be running: a fixed pause can end before it starts, and the script then misses it.
+            try (Connection su = superuser()) {
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+                while (scalar(su, "SELECT count(*) FROM pg_stat_activity WHERE usename = '" + p.role()
+                        + "' AND state = 'active' AND query LIKE 'SELECT pg_sleep%'") == 0) {
+                    assertThat(System.nanoTime()).as("the session started its long statement").isLessThan(deadline);
+                    Thread.sleep(50);
+                }
+            }
+            r = runReportingScript("remove-metabase-user.sh", p.role());
+            session.get(30, TimeUnit.SECONDS);
+        } finally {
+            stop.set(true);   // a failure must not leave the observer polling the database for the rest of the run
+        }
         observer.get(30, TimeUnit.SECONDS);
 
         assertThat(r.exitCode()).as(r.stderr()).isZero();

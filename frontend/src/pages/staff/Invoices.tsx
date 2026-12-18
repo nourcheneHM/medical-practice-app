@@ -381,7 +381,7 @@ function PaymentForm({ inv, onClose, onDone }: { inv: InvoiceDetail; onClose: ()
     }
   }
   return (
-    <Modal title={`Paiement · ${inv.number}`} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>{t("Annuler")}</button><button className="btn" disabled={busy || invalid || tooMuch} onClick={save} data-testid="record-payment">{busy && <span className="spinner" />}{t("Enregistrer")} {normalized ? fmtTnd(normalized) : ""}</button></>}>
+    <Modal title={`${t("Paiement")} · ${inv.number}`} onClose={onClose} footer={<><button className="btn secondary" onClick={onClose}>{t("Annuler")}</button><button className="btn" disabled={busy || invalid || tooMuch} onClick={save} data-testid="record-payment">{busy && <span className="spinner" />}{t("Enregistrer")} {normalized ? fmtTnd(normalized) : ""}</button></>}>
       <div className="form">
         {error && <div className="alert bad" role="alert">{error}</div>}
         <p style={{ margin: 0 }}>{fullName(inv.patient)} {t("· solde")} <b>{fmtTnd(inv.balance)}</b></p>
