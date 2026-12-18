@@ -12,6 +12,10 @@ This is a **team university project**. It uses fictitious data only and Stripe i
 
 [Watch the 3-minute video](demo/cabinetcare-highlights.mp4): a tour of what patients, doctors, secretaries and administrators can do.
 
+
+https://github.com/user-attachments/assets/b55e7879-5460-4b87-83d4-e31dff060387
+
+
 ## What each role sees
 
 ### Patient
