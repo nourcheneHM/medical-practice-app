@@ -8,9 +8,9 @@ the activity. The interface is in French, English and German, in light and dark 
 
 This is a **team university project**. It uses fictitious data only and Stripe in test mode.
 
-![Booking, doctor dashboard, prescription, payment and dark mode](docs/images/cabinetcare.gif)
+![Booking, consultation and dark mode](docs/images/cabinetcare.gif)
 
-[Watch the 2-minute video](demo/cabinetcare-highlights.mp4): one appointment, from the booking to the payment.
+[Watch the 3-minute video](demo/cabinetcare-highlights.mp4): a tour of what patients, doctors, secretaries and administrators can do.
 
 ## What each role sees
 
