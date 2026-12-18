@@ -139,12 +139,22 @@ GitHub Actions runs both on every push.
 * [frontend/README.md](frontend/README.md): structure, languages, theme
 * [docs/codebase-guide.md](docs/codebase-guide.md) and [docs/team-setup-guide.md](docs/team-setup-guide.md)
 
-## Team
+## Team & my role
 
-* Nourchene Hammami ([@nourcheneHM](https://github.com/nourcheneHM))
-* Ryan Trabelsi
+A two-person project by Nourchene Hammami ([@nourcheneHM](https://github.com/nourcheneHM)) and Ryan Trabelsi.
 
-My role: TODO
+Ryan built the frontend (React, Vite) and the AI integration.
+
+I built the backend and the connection between the frontend and the backend:
+
+* **API**: Java 25 and Spring Boot 4.1, about 125 endpoints under `/api/v1` for patients, appointments, medical records, invoices and statistics, documented with OpenAPI.
+* **Database**: PostgreSQL 18 with 28 Flyway migrations, separate owner, application and read-only roles, exclusion constraints that make double bookings impossible, AES-256-GCM encryption of medical fields and an append-only audit log.
+* **Authentication and access**: Spring Security with JWT, Argon2id password hashing, account lockout, e-mail verification, Firebase phone verification, and role rules checked on the server (a doctor only sees the patients they treat).
+* **Payments and documents**: Stripe Checkout in test mode with signed webhooks that credit a payment once even when delivered twice, PDF invoices and medical documents with PDFBox, e-mail notifications with up to three attempts.
+* **Frontend connection**: the API contracts and the frontend's API layer (`frontend/src/services/api`), with error and session handling.
+* **Tests and CI**: 112 unit and 363 integration tests against a real PostgreSQL with Testcontainers, and GitHub Actions running the backend and frontend tests on every push.
+
+The AI assistant (help answers from the user guide and plain-language statistics questions) needs the local Ollama models on Ryan's machine, so it is off by default (`APP_ASSISTANT_ENABLED=false`). Its code is in the repository, but the public version hides it and works without it, and the demo video does not show it.
 
 ## Licence
 
